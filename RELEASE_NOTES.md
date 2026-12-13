@@ -1,3 +1,17 @@
+A078 – Merged: Teach the AI from a screenshot, Read aloud in the Inbox, a reply check for unanswered parts of a question, and a fix for an interrupted pull-down.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new:
+- Settings → AI setup → Instructions for the AI → "Teach from a screenshot" (PR #5): pick a screenshot, draw a circle or arrow on the part that matters (Undo mark), add a note and tap Analyze. Your selected AI suggests one short instruction; edit it, then tap "Add to instructions". Nothing is saved until you tap that button, the same line is never added twice, and the picture itself is not stored. Needs a connected AI provider that reads pictures.
+- Inbox → Waiting and Officer: a "Read aloud" button under each message (PR #11). Your phone reads the message with Android text-to-speech (all waiting messages of that chat, oldest first). Tap "Stop reading" to stop; opening another message stops the first; leaving the list stops it. Nothing is sent.
+- Reply review (PR #7): the reviewer now checks every part of the customer's question (for example the fee and the timetable) and marks a reply that leaves a part unanswered as "question_coverage".
+- Pull-down update panel (PR #10): if a second finger touches or the gesture is cancelled while pulling, the panel now closes instead of staying half open. Lifting the finger works as before; a pull never installs.
+- Not included: PR #8 (pull-down feedback) – A072's update panel already does this, so it was closed.
+- No settings change after the update. No new settings; new help text read_aloud.
+
+Package id and signing key are unchanged, so this installs over A077. The release file is SINNOGRAM_A078.apk (exactly one APK).
+
 A077 – New: a search bar in the Quick actions editor.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

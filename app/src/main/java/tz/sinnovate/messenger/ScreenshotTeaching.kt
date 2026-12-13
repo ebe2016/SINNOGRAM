@@ -1,3 +1,12 @@
+/*
+ * File: ScreenshotTeaching.kt
+ * Purpose: A078 (PR #5) – Settings → AI setup → Instructions for the AI → "Teach from a screenshot".
+ * What it does: You pick a screenshot, mark the area with your finger (Undo), add a note and tap Analyze: the marked
+ *               picture and note go to your selected AI provider, which suggests one short instruction. You can edit
+ *               it; it is added to the instructions only when you tap "Add to instructions" (a duplicate line is not
+ *               added twice). The screenshot itself is never stored in the instructions.
+ * Created: 2026-12-10 (PR #5), merged in A078
+ */
 package tz.sinnovate.messenger
 
 import android.app.Activity
@@ -22,6 +31,13 @@ import java.util.concurrent.Executor
 import org.json.JSONObject
 
 internal object ScreenshotTeaching {
+    // A078: the AI sometimes wraps the JSON in a code fence or a sentence; take the outermost { … }
+    fun jsonPart(raw: String): String {
+        val t = raw.trim()
+        val a = t.indexOf('{'); val b = t.lastIndexOf('}')
+        return if (a >= 0 && b > a) t.substring(a, b + 1) else t
+    }
+
     fun read(resolver: ContentResolver, uri: Uri): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -90,8 +106,8 @@ internal object ScreenshotTeaching {
                             "in the note's language, or English if no note is given. Omit private details. " +
                             "If the intent or marked area is unclear, explain in observation and return an empty instruction.",
                         listOf(AiClient.Msg("user", hint.ifBlank { "Review the marked area." }, listOf(encoded))))
-                    val json = JSONObject(response.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim())
-                    json.getString("observation") to json.getString("instruction").trim()
+                    val json = JSONObject(jsonPart(response))
+                    json.optString("observation", "") to json.getString("instruction").trim()
                 }
                 marked.recycle()
                 activity.runOnUiThread {

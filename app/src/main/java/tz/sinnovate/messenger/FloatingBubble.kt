@@ -1758,7 +1758,7 @@ class FloatingBubble(
                         onOpen = { ManualReplyWatch.open(host, ch) },
                         onClear = { store.noteAnswered(ch.key); renderBody() }
                     ))
-                    addReadAloud(b, ch.pending.lastOrNull()?.text.orEmpty())
+                    addReadAloud(b, ch.pending.joinToString("\n") { it.text }.ifBlank { ch.pending.lastOrNull()?.text.orEmpty() })   // A078: every waiting message, oldest first
                     // A064: open the chat, review an AI draft, or mark it handled
                     if (barShown && unanswered) b.addView(inboxActions(ch.name,
                         "Open chat" to { ManualReplyWatch.open(host, ch) },
@@ -1785,6 +1785,8 @@ class FloatingBubble(
         applyInfoChrome()
     }
 
+    // A078 (PR #11): Read aloud / Stop reading under each Waiting and Officer entry (Android text-to-speech). Only
+    // speaks when you tap it; switching messages stops the previous one, leaving the list releases the engine.
     private fun addReadAloud(b: LinearLayout, message: String) {
         val spokenText = message.trim()
         if (spokenText.isEmpty()) return
@@ -1828,6 +1830,8 @@ class FloatingBubble(
             }
         }
         button.minHeight = dp(48)
+        button.contentDescription = "Read this message aloud"
+        InfoMode.mark(button, "read_aloud")
         button.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) = Unit
             override fun onViewDetachedFromWindow(v: View) {

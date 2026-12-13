@@ -162,7 +162,7 @@ object ReplyReviewLogic {
         "and classify it as question_coverage unless a more specific error applies. For example, giving only " +
         "the correct fee when the customer asked for the fee and timetable leaves the timetable unanswered. " +
         "Credit an appropriate clarification or Officer handover for unavailable details. Never invent those details " +
-        "in a corrected reply.\\n" +
+        "in a corrected reply.\n" +
         "verdict:\n" +
         "- \"material\" = a mistake that can mislead or harm the customer or the business: a wrong or invented date, fee, link, " +
         "name or agenda; a date that is not the soonest upcoming session of the course asked about; replying in a different " +
