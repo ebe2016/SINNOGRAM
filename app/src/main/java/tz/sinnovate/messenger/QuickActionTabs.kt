@@ -9,7 +9,8 @@
  *                 and an app update keeps it. A broken or empty save falls back to the default.
  *               - The selected tab is remembered so the sheet reopens on it.
  *               - The existing per-button switches (qa_reply / qa_course in Prefs) still hide Reply / Course link.
- * Created: 2026-12-13 (A076)
+ *               A077: words() gives each action's search words for the editor's search bar; matches() is the rule.
+ * Created: 2026-12-13 (A076); search 2026-12-13 (A077)
  */
 package tz.sinnovate.messenger
 
@@ -43,6 +44,22 @@ object QuickActionTabs {
         SELECT_SENDER -> "Select & Sender"
         MORE -> "More actions"
         else -> "Floating buttons"
+    }
+
+    // A077: extra words the editor's search bar also finds (what the button does)
+    fun words(id: String): String = when (id) {
+        REPLY -> "reply sinno draft answer ai writes sends whatsapp chat jibu"
+        COURSE -> "course link send svt kozi"
+        CREATE_POST -> "create post new campaign status chapisho"
+        SELECT_SENDER -> "select sender saved posts share whatsapp"
+        MORE -> "more actions pause ai sleep schedule group tools"
+        else -> "floating buttons extra bubble chats screens"
+    }
+
+    // Every word typed must appear in the name or the search words (case does not matter)
+    fun matches(id: String, query: String): Boolean {
+        val hay = (title(id) + " " + words(id)).lowercase()
+        return query.lowercase().split(" ").filter { it.isNotBlank() }.all { hay.contains(it) }
     }
 
     fun defaults(): List<Tab> = listOf(Tab(MAIN_ID, "Main", ALL))

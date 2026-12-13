@@ -89,6 +89,16 @@ for k in ["fr_input_gear", "fr_in_voice", "fr_in_speak", "fr_in_photo", "fr_in_b
           "qa_edit", "qa_tab_chips", "qa_tabs", "qa_tab_items"]:
     ok(HT.count('"%s" to' % k) == 2, "help text + title for " + k)
 
+# [T005] A077 search bar in the editor (mirror of QuickActionTabs.matches)
+ok('UiKit.searchBox(this, "🔍  Search buttons to add…", query)' in QE, "search bar under Buttons in …")
+ok("QuickActionTabs.matches(id, q)" in QE and HT.count('"qa_search" to') == 2, "search filters the list + help text")
+def matches(title, words, q):
+    hay = (title + " " + words).lower()
+    return all(w in hay for w in q.lower().split() if w)
+ok(matches("Create post", "create post new campaign status chapisho", "POST"), "case does not matter")
+ok(not matches("Send course link", "course link send svt kozi", "pause"), "no match hides the row")
+ok(matches("More actions", "more actions pause ai sleep schedule group tools", "sleep pause"), "all words must match")
+
 # [T004] version
 vc = re.search(r"versionCode = (\d+)", GR)
 ok(vc is not None and int(vc.group(1)) >= 76, "version A076 or newer")

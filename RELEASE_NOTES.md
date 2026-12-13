@@ -1,3 +1,15 @@
+A077 – New: a search bar in the Quick actions editor.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new:
+- Actions tab → Quick actions → ⚙ → under "Buttons in …" there is now a 🔍 search bar.
+- Type part of a button's name or what it does (for example post, link, pause, sleep) and only the matching buttons show; tick one to add it to the tab. ✕ clears the search.
+- The search text stays while you tick or move buttons; changing tab clears it.
+- Nothing else changes. New setting help text qa_search; the A076 test now also checks the search.
+
+Package id and signing key are unchanged, so this installs over A076. The release file is SINNOGRAM_A077.apk (exactly one APK).
+
 A076 – New: ⚙ on "Your idea" (Suggest a feature) to choose how you give your idea, and ⚙ on Quick actions to choose its buttons and make extra tabs.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

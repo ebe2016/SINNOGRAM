@@ -303,6 +303,7 @@ object HelpTexts {
         "qa_tab_chips" to "Your Quick actions tabs. Tap one to see its buttons. Change them with the ⚙.",
         "qa_tabs" to "Each tab is its own set of buttons. Add, rename or delete tabs here. Main cannot be deleted.",
         "qa_tab_items" to "Tick the buttons this tab shows and use ▲ ▼ to set their order. Close always stays at the bottom.",
+        "qa_search" to "Type part of a button's name or what it does (for example post, link, pause) to find it in the list, then tick it to add it to this tab. ✕ clears the search.",
         "hide_groups_waiting" to "When Reply in group chats is off, group chats stay off the Waiting list and are not counted or auto-replied by catch-up. Turn this off if you still want to see group chats in Waiting.",
 
         "group_approval" to "On by default: a group message is never auto-replied. It waits on Waiting as Group – needs approval until you tap Approve & send, or allow auto-reply for that one group (a confirm dialog). Turning this off (confirm dialog) lets groups be auto-replied when Reply in group chats is also on, still subject to the ignore list, quiet hours and sleep. The groups switch alone never sends.",
@@ -477,6 +478,7 @@ object HelpTexts {
         "qa_tab_chips" to "Quick actions tabs",
         "qa_tabs" to "Tabs",
         "qa_tab_items" to "Buttons in this tab",
+        "qa_search" to "Search buttons",
         "auto_reply" to "Auto-reply",
         "pause" to "Pause this chat",
         "reply" to "Reply to this chat",

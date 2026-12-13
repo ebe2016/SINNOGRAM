@@ -7,7 +7,9 @@
  *                 change the order of the shown ones. Shown actions are listed first, in the order the sheet uses.
  *               - Every change is saved at once (QuickActionTabs); the sheet uses it the next time it opens.
  *               - "Close" always stays at the bottom of the sheet, so it is not in the list.
- * Created: 2026-12-13 (A076)
+ *               A077: a search bar under "Buttons in …" filters the list while you type (name or what the button
+ *                 does); ✕ clears it. The text stays while you tick or move buttons.
+ * Created: 2026-12-13 (A076); search 2026-12-13 (A077)
  */
 package tz.sinnovate.messenger
 
@@ -36,6 +38,8 @@ class QuickActionsEditActivity : Activity() {
 
     private var tabs: List<QuickActionTabs.Tab> = QuickActionTabs.defaults()
     private var editing = QuickActionTabs.MAIN_ID
+    private var query = ""          // A077: search bar text
+    private var refocusSearch = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +52,7 @@ class QuickActionsEditActivity : Activity() {
     private fun muted(s: String) = UiKit.label(this, s, 0.85f, false, UiKit.MUTED)
 
     private fun commit(next: List<QuickActionTabs.Tab>) {
+        refocusSearch = query.isNotBlank()
         tabs = QuickActionTabs.normalize(next)
         QuickActionTabs.save(this, tabs)
         if (tabs.none { it.id == editing }) editing = QuickActionTabs.MAIN_ID
@@ -64,7 +69,7 @@ class QuickActionsEditActivity : Activity() {
         InfoMode.mark(tc, "qa_tabs")
         tc.addView(muted("Each tab is its own collection of buttons. Tap a tab to change its buttons."))
         val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        tabs.forEach { t -> chips.addView(chip(t.name, t.id == tab.id) { editing = t.id; build() }) }
+        tabs.forEach { t -> chips.addView(chip(t.name, t.id == tab.id) { editing = t.id; query = ""; build() }) }
         tc.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
         if (tabs.size < QuickActionTabs.MAX_TABS) {
             tc.addView(UiKit.button(this, "＋  Add tab", primary = false) {
@@ -91,6 +96,23 @@ class QuickActionsEditActivity : Activity() {
         // ---- buttons in this tab ----
         val bc = UiKit.card(this, "Buttons in \"${tab.name}\"", "⚡")
         InfoMode.mark(bc, "qa_tab_items")
+        // A077: search bar – hides the buttons that do not match, without rebuilding the screen
+        val rows = mutableListOf<Pair<String, android.view.View>>()
+        val none = muted("No button matches your search.")
+        val search = UiKit.searchBox(this, "🔍  Search buttons to add…", query) { q ->
+            query = q
+            var n = 0
+            rows.forEach { (id, v) ->
+                val hit = QuickActionTabs.matches(id, q)
+                v.visibility = if (hit) android.view.View.VISIBLE else android.view.View.GONE
+                if (hit) n++
+            }
+            none.visibility = if (n == 0) android.view.View.VISIBLE else android.view.View.GONE
+        }
+        search.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { setMargins(0, UiKit.dp(this@QuickActionsEditActivity, 4), 0, UiKit.dp(this@QuickActionsEditActivity, 6)) }
+        InfoMode.mark(search, "qa_search")
+        bc.addView(search)
         bc.addView(muted("Tick to show a button in this tab. ▲ ▼ change the order. Close always stays at the bottom."))
         val order = tab.items + QuickActionTabs.ALL.filter { it !in tab.items }
         order.forEach { id ->
@@ -110,9 +132,23 @@ class QuickActionsEditActivity : Activity() {
                 row.addView(arrow("▼", "Move down", i < tab.items.size - 1) { commit(QuickActionTabs.move(tabs, tab.id, id, 1)) })
             }
             bc.addView(row)
+            rows.add(id to row)
         }
+        bc.addView(none)
         if (tab.items.isEmpty()) bc.addView(muted("No buttons ticked: this tab shows only Close."))
         c.addView(bc)
+        // A077: apply the search text again after a rebuild (tick / move) and keep typing where you were
+        var n = 0
+        rows.forEach { (id, v) ->
+            val hit = QuickActionTabs.matches(id, query)
+            v.visibility = if (hit) android.view.View.VISIBLE else android.view.View.GONE
+            if (hit) n++
+        }
+        none.visibility = if (n == 0) android.view.View.VISIBLE else android.view.View.GONE
+        if (refocusSearch) {
+            refocusSearch = false
+            search.findViewWithTag<android.widget.EditText>("sinno_search_input")?.let { it.requestFocus(); it.setSelection(it.text.length) }
+        }
     }
 
     // [P002] Small pieces: tab chip, ▲/▼ button, name box
