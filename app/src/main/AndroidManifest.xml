@@ -16,6 +16,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- A076: Suggest a feature → 🎤 Voice note (asked only when you tap Voice note) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Lets the app install its own updates (you still allow it once in Android settings) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -174,6 +176,12 @@
         <!-- A074: Suggest a feature (Settings → About) -->
         <activity
             android:name=".FeatureRequestActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
+        <!-- A076: Quick actions editor (⚙ on the Actions tab's Quick actions sheet) -->
+        <activity
+            android:name=".QuickActionsEditActivity"
             android:exported="false"
             android:launchMode="singleTop" />
 

@@ -1,3 +1,26 @@
+A076 – New: ⚙ on "Your idea" (Suggest a feature) to choose how you give your idea, and ⚙ on Quick actions to choose its buttons and make extra tabs.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new:
+- Suggest a feature → ⚙ on the "Your idea" card: tick the input buttons you want under the box (all on at first). Typing always stays.
+  - 🎤 Voice note: records up to 2 minutes (the first time Android asks for the microphone). Tap again to stop. ▶ Play and ✖ Remove. It is sent with your idea; a voice note on its own is enough.
+  - 🗣 Speak to text: speak and Android types the words into the box.
+  - 📷 Take photo: a camera picture becomes the screenshot.
+  - 🖼 Browse screenshot: same picker as 📎 Add screenshot.
+  - ✍ Handwriting to text: photo of the paper, pick a picture, or write with your finger; the AI from Settings → AI setup reads it and adds the words to the box (check them after).
+  - The Screenshot card and the Send card are unchanged.
+- Actions tab → Quick actions sheet → ⚙ (top right): opens the Quick actions editor.
+  - Tick which buttons show and use ▲ ▼ to set their order. Close always stays at the bottom.
+  - Tabs: ＋ Add tab (up to 8), Rename, Delete. "Main" cannot be deleted. Each tab has its own set of buttons; the same button can be in several tabs.
+  - With more than one tab, tab chips show at the top of the sheet; it reopens on the last tab you used.
+  - Until you change anything, the sheet looks exactly as in A075.
+- New permission: microphone (only asked when you tap Voice note).
+- New settings files quick_action_tabs and new keys in feature_request (in_*, audio, audio_seconds); nothing is renamed. New test tools/test_quick_tabs_a076.py.
+- Note: the voice note is sent as extra fields (audio, audio_mime, audio_seconds). The feature-requests receiver needs an update to save the recording; until then it saves the text and screenshot as before.
+
+Package id and signing key are unchanged, so this installs over A075. The release file is SINNOGRAM_A076.apk (exactly one APK).
+
 A075 – New: 🔍 Search SINNOGRAM. Find any setting, tab, screen, chat, message or course and go straight to it.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

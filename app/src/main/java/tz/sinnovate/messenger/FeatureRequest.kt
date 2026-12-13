@@ -13,7 +13,12 @@
  *                 name and phone" is on). test(): GET → {ok:true}. Apps Script answers a POST with a 302 to
  *                 script.googleusercontent.com, which is followed by hand with a GET.
  *               - Keeps the last 20 sent requests (time, first words, row number) on this phone for the screen's list.
- * Created: 2026-12-12 (A074)
+ *               A076: - Which input methods "Your idea" shows (chosen with its ⚙): Type is always on; Voice note,
+ *                       Speak to text, Take photo, Browse screenshot and Handwriting to text can be ticked on or off.
+ *                     - A recorded voice note is kept in the draft (AAC .m4a, up to 2 minutes) and sent as the extra
+ *                       fields audio / audio_mime / audio_seconds. The receiver must be updated to save them; an older
+ *                       receiver simply ignores them (the text and screenshot are still saved).
+ * Created: 2026-12-12 (A074); input methods and voice note 2026-12-13 (A076)
  */
 package tz.sinnovate.messenger
 
@@ -29,6 +34,8 @@ object FeatureRequest {
     const val MAX_TEXT = 5000            // the receiver cuts anything longer
     const val MAX_IMAGE_BYTES = 6 * 1024 * 1024
     const val SCREENSHOT_SIDE = 1600     // long side of the screenshot sent (px)
+    const val MAX_AUDIO_SECONDS = 120    // A076: longest voice note
+    const val MAX_AUDIO_BYTES = 3 * 1024 * 1024
     private const val FILE = "feature_request"
     private const val KEEP_SENT = 20
 
@@ -52,7 +59,41 @@ object FeatureRequest {
         sp(ctx).edit().putString("id", n).apply()
         return n
     }
-    private fun clearDraft(ctx: Context) = sp(ctx).edit().remove("text").remove("image").remove("id").apply()
+    private fun clearDraft(ctx: Context) = sp(ctx).edit().remove("text").remove("image").remove("id")
+        .remove("audio").remove("audio_seconds").apply()
+
+    // A076: the voice note in the draft (base64 AAC) and its length
+    fun draftAudio(ctx: Context): String = sp(ctx).getString("audio", "") ?: ""
+    fun draftAudioSeconds(ctx: Context): Int = sp(ctx).getInt("audio_seconds", 0)
+    fun setDraftAudio(ctx: Context, b64: String, seconds: Int) =
+        sp(ctx).edit().putString("audio", b64).putInt("audio_seconds", seconds).apply()
+
+    fun audioTime(sec: Int): String = "%d:%02d".format(sec / 60, sec % 60)
+
+    // A076: input methods shown under "Your idea" (Type is always there and is not in this list)
+    const val IN_VOICE = "voice"
+    const val IN_SPEAK = "speak"
+    const val IN_PHOTO = "photo"
+    const val IN_BROWSE = "browse"
+    const val IN_HAND = "hand"
+    val INPUTS = listOf(IN_VOICE, IN_SPEAK, IN_PHOTO, IN_BROWSE, IN_HAND)
+    fun inputLabel(id: String): String = when (id) {
+        IN_VOICE -> "🎤  Voice note"
+        IN_SPEAK -> "🗣  Speak to text"
+        IN_PHOTO -> "📷  Take photo"
+        IN_BROWSE -> "🖼  Browse screenshot"
+        else -> "✍  Handwriting to text"
+    }
+    fun inputHint(id: String): String = when (id) {
+        IN_VOICE -> "Records your voice and sends the recording with the idea"
+        IN_SPEAK -> "You speak, the words are typed into the box"
+        IN_PHOTO -> "Takes a picture with the camera and adds it"
+        IN_BROWSE -> "Picks a screenshot or picture from the phone"
+        else -> "Reads handwriting (photo of paper or written with your finger) into the box"
+    }
+    // Default: all on, so the new buttons are easy to find; untick the ones you do not use
+    fun inputOn(ctx: Context, id: String): Boolean = sp(ctx).getBoolean("in_$id", true)
+    fun setInputOn(ctx: Context, id: String, on: Boolean) = sp(ctx).edit().putBoolean("in_$id", on).apply()
 
     // [P003] Who wrote it and their phone (sheet columns "Written by" and "Phone")
     fun writtenBy(ctx: Context): String {
@@ -66,7 +107,7 @@ object FeatureRequest {
     }
 
     // [P004] The JSON body
-    fun body(ctx: Context, text: String, imageB64: String): JSONObject {
+    fun body(ctx: Context, text: String, imageB64: String, audioB64: String = "", audioSeconds: Int = 0): JSONObject {
         val withContact = includeContact(ctx)
         return JSONObject()
             .put("token", token())
@@ -76,6 +117,7 @@ object FeatureRequest {
             .put("version", AppVersion.installedLabel(ctx))
             .put("phone", if (withContact) phone(ctx) else "")
             .apply { if (imageB64.isNotEmpty()) { put("image", imageB64); put("mime", "image/jpeg") } }
+            .apply { if (audioB64.isNotEmpty()) { put("audio", audioB64); put("audio_mime", "audio/mp4"); put("audio_seconds", audioSeconds) } }
     }
 
     data class Result(val ok: Boolean, val message: String, val row: Int = 0)
@@ -142,11 +184,16 @@ object FeatureRequest {
     // [P007] Send the draft (call on a background thread). On success the draft is cleared and kept in "sent".
     fun send(ctx: Context): Result {
         if (!configured()) return Result(false, "Suggest a feature is not set up in this build of SINNOGRAM.")
-        val text = draftText(ctx).trim()
+        // A076: a voice note on its own is enough; the sheet then gets a short line saying so
+        val text = draftText(ctx).trim().ifEmpty {
+            if (draftAudio(ctx).isNotEmpty()) "🎤 Voice note (${audioTime(draftAudioSeconds(ctx))}) – see the recording" else ""
+        }
         if (text.isEmpty()) return Result(false, "Write your idea first.")
         val img = draftImage(ctx)
         if (img.length * 3L / 4 > MAX_IMAGE_BYTES) return Result(false, "The screenshot is too big. Remove it or pick a smaller one.")
-        val r = try { explain(call(url(), body(ctx, text, img).toString())) } catch (e: Exception) { Result(false, netError(e)) }
+        val aud = draftAudio(ctx)
+        if (aud.length * 3L / 4 > MAX_AUDIO_BYTES) return Result(false, "The voice note is too big. Remove it and record a shorter one.")
+        val r = try { explain(call(url(), body(ctx, text, img, aud, draftAudioSeconds(ctx)).toString())) } catch (e: Exception) { Result(false, netError(e)) }
         if (r.ok) {
             addSent(ctx, text, r.row)
             clearDraft(ctx)
