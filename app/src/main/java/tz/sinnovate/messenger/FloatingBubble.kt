@@ -2701,38 +2701,165 @@ class FloatingBubble(
         val a11y = WaAccessibilityService.instance ?: return toast("Turn on SINNO accessibility first")
         val chat = a11y.readOpenChat() ?: return toast("Open a chat in WhatsApp first")
         if (prefs.apiKey(prefs.provider).isBlank()) return toast("Add an API key in Settings first")
+        // A080: selected text → polish it; a quoted or copied message → answer that one; otherwise as before
+        if (!courseOnly && prefs.replyAssist) {
+            planReply(a11y, chat, 0) { mode, sel, entry, quote, clip ->
+                when (mode) {
+                    ReplyAssist.Mode.POLISH -> if (sel != null) polishSelection(a11y, chat, entry, sel, quote, autoSend, notify)
+                    ReplyAssist.Mode.QUOTE -> runScreenReply(a11y, chat, false, autoSend, notify, quote, false)
+                    ReplyAssist.Mode.CLIPBOARD -> runScreenReply(a11y, chat, false, autoSend, notify,
+                        ReplyAssist.Quote("", clip.take(ReplyAssist.MAX_QUOTE_CHARS), false), true)
+                    else -> runScreenReply(a11y, chat, false, autoSend, notify, null, false)
+                }
+                Unit
+            }
+            return
+        }
+        runScreenReply(a11y, chat, courseOnly, autoSend, notify, null, false)
+    }
+
+    // A080: look at the message box and the reply quote box, then say what the tap should do.
+    // WhatsApp may still be filling the quote box in: wait a little (up to ~1 s) before giving up on reading it.
+    private fun planReply(
+        a11y: WaAccessibilityService, chat: WaAccessibilityService.OpenChat, tries: Int,
+        then: (ReplyAssist.Mode, ReplyAssist.Sel?, String, ReplyAssist.Quote?, String) -> Unit
+    ) {
+        val es = a11y.entryState()
+        val entry = es?.text.orEmpty()
+        val sel = es?.let { ReplyAssist.selection(it.text, it.selStart, it.selEnd, it.showingHint) }
+        if (sel != null) {
+            val q = a11y.readQuoteBox(chat.name).quote
+            return then(ReplyAssist.Mode.POLISH, sel, entry, q, "")
+        }
+        if (entry.isNotBlank()) return then(ReplyAssist.Mode.LATEST, null, entry, null, "")
+        val qr = a11y.readQuoteBox(chat.name)
+        if (qr.present && qr.quote == null && tries < 3) {
+            main.postDelayed({ planReply(a11y, chat, tries + 1, then) }, 350L)
+            return
+        }
+        if (qr.quote != null) return then(ReplyAssist.Mode.QUOTE, null, entry, qr.quote, "")
+        if (qr.present) toast("Could not read the quoted message – replying to the latest message")
+        else if (ClipPeek.hasFreshText(host)) {
+            ClipPeek.read(host) { text ->
+                // the see-through screen has just closed; give WhatsApp a moment to come back to the front
+                main.postDelayed({
+                    then(ReplyAssist.decide(entry, null, null, text), null, entry, null, text)
+                }, if (text.isNotEmpty()) 300L else 0L)
+            }
+            return
+        }
+        then(ReplyAssist.Mode.LATEST, null, entry, null, "")
+    }
+
+    // A080: the chooser (Polite / Professional / Casual / Quick reply / Cancel), then the AI rewrites only the
+    // selected text and it goes back into the message box. Cancel leaves the box untouched.
+    private fun polishSelection(
+        a11y: WaAccessibilityService, chat: WaAccessibilityService.OpenChat, entry: String,
+        sel: ReplyAssist.Sel, quote: ReplyAssist.Quote?, autoSend: Boolean, notify: Boolean
+    ) {
+        val labels = ReplyAssist.TONES.map { ReplyAssist.toneLabel(it) }.toTypedArray()
+        val dlg = android.app.AlertDialog.Builder(ctx)
+            .setTitle("Polish your text")
+            .setItems(labels) { _, which ->
+                val tone = ReplyAssist.TONES[which]
+                quickBusy = true
+                quickStatus = "SINNO is polishing your text for ${chat.name}…"
+                renderBody()
+                toast("SINNO is polishing your text…")
+                io.execute {
+                    try {
+                        val system = ReplyAssist.polishSystem(tone, quote, chat.messages)
+                        val (prov, raw) = AiClient.askWithFallback(prefs, system,
+                            listOf(AiClient.Msg("user", "<text>" + sel.text + "</text>")))
+                        val polished = ReplyAssist.cleanPolished(raw)
+                        if (polished.isBlank()) throw java.io.IOException("The AI returned no text")
+                        main.post {
+                            val now = a11y.entryState()
+                            if (now == null || now.text != entry) {
+                                quickBusy = false
+                                quickStatus = "The message box changed – select the text and tap again"
+                                toast(quickStatus ?: "")
+                                renderBody()
+                                return@post
+                            }
+                            val full = ReplyAssist.applyPolish(entry, sel, polished)
+                            val key = store.keyForName(chat.name, chat.pkg)
+                            if (autoSend) svc?.markSentByName(chat.name)
+                            a11y.fillAndSend(full, autoSend, quote = null) { msg ->
+                                quickBusy = false
+                                quickStatus = "$msg: $full"
+                                if (notify) toast(if (msg == "Sent") "Sent to ${chat.name}" else msg)
+                                if (msg == "Sent") {
+                                    store.add(key, "assistant", full, prefs.historySize)
+                                    store.answeredByName(chat.name)
+                                    store.log(chat.name, "OUT", "[open chat, polished: ${ReplyAssist.toneLabel(tone)}] $full")
+                                    onReplyActuallySent(chat.name, chat.pkg, full)
+                                } else if (!autoSend && msg.startsWith("Reply written")) {
+                                    beginWatchManualSend(chat.name, chat.pkg, full, key)
+                                }
+                                renderBody()
+                            }
+                        }
+                    } catch (e: Exception) {
+                        main.post {
+                            quickBusy = false; quickStatus = "AI failed: ${e.message}"; renderBody()
+                            toast("AI failed: " + AutoReplyLog.scrub(e.message))
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        if (!embedded) dlg.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+        try { dlg.show() } catch (_: Exception) { toast("Could not show the tone choices") }
+    }
+
+    // [P012] AI reply (or course link) for the open chat → typed into WhatsApp → sent if allowed
+    // A080: answering = a quoted or copied message to answer instead of the latest one (null = the latest)
+    private fun runScreenReply(
+        a11y: WaAccessibilityService, chat: WaAccessibilityService.OpenChat, courseOnly: Boolean, autoSend: Boolean,
+        notify: Boolean, answerThis: ReplyAssist.Quote?, fromClipboard: Boolean
+    ) {
         var hist = chat.messages.map { AiClient.Msg(if (it.first) "assistant" else "user", it.second) }
         if (hist.none { it.role == "user" }) {
             hist = store.history(store.keyForName(chat.name, chat.pkg))
+            if (hist.isEmpty() && answerThis != null && !answerThis.own) hist = listOf(AiClient.Msg("user", answerThis.text))
             if (hist.isEmpty()) return toast("No customer message visible – scroll to the latest messages")
         } else {
             // A018: include earlier unanswered messages SINNO stored that have scrolled off screen
             hist = FollowUp.mergeVisible(hist, store.history(store.keyForName(chat.name, chat.pkg)))
         }
+        if (answerThis != null && hist.lastOrNull()?.role == "assistant") {
+            hist = hist + AiClient.Msg("user", if (answerThis.own) "(Write the follow-up now.)" else answerThis.text)
+        }
         quickBusy = true
         val sleepNote = SleepSchedule.skipNote(prefs)
         quickStatus = if (sleepNote != null)
             "$sleepNote – you tapped reply, so SINNO will still write for ${chat.name}."
+        else if (answerThis != null) "SINNO is answering the ${if (fromClipboard) "copied" else "quoted"} message for ${chat.name}…"
         else "SINNO is writing for ${chat.name}…"
         renderBody()
-        if (notify) toast("SINNO is writing for ${chat.name}…")
+        if (notify) toast(if (answerThis != null) "SINNO is answering the ${if (fromClipboard) "copied" else "quoted"} message…" else "SINNO is writing for ${chat.name}…")
         io.execute {
             try {
                 CourseData.refreshIfStale(prefs)
                 val system = AiClient.systemFor(prefs, chat.name, false, hist) +
-                    FollowUp.directive(FollowUp.trailing(hist)) + if (courseOnly)
+                    FollowUp.directive(FollowUp.trailing(hist)) + (if (courseOnly)
                     "\nTASK NOW: reply with one or two short sentences and the single most relevant course link " +
-                    "from the knowledge base (the course the customer asks about or the advert they came from)." else ""
+                    "from the knowledge base (the course the customer asks about or the advert they came from)." else "") +
+                    (if (answerThis != null) ReplyAssist.answerDirective(answerThis, fromClipboard) else "")
                 val (prov, raw) = AiClient.askWithFallback(prefs, system, hist)
                 val (text0, officer) = AiClient.splitOfficer(raw)
                 val text = Profile.withSignature(prefs, text0)
                 main.post {
                     val key = store.keyForName(chat.name, chat.pkg)
+                    // A080: a quoted message is already quoted by WhatsApp; a copied one is quoted if it is a visible bubble
+                    val answering = if (answerThis != null) (if (fromClipboard) answerThis.text else null)
+                        else chat.messages.lastOrNull { !it.first }?.second
                     if (officer) store.noteOfficer(key, chat.name, chat.pkg,
-                        chat.messages.lastOrNull { !it.first }?.second ?: "", text)
+                        answerThis?.text ?: chat.messages.lastOrNull { !it.first }?.second ?: "", text)
                     if (autoSend) svc?.markSentByName(chat.name)
                     // A041: quote the customer's message if it is not the newest bubble
-                    val answering = chat.messages.lastOrNull { !it.first }?.second
                     a11y.fillAndSend(text, autoSend, quote = answering) { msg ->
                         quickBusy = false
                         quickStatus = "$msg: $text"

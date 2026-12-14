@@ -651,6 +651,11 @@ class Prefs(ctx: Context) {
         get() = bool("quote_not_latest", true)
         set(v) = put("quote_not_latest", v)
 
+    // A080: the SINNO reply button polishes selected text and answers a quoted or copied message (see ReplyAssist)
+    var replyAssist: Boolean
+        get() = bool("reply_assist", true)
+        set(v) = put("reply_assist", v)
+
     // A045: activity-log backup to Supabase (sinno_logs)
     var logBackupOn: Boolean
         get() = bool("log_backup_on", true)

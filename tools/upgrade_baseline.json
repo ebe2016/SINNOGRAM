@@ -10,6 +10,7 @@
   "group_check_report.txt",
   "group_invited.json",
   "group_joined.json",
+  "idea_camera.jpg",
   "log.jsonl",
   "officer.json",
   "profile.jpg",
@@ -242,6 +243,7 @@
   "quote_not_latest",
   "read_max",
   "read_min",
+  "reply_assist",
   "reply_delay_max",
   "reply_delay_min",
   "reply_delay_random",
@@ -289,5 +291,5 @@
   "work_days_only"
  ],
  "signing_block_sha256": "5e2fab3b90cc978746eaca9b35c3c3f29bedc5cdc7dc6df24873c9c8dbbc6cdf",
- "version_code": 75
+ "version_code": 80
 }

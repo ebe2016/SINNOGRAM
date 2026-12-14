@@ -42,6 +42,12 @@ object FloatButtons {
         else -> "Open SINNOGRAM"
     }
 
+    // A080: shown in the button editor under "SINNO reply / Draft reply" (and in Help)
+    const val REPLY_NOTE = "Select some of your own text in WhatsApp's message box first and tap this button: choose Polite, " +
+        "Professional, Casual or Quick reply and SINNO rewrites only that text. With nothing selected and a reply quote box " +
+        "(or text you copied in the last 2 minutes), it answers that message. Otherwise it replies to the latest message. " +
+        "Turn this off in the reply gear."
+
     fun defaultIcon(a: String, arg: String = ""): String = when (a) {
         A_REPLY -> "🤖"
         A_COURSE -> "🔗"

@@ -147,6 +147,13 @@ class QuickGearPanels(
         box.addView(UiKit.switch(ctx, "Quote the customer's message when it isn't the latest", prefs.quoteNotLatest) { on ->
             prefs.quoteNotLatest = on
         })
+        // A080: selected text → polish; a quoted or copied message → answer it (on by default; turn off for the old behaviour)
+        box.addView(UiKit.sectionHeading(ctx, "Selected text, quoted or copied message"))
+        val assist = UiKit.switch(ctx, "Polish selected text and answer a quoted or copied message", prefs.replyAssist) { on ->
+            prefs.replyAssist = on
+        }
+        InfoMode.mark(assist, "reply_assist")
+        box.addView(assist)
         val btn = save.button {
             prefs.autoSendScreen = auto
             prefs.setReplyDelay(num(dmin, 10), num(dmax, 60))

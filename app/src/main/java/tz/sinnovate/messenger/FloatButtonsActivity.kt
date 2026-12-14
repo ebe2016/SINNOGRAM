@@ -231,6 +231,11 @@ class FloatButtonsActivity : Activity() {
             watch(t) { v -> draft = draft?.copy(arg = v) }
             what.addView(t)
         }
+        if (start.action == FloatButtons.A_REPLY) {
+            val note = muted(FloatButtons.REPLY_NOTE)
+            InfoMode.mark(note, "fb_reply_assist")
+            what.addView(note)
+        }
         if (start.action == FloatButtons.A_INVITE) {
             what.addView(muted("Uses the groups and invite links you set in Settings → group invite, in one-to-one chats only."))
         }

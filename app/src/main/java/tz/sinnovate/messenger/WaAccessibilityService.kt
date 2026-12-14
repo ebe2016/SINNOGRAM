@@ -346,6 +346,92 @@ class WaAccessibilityService : AccessibilityService() {
         return box.text?.toString() ?: ""
     }
 
+    // A080: the message box as it is now – its text, the selected range and whether it only shows the hint ("Message")
+    data class EntryState(val text: String, val selStart: Int, val selEnd: Int, val showingHint: Boolean)
+
+    fun entryState(): EntryState? {
+        val root = waRoot() ?: return null
+        val pkg = root.packageName.toString()
+        val box = byId(root, pkg, "entry").firstOrNull() ?: return null
+        val hint = try { box.isShowingHintText } catch (_: Exception) { false }
+        val raw = box.text?.toString() ?: ""
+        return EntryState(if (hint) "" else raw, box.textSelectionStart, box.textSelectionEnd, hint)
+    }
+
+    // A080: the reply quote box WhatsApp shows above the message box after a swipe-to-reply.
+    // present = a quote box is there; quote = what it quotes (null while WhatsApp is still filling it in, or when
+    // it quotes a photo / voice message with no text). Quotes inside chat bubbles (they sit in the message list)
+    // are skipped.
+    data class QuoteRead(val present: Boolean, val quote: ReplyAssist.Quote?)
+
+    private fun inMessageList(n: AccessibilityNodeInfo): Boolean {
+        var cur: AccessibilityNodeInfo? = n.parent
+        var depth = 0
+        while (cur != null && depth < 14) {
+            val cls = cur.className?.toString() ?: ""
+            val id = cur.viewIdResourceName ?: ""
+            if (cls.contains("RecyclerView") || cls.contains("ListView") || id.endsWith(":id/list")) return true
+            cur = cur.parent
+            depth++
+        }
+        return false
+    }
+
+    fun readQuoteBox(chatName: String): QuoteRead {
+        val root = waRoot() ?: return QuoteRead(false, null)
+        val pkg = root.packageName.toString()
+        val entry = byId(root, pkg, "entry").firstOrNull()
+        val entryTop = entry?.let { val r = Rect(); it.getBoundsInScreen(r); r.top } ?: Int.MAX_VALUE
+        val dp = resources.displayMetrics.density
+        val boxBottomLimit = if (entry == null) Int.MAX_VALUE else entryTop + (8 * dp).toInt()
+        var found = false
+        var title = ""
+        var body = ""
+        val lines = mutableListOf<String>()
+        fun walk(n: AccessibilityNodeInfo?, depth: Int) {
+            if (n == null || depth > 40) return
+            val id = n.viewIdResourceName ?: ""
+            if (id.contains("quoted_") && n.isVisibleToUser && !inMessageList(n)) {
+                val r = Rect(); n.getBoundsInScreen(r)
+                if (r.bottom <= boxBottomLimit) {
+                    found = true
+                    val t = n.text?.toString()?.trim().orEmpty()
+                    if (t.isNotEmpty()) {
+                        lines.add(t)
+                        if (id.contains("title") || id.contains("author") || id.contains("sender") || id.contains("name")) { if (title.isEmpty()) title = t }
+                        else if (body.isEmpty() || id.contains("text")) body = t
+                    }
+                }
+            }
+            for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
+        }
+        walk(root, 0)
+        if (found) {
+            val q = if (body.isNotEmpty()) ReplyAssist.quoteFromParts(title, body) else ReplyAssist.quoteFromLines(lines, chatName)
+            return QuoteRead(true, q)
+        }
+        // Text-structure fallback (another WhatsApp version, other view ids): the texts just above the message box,
+        // outside the message list. Only trusted when the first line is "You" or the chat's own name.
+        if (entry == null) return QuoteRead(false, null)
+        val texts = mutableListOf<Triple<Int, Int, String>>()
+        fun collect(n: AccessibilityNodeInfo?, depth: Int) {
+            if (n == null || depth > 40) return
+            val t = n.text?.toString()?.trim().orEmpty()
+            if (t.isNotEmpty() && n.isVisibleToUser) {
+                val r = Rect(); n.getBoundsInScreen(r)
+                val id = n.viewIdResourceName ?: ""
+                if (r.bottom <= entryTop + (4 * dp).toInt() && r.top >= entryTop - (150 * dp).toInt() &&
+                    !id.endsWith(":id/entry") && !inMessageList(n)) texts.add(Triple(r.top, r.left, t))
+            }
+            for (i in 0 until n.childCount) collect(n.getChild(i), depth + 1)
+        }
+        collect(root, 0)
+        val ordered = texts.sortedWith(compareBy<Triple<Int, Int, String>>({ it.first }, { it.second })).map { it.third }
+        val first = ordered.firstOrNull() ?: return QuoteRead(false, null)
+        if (ordered.size < 2 || !(ReplyAssist.isOwnSender(first) || first.equals(chatName, true))) return QuoteRead(false, null)
+        return QuoteRead(true, ReplyAssist.quoteFromLines(ordered, chatName))
+    }
+
     // Best-effort: the open conversation looks like a WhatsApp group, not a 1-to-1 chat
     fun isLikelyGroupChat(): Boolean {
         val words = screenWords()

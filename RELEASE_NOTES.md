@@ -1,3 +1,18 @@
+A080 – SINNO reply: polish the text you selected, and answer a quoted or copied message.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new (for the SINNO reply action: the extra floating buttons whose action is "SINNO reply / Draft reply", and the main panel's Draft reply / Reply with SINNO):
+- Select (highlight) some of your own text in WhatsApp's message box, then tap the reply button: a small chooser asks Polite, Professional, Casual or Quick reply (or Cancel). SINNO sends only the selected text to your AI (the same provider and key as replies; the key is never shown), together with the quoted message, if there is one, and the recent chat as context. It rewrites the text in that tone without inventing prices, dates or links, and puts the result in place of the selection (or in the whole box when everything was selected). Whether it then also presses Send follows the button's send mode (by default SINNOGRAM's Manual / Automatic setting). Cancel leaves the box untouched. If the box changed while the AI was working, nothing is replaced.
+- Nothing selected, the message box empty, and WhatsApp shows a reply quote box (you swiped a message to reply): the button reads the quoted message and its sender (the "You" / name line is not treated as message text) and drafts a reply to that specific message, with your usual reply AI and rules and the rest of the chat as context. If the quote is your own message, it drafts a follow-up to it. WhatsApp already quotes it, so it is not quoted twice.
+- No quote box, but you copied text in the last 2 minutes: the copied text is treated as the message to answer. Android only lets the app in front read the clipboard, so SINNOGRAM may flash a see-through screen for an instant to read it (Android 12+ may show "pasted from your clipboard"). The text is not stored.
+- Anything else works exactly as before (reply to the latest customer message). Text you typed but did not select also keeps the old behaviour. The Send course link button is unchanged.
+- If WhatsApp is still filling in the quote box, SINNO waits a moment; if the quote cannot be read (a photo or voice message with no text), it says so and replies to the latest message.
+- Where to see it: Actions tab → Floating buttons → a SINNO reply button → a note under "What the button does"; the reply gear has one switch, "Polish selected text and answer a quoted or copied message" (on). Help (ⓘ) describes both. New setting reply_assist (default on; nothing else changes after the update).
+- Limits: the quote is found by WhatsApp's view ids (WhatsApp and WhatsApp Business) with a text-structure fallback; a WhatsApp version that hides the quote text from Accessibility cannot be read. Reading copied text needs Android to allow it (see above).
+
+Package id and signing key are unchanged, so this installs over A079. The release file is SINNOGRAM_A080.apk (exactly one APK).
+
 A078 – Merged: Teach the AI from a screenshot, Read aloud in the Inbox, a reply check for unanswered parts of a question, and a fix for an interrupted pull-down.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

@@ -126,6 +126,15 @@
             </intent-filter>
         </activity>
 
+        <!-- A080: see-through, takes the focus for an instant to read text you copied (SINNO reply) -->
+        <activity
+            android:name=".ClipPeekActivity"
+            android:exported="false"
+            android:theme="@style/PeekTheme"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true" />
+
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
