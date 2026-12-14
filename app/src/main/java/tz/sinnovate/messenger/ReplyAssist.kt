@@ -5,6 +5,7 @@
  *          mirrored by tools/test_reply_assist_a080.py.
  * What it does: - decides what a tap on the reply button should do:
  *                 POLISH  – some text in WhatsApp's message box is selected: ask for a tone and rewrite only that text;
+ *                           A081: text typed but not selected is polished too (the whole box);
  *                 QUOTE   – nothing selected, the message box is empty and WhatsApp shows a reply quote box: answer the
  *                           quoted message;
  *                 CLIPBOARD – no selection, no quote box, empty message box, and text was copied in the last 2 minutes:
@@ -15,6 +16,7 @@
  *                 selected) and how the AI's answer is cleaned;
  *               - how a quote box is read from the lines WhatsApp shows (the "You" / sender line is never message text).
  * Created: 2026-12-14 (A080)
+ * Changed: 2026-12-14 (A081) – unselected typed text is polished (whole box); Smart Reply Studio tone names mapped to tone rules
  */
 package tz.sinnovate.messenger
 
@@ -30,7 +32,20 @@ object ReplyAssist {
     const val PROFESSIONAL = "professional"
     const val CASUAL = "casual"
     const val QUICK = "quick"
+    const val RECOMMENDED = "recommended"   // A081: Smart Reply Studio
+    const val SERIOUS = "serious"           // A081: Smart Reply Studio
     val TONES = listOf(POLITE, PROFESSIONAL, CASUAL, QUICK)
+
+    // A081: Smart Reply Studio's tone list and the tone each name stands for
+    val STUDIO_TONES = listOf("Recommended", "Polite", "Professional", "Serious", "Casual", "Short answer")
+    fun studioTone(label: String): String = when (label) {
+        "Polite" -> POLITE
+        "Professional" -> PROFESSIONAL
+        "Serious" -> SERIOUS
+        "Casual" -> CASUAL
+        "Short answer" -> QUICK
+        else -> RECOMMENDED
+    }
 
     fun toneLabel(t: String): String = when (t) {
         POLITE -> "Polite"
@@ -39,10 +54,12 @@ object ReplyAssist {
         else -> "Quick reply"
     }
 
-    private fun toneRule(t: String): String = when (t) {
+    fun toneRule(t: String): String = when (t) {
         POLITE -> "Polite: warm, respectful and courteous; thank or apologise where it fits."
         PROFESSIONAL -> "Professional: clear, formal and businesslike, no slang or emojis."
         CASUAL -> "Casual: friendly and relaxed, like a message to someone you know; contractions are fine."
+        RECOMMENDED -> "Recommended: the tone that best fits this chat – clear, courteous and natural."
+        SERIOUS -> "Serious: firm, careful and sober; no jokes or emojis."
         else -> "Quick reply: as short and direct as possible, one or two short sentences, no filler."
     }
 
@@ -62,6 +79,9 @@ object ReplyAssist {
         if (s.isBlank()) return null
         return Sel(a, b, s)
     }
+
+    // A081: text typed but not selected counts as the whole box being selected
+    fun wholeBox(full: String): Sel? = if (full.isBlank()) null else Sel(0, full.length, full)
 
     // What the message box holds after the polished text replaces the selection
     fun applyPolish(full: String, sel: Sel, polished: String): String =
@@ -121,7 +141,7 @@ object ReplyAssist {
     // clip = copied text that is not older than 2 minutes ("" when none)
     fun decide(entry: String, sel: Sel?, quote: Quote?, clip: String): Mode = when {
         sel != null -> Mode.POLISH
-        entry.isNotBlank() -> Mode.LATEST                // unselected text already typed: reply as before
+        entry.isNotBlank() -> Mode.POLISH                // A081: unselected text already typed: polish the whole box
         quote != null -> Mode.QUOTE
         clip.isNotBlank() -> Mode.CLIPBOARD
         else -> Mode.LATEST

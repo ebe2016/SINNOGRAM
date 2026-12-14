@@ -1,3 +1,17 @@
+A081 – Smart Reply Studio fixed and finished: polish typed text without selecting it, and quoted / copied replies use your usual reply rules again.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new (SINNO reply button and the main panel's Draft reply / Reply with SINNO):
+- Text you typed but did not select is now polished too: the whole box is rewritten in Smart Reply Studio. Selecting part of it still rewrites only that part.
+- When you polish, a message you swiped to reply to is now given to the AI as context again (for example "Wrong price. Apologies" under a quoted fee message).
+- Answering a quoted or copied message now uses your usual reply AI, rules and knowledge base with the "answer this specific message" task, adds your signature, and is saved to the chat history, log, Officer list and Reply review when sent. Your own quoted message ("You") gets a follow-up instead of being treated as a customer's question. A copied message is quoted in the reply; a swiped one is not quoted twice.
+- Tones in the Studio: Recommended, Polite, Professional, Serious, Casual, Short answer. Optional custom instruction changes the style only, never adds facts.
+- Unchanged: nothing is sent until you tap Send (Insert only puts it in the box); Cancel leaves the box untouched; if the chat or box changed, nothing is replaced. The Send course link button is unchanged. Setting reply_assist (on) still switches it all off.
+- Note: with reply_assist on, a reply button tapped with text in the box now opens the Studio to polish that text instead of replying to the latest message. Empty the box to get the reply to the latest message.
+
+Package id and signing key are unchanged, so this installs over A080. The release file is SINNOGRAM_A081.apk (exactly one APK).
+
 A080 – SINNO reply: polish the text you selected, and answer a quoted or copied message.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

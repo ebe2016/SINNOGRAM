@@ -177,7 +177,7 @@ ok('AiAlerts.failedMessage("claude", key, "Reply review: Claude\'s answer was no
 
 # 8. every sent AI reply is recorded
 W = R("WaListenerService.kt"); FB = R("FloatingBubble.kt"); UA = R("UnansweredActivity.kt")
-ok(W.count("ReplyReview.record(") == 2 and FB.count("ReplyReview.record(") == 1 and UA.count("ReplyReview.record(") == 1, "auto-reply (notification + on screen), quick reply and sent drafts are recorded")
+ok(W.count("ReplyReview.record(") == 2 and FB.count("ReplyReview.record(") == 2 and UA.count("ReplyReview.record(") == 1, "auto-reply (notification + on screen), quick reply, Smart Reply Studio (A081) and sent drafts are recorded")
 ok(W.index("val reviewHist = ReplyReview.historyFor(store, p.chatKey)") < W.index('ReplyReview.record(this, p.chatName, ch?.number'), "the customer's messages are captured before the reply is stored")
 ok('"reply_review" to' in R("HelpTexts.kt") and 'InfoMode.mark(head, "reply_review")' in UI, "Info help for the AI jobs row")
 

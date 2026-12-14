@@ -2731,7 +2731,12 @@ class FloatingBubble(
             val q = a11y.readQuoteBox(chat.name).quote
             return then(ReplyAssist.Mode.POLISH, sel, entry, q, "")
         }
-        if (entry.isNotBlank()) return then(ReplyAssist.Mode.LATEST, null, entry, null, "")
+        // A081: text typed but not selected → polish the whole box (the quote box, if any, is context)
+        val whole = ReplyAssist.wholeBox(entry)
+        if (whole != null && es?.showingHint != true) {
+            val q = a11y.readQuoteBox(chat.name).quote
+            return then(ReplyAssist.Mode.POLISH, whole, entry, q, "")
+        }
         val qr = a11y.readQuoteBox(chat.name)
         if (qr.present && qr.quote == null && tries < 3) {
             main.postDelayed({ planReply(a11y, chat, tries + 1, then) }, 350L)
@@ -2761,11 +2766,14 @@ class FloatingBubble(
     }
 
     // Smart Reply Studio: generate editable alternatives; never send without explicit approval.
+    // A081: polish uses the A080 polish prompt (quoted message and recent chat as context, no invented facts);
+    //       a quoted / copied message uses the usual reply AI and rules with the "answer this message" task
+    //       (your own quoted message gets a follow-up), the signature, and the normal history / log / review on send.
     private fun smartReplyStudio(
         a11y: WaAccessibilityService, chat: WaAccessibilityService.OpenChat, entry: String,
         sel: ReplyAssist.Sel?, quote: ReplyAssist.Quote?, copied: Boolean
     ) {
-        val tones = arrayOf("Recommended", "Polite", "Professional", "Serious", "Casual", "Short answer")
+        val tones = ReplyAssist.STUDIO_TONES.toTypedArray()
         val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
         val picker = android.widget.Spinner(ctx)
         picker.adapter = android.widget.ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, tones)
@@ -2780,35 +2788,62 @@ class FloatingBubble(
         body.addView(regen)
         val undo = android.widget.Button(ctx).apply { text = "Restore original" }
         body.addView(undo)
-        val dlg = android.app.AlertDialog.Builder(ctx).setTitle("Smart Reply Studio")
+        val title = when { sel != null -> "Smart Reply Studio – polish"; copied -> "Smart Reply Studio – copied message"
+            quote != null -> "Smart Reply Studio – quoted message"; else -> "Smart Reply Studio" }
+        val dlg = android.app.AlertDialog.Builder(ctx).setTitle(title)
             .setView(body).setNegativeButton("Cancel", null)
             .setNeutralButton("Insert only", null).setPositiveButton("Send", null).create()
         if (!embedded) dlg.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
         try { dlg.show() } catch (_: Exception) { toast("Could not open Smart Reply Studio"); return }
         var generation = 0
         var ready = false
+        var officer = false
+        var usedProv = ""
+        var usedHist: List<AiClient.Msg> = emptyList()
         val send = dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
         val insert = dlg.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)
         fun enable(on: Boolean) { ready = on; send.isEnabled = on; insert.isEnabled = on }
         fun generate() {
             val request = ++generation
-            val tone = tones[picker.selectedItemPosition.coerceIn(0, tones.lastIndex)]
-            val custom = instruction.text.toString()
+            val label = tones[picker.selectedItemPosition.coerceIn(0, tones.lastIndex)]
+            val tone = ReplyAssist.studioTone(label)
+            val custom = instruction.text.toString().trim()
+            val extra = "\nTONE: " + ReplyAssist.toneRule(tone) +
+                (if (custom.isNotEmpty()) "\nOPERATOR INSTRUCTION (style only, never new facts): $custom" else "") +
+                "\nNever interpret raw minor-unit fees as shillings. If uncertain about an amount, omit it and ask to verify."
             enable(false)
-            status.text = "Generating $tone reply…"
+            status.text = "Generating $label reply…"
             io.execute {
                 try {
                     CourseData.refreshIfStale(prefs)
-                    val hist = chat.messages.map { AiClient.Msg(if (it.first) "assistant" else "user", it.second) }
-                    val task = if (sel != null) "Rewrite only the supplied draft; preserve meaning and facts." else "Reply to the selected customer message, or latest customer message if none selected."
-                    val system = AiClient.systemFor(prefs, chat.name, false, hist) +
-                        "\nSMART REPLY: $task Tone: $tone. Custom instruction: $custom. Use the language of the target text. Do not invent prices, dates or promises. Never interpret raw minor-unit fees as shillings. If uncertain, omit the amount and request verification. Return only the proposed message."
-                    val target = sel?.text ?: quote?.text ?: chat.messages.lastOrNull { !it.first }?.second.orEmpty()
-                    val (_, raw) = AiClient.askWithFallback(prefs, system, hist + AiClient.Msg("user", target))
-                    val result = AiClient.splitOfficer(raw).first
+                    val result: String
+                    val isOfficer: Boolean
+                    val prov: String
+                    var hist = chat.messages.map { AiClient.Msg(if (it.first) "assistant" else "user", it.second) }
+                    if (sel != null) {
+                        // A081: rewrite only the selected / typed text, with the quote and recent chat as context
+                        val system = ReplyAssist.polishSystem(tone, quote, chat.messages) + extra
+                        val (p0, raw) = AiClient.askWithFallback(prefs, system, listOf(AiClient.Msg("user", "<text>" + sel.text + "</text>")))
+                        result = ReplyAssist.cleanPolished(raw); isOfficer = false; prov = p0
+                    } else {
+                        // A081: the usual reply path, answering the quoted / copied message (or the latest one)
+                        if (hist.none { it.role == "user" }) {
+                            hist = store.history(store.keyForName(chat.name, chat.pkg))
+                            if (hist.isEmpty() && quote != null && !quote.own) hist = listOf(AiClient.Msg("user", quote.text))
+                        } else hist = FollowUp.mergeVisible(hist, store.history(store.keyForName(chat.name, chat.pkg)))
+                        if (quote != null && hist.lastOrNull()?.role != "user")
+                            hist = hist + AiClient.Msg("user", if (quote.own) "(Write the follow-up now.)" else quote.text)
+                        if (hist.isEmpty()) throw IllegalStateException("No customer message visible – scroll to the latest messages")
+                        val system = AiClient.systemFor(prefs, chat.name, false, hist) +
+                            FollowUp.directive(FollowUp.trailing(hist)) +
+                            (if (quote != null) ReplyAssist.answerDirective(quote, copied) else "") + extra
+                        val (p0, raw) = AiClient.askWithFallback(prefs, system, hist)
+                        val (t0, off) = AiClient.splitOfficer(raw)
+                        result = Profile.withSignature(prefs, t0); isOfficer = off; prov = p0
+                    }
                     main.post {
                         if (!dlg.isShowing || request != generation) return@post
-                        draft.setText(result)
+                        draft.setText(result); officer = isOfficer; usedProv = prov; usedHist = hist
                         status.text = if (result.isBlank()) "No reply generated" else "Review or edit before sending"
                         enable(result.isNotBlank())
                     }
@@ -2830,7 +2865,8 @@ class FloatingBubble(
                 val now = a11y.readOpenChat()
                 if (now == null || now.name != chat.name || now.pkg != chat.pkg || a11y.entryState()?.text.orEmpty() != entry) {
                     toast("Chat or draft changed – nothing sent")
-                } else sendTextHere(full, press, "Smart reply")
+                } else if (sel != null) sendTextHere(full, press, "Smart reply")
+                else studioSend(a11y, chat, full, press, quote, copied, officer, usedProv, usedHist)
             }, 350L)
         }
         send.setOnClickListener { finish(true) }
@@ -2842,6 +2878,31 @@ class FloatingBubble(
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
         }
         enable(false)
+    }
+
+    // A081: send / insert a Studio reply to a quoted or copied (or the latest) message the same way a normal SINNO
+    // reply goes out: a copied message is quoted (WhatsApp already quotes a swiped one), history, log, Officer
+    // list, review and the manual-send watch as before.
+    private fun studioSend(
+        a11y: WaAccessibilityService, chat: WaAccessibilityService.OpenChat, text: String, press: Boolean,
+        quote: ReplyAssist.Quote?, copied: Boolean, officer: Boolean, prov: String, hist: List<AiClient.Msg>
+    ) {
+        val key = store.keyForName(chat.name, chat.pkg)
+        val answering = if (quote != null) (if (copied) quote.text else null) else chat.messages.lastOrNull { !it.first }?.second
+        if (officer) store.noteOfficer(key, chat.name, chat.pkg, quote?.text ?: chat.messages.lastOrNull { !it.first }?.second ?: "", text)
+        if (press) svc?.markSentByName(chat.name)
+        a11y.fillAndSend(text, press, quote = answering) { msg ->
+            toast(if (msg == "Sent") "Sent to ${chat.name}" else msg)
+            if (msg == "Sent") {
+                store.add(key, "assistant", text, prefs.historySize)
+                store.answeredByName(chat.name)
+                store.log(chat.name, "OUT", "[Smart Reply Studio] $text")
+                onReplyActuallySent(chat.name, chat.pkg, text)
+                ReplyReview.record(ctx, chat.name, null, chat.pkg, hist, text, prov, "smart reply studio")
+            } else if (!press && msg.startsWith("Reply written")) {
+                beginWatchManualSend(chat.name, chat.pkg, text, key)
+            }
+        }
     }
 
     // [P012] AI reply (or course link) for the open chat → typed into WhatsApp → sent if allowed

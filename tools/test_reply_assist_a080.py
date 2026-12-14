@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A080: SINNO reply extras – polish selected text, answer a quoted / copied message.
+"""A080/A081: SINNO reply extras – polish selected (A081: or typed) text, answer a quoted / copied message, in Smart Reply Studio.
 Mirrors the pure rules of ReplyAssist.kt and checks the wiring in the Kotlin sources (no Android needed)."""
 import os, re, sys, json
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -37,7 +37,7 @@ def quote_lines(lines, chat=""):
 def fresh(t, now): return t > 0 and -5000 <= now - t <= 120000
 def decide(entry, sel, quote, clip):
     if sel: return "POLISH"
-    if entry.strip(): return "LATEST"
+    if entry.strip(): return "POLISH"   # A081: typed, unselected text is polished (whole box)
     if quote: return "QUOTE"
     if clip.strip(): return "CLIPBOARD"
     return "LATEST"
@@ -71,14 +71,20 @@ ok(quote_lines(["Is the fee 50,000?"]) == ("", "Is the fee 50,000?", False), "a 
 ok(decide("", None, q, "") == "QUOTE", "quote box → answer it")
 ok(decide("", None, None, "copied text") == "CLIPBOARD", "no quote, fresh copy → answer it")
 ok(decide("", None, None, "") == "LATEST", "nothing → latest message as before")
-ok(decide("typed text", None, q, "x") == "LATEST", "unselected text in the box → current behaviour")
+ok(decide("typed text", None, q, "x") == "POLISH", "A081: unselected text in the box → polish the whole box")
 ok(decide("typed", s, q, "x") == "POLISH", "selection wins")
 ok(decide("", None, q, "copied") == "QUOTE", "quote box wins over the clipboard")
+def whole_box(full): return None if not full.strip() else (0, len(full), full)
+wb = whole_box("Wrong price. Apologies")
+ok(wb and apply_polish("Wrong price. Apologies", wb, "Sorry, that price was wrong.") == "Sorry, that price was wrong.", "A081: whole box replaced")
+ok(whole_box("   ") is None, "A081: blank box is not polished")
+ok("fun wholeBox(" in RA and "fun studioTone(" in RA, "A081: helpers present")
 now = 1_000_000
 ok(fresh(now - 119000, now) and not fresh(now - 121000, now) and not fresh(0, now), "copy is fresh for 2 minutes")
 
 # ---- ReplyAssist.kt source ----
 for k in ["POLISH", "QUOTE", "CLIPBOARD", "LATEST"]: ok(k in RA, "mode " + k)
+ok(RA.count('"Short answer"') >= 2 and '"Serious"' in RA and '"Recommended"' in RA, "A081: studio tones")
 ok('"Polite"' in RA and '"Professional"' in RA and '"Casual"' in RA and '"Quick reply"' in RA, "four tones")
 ok("CLIP_FRESH_MS = 2L * 60_000L" in RA, "2 minute clipboard window")
 ok("never add a price" in RA and "same language" in RA, "polish prompt: no invented facts, same language")
@@ -100,17 +106,24 @@ ok("prefs.replyAssist" in FB and "planReply(" in FB and "polishSelection(" in FB
 ok("if (!courseOnly && prefs.replyAssist)" in FB, "course link button unchanged")
 ok("FloatButtons.A_REPLY -> withOpenChat { screenReply(courseOnly = false, sendOverride = press, notify = true) }" in FB, "extra button uses the same reply action")
 ok('QuickActionTabs.REPLY' in FB and "withOpenChat { screenReply(courseOnly = false) }" in FB, "main panel Draft reply uses it too")
-pol = FB.split("private fun polishSelection(", 1)[1].split("private fun runScreenReply(", 1)[0]
-ok(".setNegativeButton(\"Cancel\", null)" in pol, "Cancel leaves the box untouched")
-ok("now.text != entry" in pol, "box checked again before replacing")
-ok("fillAndSend(full, autoSend, quote = null)" in pol, "button's send mode respected (autoSend)")
-ok("AiClient.askWithFallback(prefs, system" in pol, "same provider and key as replies")
-ok("apiKey" not in pol and "toast(" in pol and "prefs.apiKey" not in pol, "key never shown")
-ok("ReplyAssist.polishSystem(tone, quote, chat.messages)" in pol, "quote and recent chat go to the AI")
+st = FB.split("private fun smartReplyStudio(", 1)[1].split("private fun runScreenReply(", 1)[0]
+ok(".setNegativeButton(\"Cancel\", null)" in st, "Cancel leaves the box untouched")
+ok("a11y.entryState()?.text.orEmpty() != entry" in st, "box checked again before replacing")
+ok('setPositiveButton("Send", null)' in st and 'setNeutralButton("Insert only", null)' in st, "nothing sent without explicit approval")
+ok("AiClient.askWithFallback(prefs, system" in st, "same provider and key as replies")
+ok("prefs.apiKey" not in st, "key never shown")
+ok("ReplyAssist.polishSystem(tone, quote, chat.messages)" in st, "quote and recent chat go to the AI when polishing")
+ok("ReplyAssist.cleanPolished(raw)" in st, "polished text cleaned")
+ok("ReplyAssist.answerDirective(quote, copied)" in st, "A081: Studio answers the specific quoted / copied message")
+ok("AiClient.systemFor(prefs, chat.name, false, hist)" in st, "A081: Studio uses the usual reply AI and rules")
+ok("Profile.withSignature(prefs, t0)" in st, "A081: signature added to replies")
+ok("ReplyReview.record(" in st and "store.add(key" in st and "onReplyActuallySent(" in st, "A081: sent replies saved, logged and reviewed")
+ok("if (copied) quote.text else null" in st, "A081: copied message quoted, swiped quote not quoted twice")
+ok("STUDIO_TONES" in st and "ReplyAssist.studioTone(label)" in st, "A081: Studio tones mapped to tone rules")
 pl = FB.split("private fun planReply(", 1)[1].split("private fun polishSelection(", 1)[0]
 ok("tries < 3" in pl and "postDelayed" in pl, "waits if WhatsApp is still loading the quote")
 ok("ClipPeek.hasFreshText(host)" in pl, "clipboard only when fresh")
-ok("entry.isNotBlank()) return then(ReplyAssist.Mode.LATEST" in pl, "unselected text keeps the old behaviour")
+ok("ReplyAssist.wholeBox(entry)" in pl and "then(ReplyAssist.Mode.POLISH, whole, entry, q" in pl, "A081: unselected text polished as the whole box, quote as context")
 run = FB.split("private fun runScreenReply(", 1)[1].split("// A027: start the shared install flow", 1)[0]
 ok("ReplyAssist.answerDirective(answerThis, fromClipboard)" in run, "answer the specific message")
 ok("if (fromClipboard) answerThis.text else null" in run, "WhatsApp quote is not quoted twice")
@@ -131,4 +144,4 @@ ok(HT.count('"reply_assist" to ') == 2 and HT.count('"fb_reply_assist" to ') == 
 
 if fails:
     print("FAIL"); [print(" -", f) for f in fails]; sys.exit(1)
-print("OK: A080 reply assist checks passed")
+print("OK: A080/A081 reply assist checks passed")
