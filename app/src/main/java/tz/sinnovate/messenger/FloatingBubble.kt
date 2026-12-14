@@ -543,6 +543,13 @@ class FloatingBubble(
         // A075: the menu title says what it now holds
         val list = extras.buttons()
         val rows = mutableListOf<Pair<String, () -> Unit>>()
+        // Emergency auto-reply switch: use the same persisted setting and service callback as Settings.
+        rows.add((if (prefs.enabled) "⏸  Stop auto-reply" else "▶  Resume auto-reply") to {
+            val on = !prefs.enabled
+            prefs.enabled = on
+            svc?.onAutoReplyToggled()
+            toast(if (on) "Auto-reply ON" else "Auto-reply OFF")
+        })
         // A075: search the whole app (places, chats, messages, courses)
         rows.add("🔍  Search SINNOGRAM" to { SearchActivity.open(host) })
         if (FloatButtons.canAdd(list.size)) rows.add("＋  New button here" to {
@@ -559,7 +566,7 @@ class FloatingBubble(
                 })
         })
         rows.add("⚙  All floating buttons" to { FloatButtonsActivity.open(host) })
-        extras.menu("Search and floating buttons", x, y, rows)
+        extras.menu("Auto-reply, search and floating buttons", x, y, rows)
     }
 
     // [A073] Long press on an extra button: edit it, create a button next to it, hide it here, remove it
