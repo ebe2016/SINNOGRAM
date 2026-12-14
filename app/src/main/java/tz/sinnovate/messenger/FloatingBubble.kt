@@ -2706,8 +2706,8 @@ class FloatingBubble(
             planReply(a11y, chat, 0) { mode, sel, entry, quote, clip ->
                 when (mode) {
                     ReplyAssist.Mode.POLISH -> if (sel != null) polishSelection(a11y, chat, entry, sel, quote, autoSend, notify)
-                    ReplyAssist.Mode.QUOTE -> runScreenReply(a11y, chat, false, autoSend, notify, quote, false)
-                    ReplyAssist.Mode.CLIPBOARD -> runScreenReply(a11y, chat, false, autoSend, notify,
+                    ReplyAssist.Mode.QUOTE -> smartReplyStudio(a11y, chat, entry, null, quote, false)
+                    ReplyAssist.Mode.CLIPBOARD -> smartReplyStudio(a11y, chat, entry, null,
                         ReplyAssist.Quote("", clip.take(ReplyAssist.MAX_QUOTE_CHARS), false), true)
                     else -> runScreenReply(a11y, chat, false, autoSend, notify, null, false)
                 }
@@ -2757,61 +2757,91 @@ class FloatingBubble(
         a11y: WaAccessibilityService, chat: WaAccessibilityService.OpenChat, entry: String,
         sel: ReplyAssist.Sel, quote: ReplyAssist.Quote?, autoSend: Boolean, notify: Boolean
     ) {
-        val labels = ReplyAssist.TONES.map { ReplyAssist.toneLabel(it) }.toTypedArray()
-        val dlg = android.app.AlertDialog.Builder(ctx)
-            .setTitle("Polish your text")
-            .setItems(labels) { _, which ->
-                val tone = ReplyAssist.TONES[which]
-                quickBusy = true
-                quickStatus = "SINNO is polishing your text for ${chat.name}…"
-                renderBody()
-                toast("SINNO is polishing your text…")
-                io.execute {
-                    try {
-                        val system = ReplyAssist.polishSystem(tone, quote, chat.messages)
-                        val (prov, raw) = AiClient.askWithFallback(prefs, system,
-                            listOf(AiClient.Msg("user", "<text>" + sel.text + "</text>")))
-                        val polished = ReplyAssist.cleanPolished(raw)
-                        if (polished.isBlank()) throw java.io.IOException("The AI returned no text")
-                        main.post {
-                            val now = a11y.entryState()
-                            if (now == null || now.text != entry) {
-                                quickBusy = false
-                                quickStatus = "The message box changed – select the text and tap again"
-                                toast(quickStatus ?: "")
-                                renderBody()
-                                return@post
-                            }
-                            val full = ReplyAssist.applyPolish(entry, sel, polished)
-                            val key = store.keyForName(chat.name, chat.pkg)
-                            if (autoSend) svc?.markSentByName(chat.name)
-                            a11y.fillAndSend(full, autoSend, quote = null) { msg ->
-                                quickBusy = false
-                                quickStatus = "$msg: $full"
-                                if (notify) toast(if (msg == "Sent") "Sent to ${chat.name}" else msg)
-                                if (msg == "Sent") {
-                                    store.add(key, "assistant", full, prefs.historySize)
-                                    store.answeredByName(chat.name)
-                                    store.log(chat.name, "OUT", "[open chat, polished: ${ReplyAssist.toneLabel(tone)}] $full")
-                                    onReplyActuallySent(chat.name, chat.pkg, full)
-                                } else if (!autoSend && msg.startsWith("Reply written")) {
-                                    beginWatchManualSend(chat.name, chat.pkg, full, key)
-                                }
-                                renderBody()
-                            }
-                        }
-                    } catch (e: Exception) {
-                        main.post {
-                            quickBusy = false; quickStatus = "AI failed: ${e.message}"; renderBody()
-                            toast("AI failed: " + AutoReplyLog.scrub(e.message))
-                        }
+        smartReplyStudio(a11y, chat, entry, sel, quote, false)
+    }
+
+    // Smart Reply Studio: generate editable alternatives; never send without explicit approval.
+    private fun smartReplyStudio(
+        a11y: WaAccessibilityService, chat: WaAccessibilityService.OpenChat, entry: String,
+        sel: ReplyAssist.Sel?, quote: ReplyAssist.Quote?, copied: Boolean
+    ) {
+        val tones = arrayOf("Recommended", "Polite", "Professional", "Serious", "Casual", "Short answer")
+        val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
+        val picker = android.widget.Spinner(ctx)
+        picker.adapter = android.widget.ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, tones)
+        body.addView(picker)
+        val instruction = EditText(ctx).apply { hint = "Optional custom instruction"; maxLines = 2 }
+        body.addView(instruction)
+        val draft = EditText(ctx).apply { hint = "Generating proposed reply…"; minLines = 3; maxLines = 7 }
+        body.addView(draft)
+        val status = android.widget.TextView(ctx)
+        body.addView(status)
+        val regen = android.widget.Button(ctx).apply { text = "Regenerate" }
+        body.addView(regen)
+        val undo = android.widget.Button(ctx).apply { text = "Restore original" }
+        body.addView(undo)
+        val dlg = android.app.AlertDialog.Builder(ctx).setTitle("Smart Reply Studio")
+            .setView(body).setNegativeButton("Cancel", null)
+            .setNeutralButton("Insert only", null).setPositiveButton("Send", null).create()
+        if (!embedded) dlg.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+        try { dlg.show() } catch (_: Exception) { toast("Could not open Smart Reply Studio"); return }
+        var generation = 0
+        var ready = false
+        val send = dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+        val insert = dlg.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)
+        fun enable(on: Boolean) { ready = on; send.isEnabled = on; insert.isEnabled = on }
+        fun generate() {
+            val request = ++generation
+            val tone = tones[picker.selectedItemPosition.coerceIn(0, tones.lastIndex)]
+            val custom = instruction.text.toString()
+            enable(false)
+            status.text = "Generating $tone reply…"
+            io.execute {
+                try {
+                    CourseData.refreshIfStale(prefs)
+                    val hist = chat.messages.map { AiClient.Msg(if (it.first) "assistant" else "user", it.second) }
+                    val task = if (sel != null) "Rewrite only the supplied draft; preserve meaning and facts." else "Reply to the selected customer message, or latest customer message if none selected."
+                    val system = AiClient.systemFor(prefs, chat.name, false, hist) +
+                        "\nSMART REPLY: $task Tone: $tone. Custom instruction: $custom. Use the language of the target text. Do not invent prices, dates or promises. Never interpret raw minor-unit fees as shillings. If uncertain, omit the amount and request verification. Return only the proposed message."
+                    val target = sel?.text ?: quote?.text ?: chat.messages.lastOrNull { !it.first }?.second.orEmpty()
+                    val (_, raw) = AiClient.askWithFallback(prefs, system, hist + AiClient.Msg("user", target))
+                    val result = AiClient.splitOfficer(raw).first
+                    main.post {
+                        if (!dlg.isShowing || request != generation) return@post
+                        draft.setText(result)
+                        status.text = if (result.isBlank()) "No reply generated" else "Review or edit before sending"
+                        enable(result.isNotBlank())
                     }
+                } catch (e: Exception) {
+                    main.post { if (dlg.isShowing && request == generation) { status.text = "AI failed: " + AutoReplyLog.scrub(e.message); enable(false) } }
                 }
             }
-            .setNegativeButton("Cancel", null)
-            .create()
-        if (!embedded) dlg.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
-        try { dlg.show() } catch (_: Exception) { toast("Could not show the tone choices") }
+        }
+        fun finish(press: Boolean) {
+            if (!ready || draft.text.isNullOrBlank()) return
+            val current = a11y.readOpenChat()
+            if (current == null || current.name != chat.name || current.pkg != chat.pkg || a11y.entryState()?.text.orEmpty() != entry) {
+                toast("Chat or draft changed – reopen Smart Reply Studio"); return
+            }
+            val value = draft.text.toString()
+            val full = if (sel != null) ReplyAssist.applyPolish(entry, sel, value) else value
+            dlg.dismiss()
+            main.postDelayed({
+                val now = a11y.readOpenChat()
+                if (now == null || now.name != chat.name || now.pkg != chat.pkg || a11y.entryState()?.text.orEmpty() != entry) {
+                    toast("Chat or draft changed – nothing sent")
+                } else sendTextHere(full, press, "Smart reply")
+            }, 350L)
+        }
+        send.setOnClickListener { finish(true) }
+        insert.setOnClickListener { finish(false) }
+        regen.setOnClickListener { generate() }
+        undo.setOnClickListener { generation++; draft.setText(sel?.text ?: entry); status.text = "Original restored"; enable(draft.text.isNotBlank()) }
+        picker.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) { generate() }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+        }
+        enable(false)
     }
 
     // [P012] AI reply (or course link) for the open chat → typed into WhatsApp → sent if allowed
