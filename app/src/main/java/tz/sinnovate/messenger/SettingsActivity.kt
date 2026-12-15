@@ -1369,6 +1369,12 @@ class SettingsActivity : Activity() {
         }
         InfoMode.mark(alerts, "ma_intro")
         card.addView(alerts)
+        // A083 (AUD-01): every AI reply attempt, step by step
+        val inspector = UiKit.button(this, "🔎  AI Activity Inspector (each reply, step by step)…", primary = false) {
+            ActivityInspectorActivity.open(this)
+        }
+        InfoMode.mark(inspector, "aud_intro")
+        card.addView(inspector)
         c.addView(card)
     }
 

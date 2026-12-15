@@ -145,3 +145,5 @@
 | `WaitingScan.kt` | 171 | "Scan Waiting list" and "Reply to all now" on the Waiting tab (A045). |
 | `MistakeAlerts.kt` | — | NTF-01 / NTF-02 (A082) – audible, vibrating heads-up alerts for material AI mistakes, with controls. |
 | `MistakeAlertsActivity.kt` | — | NTF-01 / NTF-02 (A082) – the "Mistake alerts" settings screen. |
+| `ActivityTrace.kt` | — | AUD-01 (A083) – the observable execution record behind every AI auto-reply. |
+| `ActivityInspectorActivity.kt` | — | AUD-01 (A083) – the "AI Activity Inspector" screen. |

@@ -203,6 +203,11 @@
             android:exported="false"
             android:launchMode="singleTop" />
 
+        <!-- A083: AI Activity Inspector (AUD-01) -->
+        <activity
+            android:name=".ActivityInspectorActivity"
+            android:exported="false" />
+
         <!-- A082: Mistake alerts (NTF-01/02) -->
         <activity
             android:name=".MistakeAlertsActivity"

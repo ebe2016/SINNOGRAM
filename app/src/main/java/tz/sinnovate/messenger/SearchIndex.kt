@@ -43,6 +43,8 @@ object SearchIndex {
         Place("Floating buttons", "Settings › Floating icon › Floating buttons", "🔘", "screen:floating_buttons", "extra buttons overlay long press"),
         Place("Suggest a feature", "Settings › About › Suggest a feature", "💡", "screen:feature", "idea feedback request new feature screenshot"),
         Place("Profile", "App › Profile", "👤", "screen:profile", "account name phone pin lock sign in"),
+        Place("AI Activity Inspector", "Settings › AI jobs › AI Activity Inspector", "🔎", "screen:inspector",
+            "trace steps where failed history audit gemini knowledge draft validation review sent failed reply log"),
         Place("Mistake alerts", "Settings › AI jobs › Mistake alerts", "🔔", "screen:mistake_alerts",
             "sound vibration pop up heads-up notification reminder quiet hours test alert material mistake"),
         Place("Import chats", "App › Import WhatsApp chats", "📂", "screen:import", "export chat txt history import"),

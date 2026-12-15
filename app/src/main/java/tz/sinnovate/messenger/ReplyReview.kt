@@ -244,6 +244,16 @@ object ReplyReview {
 
     // ---- 4. bell ----
 
+    // A083 (AUD-01): the review record of one sent reply (same chat and same text), newest first; null if none kept
+    fun resultFor(ctx: Context, chat: String, reply: String): Item? {
+        val r = reply.trim()
+        if (r.isEmpty()) return null
+        val fromFindings = findings(ctx).map { it.item }
+        val items = synchronized(lock) { loadItems(ctx) }
+        return (fromFindings + items).filter { it.chat.equals(chat, true) && it.reply.trim() == r }
+            .maxByOrNull { if (it.verdict.isNotEmpty()) it.time + 1 else it.time }
+    }
+
     fun findings(ctx: Context): List<Finding> = synchronized(lock) { loadFindings(ctx) }
     fun openFindings(ctx: Context): List<Finding> = findings(ctx).filter { !it.dismissed }
     fun finding(ctx: Context, id: String): Finding? = findings(ctx).firstOrNull { it.item.id == id }

@@ -1,3 +1,21 @@
+A083 – AI Activity Inspector (AUD-01): every AI auto-reply, step by step, so you can see exactly where it went wrong.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: AUD-01 AI Activity Inspector (Master Implementation Tracker, Revision 0.2).
+
+What is new:
+- Settings → AI jobs → 🔎 AI Activity Inspector (also in 🔍 Search). Every AI auto-reply attempt from now on is recorded in order:
+  customer message → conversation context → photo → Gemini consultation → SVT knowledge (website text and live timetable, with dates) → instructions (size and version) → draft (which AI, how long, fallback, Officer hand-over) → validation → independent review → revisions (new messages arrived) → sending (notification or open chat; sent, draft, failed or held and why) → post-send supervisor (Claude's hourly Reply review result, joined automatically).
+- Each step shows ✓ done, ✗ failed, – skipped, ℹ information or ○ not built yet. "Failed at:" names the first step that went wrong.
+- Controls that do not exist yet are shown honestly with their requirement ID: Gemini gateway (AI-06), pre-send checks and review (AI-09), automatic lessons (LRN-01).
+- Filters: All, Sent, Failed / held, Mistake found; search by chat name or words. "Clear the record" asks first.
+- Only observable evidence is stored, on this phone only, for 14 days (up to 300 attempts): no API keys, no full instructions text, no private AI reasoning.
+- Unchanged: replies, sending, the hourly Reply review and the daily report.
+- New test tools/test_activity_inspector_a083.py; nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over A082. The release file is SINNOGRAM_A083.apk (exactly one APK).
+
 A082 – Mistake alerts (NTF-01, NTF-02): a material AI mistake now rings, vibrates and pops up, with controls.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

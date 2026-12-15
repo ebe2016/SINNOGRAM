@@ -64,6 +64,16 @@ class WaListenerService : NotificationListenerService() {
         var sendAt = 0L          // A018: when the reply is due (one random delay per reply)
         var gathered = 0         // A018: unanswered customer messages the AI was given
         var regathers = 0        // A018: times the reply was redone because new messages arrived
+        var traceId = ""         // A083 (AUD-01): this attempt's AI Activity Inspector record
+    }
+
+    // A083 (AUD-01): one step of the observable record (never blocks or breaks the reply)
+    private fun tr(p: Pending, kind: String, status: String, title: String, detail: String = "") {
+        if (p.traceId.isNotEmpty()) ActivityTrace.step(this, p.traceId, kind, status, title, detail)
+    }
+
+    private fun trEnd(p: Pending, outcome: String, detail: String, reply: String = "", provider: String = "") {
+        if (p.traceId.isNotEmpty()) ActivityTrace.finish(this, p.traceId, outcome, detail, reply, provider)
     }
 
     // One message read from a notification
@@ -473,20 +483,60 @@ class WaListenerService : NotificationListenerService() {
         val full = if (visible.isEmpty()) storedHist else FollowUp.mergeVisible(visible, storedHist)
         p.gathered = FollowUp.runLength(full)
         if (p.gathered > 1) store.log(p.chatName, "INFO", "Answering ${p.gathered} unanswered messages together")
+        // A083 (AUD-01): the customer's messages start the record; a second pass is a revision
+        val asked = store.chat(p.chatKey)?.pending?.joinToString("\n") { it.text }.orEmpty()
+        if (p.traceId.isEmpty()) {
+            p.traceId = ActivityTrace.begin(this, p.chatName, if (p.viaScreen) "auto-reply on screen" else "auto-reply")
+            tr(p, ActivityTrace.K_MESSAGE, ActivityTrace.OK,
+                "${p.gathered.coerceAtLeast(1)} unanswered message(s)" + if (p.isGroup) " in a group" else "", asked)
+        } else {
+            tr(p, ActivityTrace.K_REVISION, ActivityTrace.INFO,
+                "Rewritten: new customer message(s) arrived before sending (pass ${p.regathers + 1})", asked)
+        }
         io.execute {
             try {
                 CourseData.refreshIfStale(prefs)
-                val hist = withLivePhotos(p, FollowUp.window(full, prefs.historySize))
+                val win = FollowUp.window(full, prefs.historySize)
+                tr(p, ActivityTrace.K_CONTEXT, ActivityTrace.OK,
+                    "${win.size} message(s) of this chat given to the AI",
+                    (if (FollowUp.directive(FollowUp.trailing(win)).isNotBlank()) "Follow-up instruction added (answer all unanswered messages together). " else "") +
+                        "History limit: ${prefs.historySize} messages.")
+                val hist = withLivePhotos(p, win)
+                tr(p, ActivityTrace.K_GEMINI, ActivityTrace.NOT_BUILT,
+                    "Not consulted – the Gemini image gateway (AI-06) is not built yet",
+                    "Photos, when present, go straight to the main AI (" + AiClient.label(prefs.provider) + ").")
+                val knowOk = prefs.knowAt > 0L
+                tr(p, ActivityTrace.K_KNOWLEDGE, if (knowOk) ActivityTrace.OK else ActivityTrace.FAIL,
+                    if (knowOk) "svt.ac.tz knowledge and live course records in the instructions"
+                    else "svt.ac.tz knowledge not downloaded – only the copy inside the app was used",
+                    CourseData.status(prefs))
+                tr(p, ActivityTrace.K_INSTRUCTIONS, ActivityTrace.INFO,
+                    "Instructions for the AI: ${prefs.systemPrompt.length} characters (version " +
+                        Integer.toHexString(prefs.systemPrompt.hashCode()) + ")",
+                    "Fixed rules always added: reply language, session dates only from the live timetable, Officer hand-over, " +
+                        "course registration and payment. Lessons from earlier mistakes are not yet applied automatically (LRN-01).")
                 val system = AiClient.systemFor(prefs, p.chatName, p.isGroup, hist) +
                     FollowUp.directive(FollowUp.trailing(hist))
+                val t0 = System.currentTimeMillis()
                 val (prov, raw) = AiClient.askWithFallback(prefs, system, hist)
+                val secs = (System.currentTimeMillis() - t0) / 100 / 10.0
                 val (text, officer) = AiClient.splitOfficer(raw)
                 p.officer = officer
+                tr(p, ActivityTrace.K_DRAFT, ActivityTrace.OK,
+                    "Written by ${AiClient.label(prov)} in $secs s" +
+                        (if (prov != prefs.provider) " (fallback: ${AiClient.label(prefs.provider)} did not answer)" else "") +
+                        (if (officer) " · handed to the Officer" else ""), text)
+                tr(p, ActivityTrace.K_VALIDATION, ActivityTrace.NOT_BUILT,
+                    "No automatic checks before sending yet (AI-09: price, date, payment, language)")
+                tr(p, ActivityTrace.K_REVIEW, ActivityTrace.NOT_BUILT,
+                    "No independent review before sending yet (AI-09 pre-send quality gate)")
                 main.post { if (p.force) send(p, prov, text) else typeThenSend(p, prov, text) }
             } catch (e: Exception) {
                 main.post {
                     if (working[p.chatKey] === p) working.remove(p.chatKey)
                     val msg = AutoReplyLog.scrub(e.message ?: "AI failed")
+                    tr(p, ActivityTrace.K_DRAFT, ActivityTrace.FAIL, "The AI did not write a reply", msg)
+                    trEnd(p, ActivityTrace.O_FAILED, "AI failed: $msg")
                     store.log(p.chatName, "ERR", "AI failed: $msg")
                     store.noteReason(p.chatKey, "AI failed: $msg")
                     AutoReplyLog.record(this, p.chatName, "ERR", "AI failed: $msg")
@@ -570,6 +620,8 @@ class WaListenerService : NotificationListenerService() {
             else -> "FAILED"
         }
         store.log(p.chatName, "INFO", "Photo $kind: " + line.removePrefix("Photo read: ").removePrefix("Photo skipped: ").removePrefix("Photo not read: ").take(200))
+        tr(p, ActivityTrace.K_IMAGE, when (kind) { "OK" -> ActivityTrace.OK; "SKIPPED" -> ActivityTrace.SKIP; else -> ActivityTrace.FAIL },
+            "Photo $kind".lowercase().replaceFirstChar { it.uppercase() }, line)
         prefs.photoStatusFix = fix
         prefs.photoStatusPkg = p.pkg
         prefs.photoStatusLine = line
@@ -636,6 +688,8 @@ class WaListenerService : NotificationListenerService() {
                 return
             }
             sending.remove(p.chatKey)
+            tr(p, ActivityTrace.K_SEND, ActivityTrace.FAIL, "The WhatsApp notification's Reply button was gone", "Will retry later.")
+            trEnd(p, ActivityTrace.O_FAILED, "Notification gone – reply from WhatsApp", text, provider)
             store.log(p.chatName, "ERR", "Reply button no longer available")
             store.noteReason(p.chatKey, "notification gone – reply from WhatsApp")
             AutoReplyLog.record(this, p.chatName, "ERR", "Notification gone – reply from WhatsApp")
@@ -662,6 +716,9 @@ class WaListenerService : NotificationListenerService() {
             store.markReplied(p.chatKey)
             ReplyQueue.remove(this, p.chatKey)
             AutoReplyLog.record(this, p.chatName, "SENT", "Sent with ${AiClient.label(provider)}")
+            tr(p, ActivityTrace.K_SEND, ActivityTrace.OK, "Sent through the WhatsApp notification reply" +
+                if (p.officer) " · chat added to Officer" else "")
+            trEnd(p, ActivityTrace.O_SENT, "Sent", text, provider)
             p.onDone?.invoke("Sent: $text")
             val ch = store.chat(p.chatKey)
             ReplyReview.record(this, p.chatName, ch?.number, p.pkg, reviewHist, text, provider, "auto-reply")
@@ -676,6 +733,8 @@ class WaListenerService : NotificationListenerService() {
                 sendViaScreen(p, provider, text)
                 return
             }
+            tr(p, ActivityTrace.K_SEND, ActivityTrace.FAIL, "The Reply button expired (notification was cleared)")
+            trEnd(p, ActivityTrace.O_FAILED, "Notification cleared – waiting for the next message", text, provider)
             store.log(p.chatName, "ERR", "Reply button expired (notification was cleared)")
             store.noteReason(p.chatKey, "opened in WhatsApp, waiting for the next message")
             AutoReplyLog.record(this, p.chatName, "ERR", "Notification gone – waiting for the next message")
@@ -686,6 +745,8 @@ class WaListenerService : NotificationListenerService() {
             sending.remove(p.chatKey)
         } catch (e: Exception) {
             val msg = AutoReplyLog.scrub(e.message ?: "send failed")
+            tr(p, ActivityTrace.K_SEND, ActivityTrace.FAIL, "Sending failed", msg)
+            trEnd(p, ActivityTrace.O_FAILED, "Send failed: $msg", text, provider)
             store.log(p.chatName, "ERR", "Send failed: $msg")
             store.noteReason(p.chatKey, "send failed: $msg")
             AutoReplyLog.record(this, p.chatName, "ERR", "Send failed: $msg")
@@ -1048,6 +1109,8 @@ class WaListenerService : NotificationListenerService() {
     private fun deferSkip(p: Pending, why: String) {
         store.log(p.chatName, "SKIP", why)
         val deferred = deferReason(why)
+        tr(p, ActivityTrace.K_SEND, ActivityTrace.SKIP, "Held, not sent: $deferred", why)
+        trEnd(p, ActivityTrace.O_SKIPPED, deferred)
         store.noteReason(p.chatKey, deferred)
         AutoReplyLog.record(this, p.chatName, "SKIP", deferred)
         p.onDone?.invoke(deferred)
@@ -1247,6 +1310,8 @@ class WaListenerService : NotificationListenerService() {
     private fun sendViaScreen(p: Pending, provider: String, text: String) {
         val a11y = WaAccessibilityService.instance
         if (a11y == null || !canSendViaScreen(p)) {
+            tr(p, ActivityTrace.K_SEND, ActivityTrace.FAIL, "Open-chat reply not available (Accessibility off or chat not open)")
+            trEnd(p, ActivityTrace.O_FAILED, "Open-chat reply not available", text, provider)
             store.log(p.chatName, "ERR", "Open-chat reply not available")
             store.noteReason(p.chatKey, "opened in WhatsApp, waiting for the next message")
             AutoReplyLog.record(this, p.chatName, "ERR", "Notification gone – waiting for the next message")
@@ -1276,6 +1341,12 @@ class WaListenerService : NotificationListenerService() {
             main.post {
                 if (screenDraft[p.chatName] == text) screenDraft.remove(p.chatName)
                 sending.remove(p.chatKey)
+                // A083 (AUD-01): the open-chat outcome
+                val oc = ActivityTrace.outcomeOf(msg)
+                tr(p, ActivityTrace.K_SEND, if (oc == ActivityTrace.O_FAILED) ActivityTrace.FAIL else ActivityTrace.OK,
+                    when (oc) { ActivityTrace.O_SENT -> "Sent in the open chat"; ActivityTrace.O_DRAFT -> "Written in the open chat for you to send"; else -> "Open-chat reply failed" },
+                    if (oc == ActivityTrace.O_FAILED) msg else "")
+                trEnd(p, oc, msg, text, provider)
                 if (p.cancelled) return@post
                 if (msg == "Sent") {
                     sentTimes.getOrPut(p.chatKey) { mutableListOf() }.add(System.currentTimeMillis())
