@@ -203,6 +203,15 @@
   "log_migrated_a045",
   "log_restored",
   "log_sync_status",
+  "ma_popup",
+  "ma_quiet_end",
+  "ma_quiet_on",
+  "ma_quiet_start",
+  "ma_remind_min",
+  "ma_reminders_sent",
+  "ma_sound",
+  "ma_sound_uri",
+  "ma_vibrate",
   "max_per_day",
   "max_per_hour",
   "notif_permission_asked",
@@ -291,5 +300,5 @@
   "work_days_only"
  ],
  "signing_block_sha256": "5e2fab3b90cc978746eaca9b35c3c3f29bedc5cdc7dc6df24873c9c8dbbc6cdf",
- "version_code": 80
+ "version_code": 82
 }

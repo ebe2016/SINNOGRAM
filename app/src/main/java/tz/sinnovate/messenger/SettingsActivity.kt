@@ -1363,6 +1363,12 @@ class SettingsActivity : Activity() {
         // A060: Reply review (Claude) – on/off, report time, model, status
         card.addView(UiKit.divider(this))
         ReplyReviewUi.addJobBlock(this, card) { if (!isFinishing && !isDestroyed) build() }
+        // A082 (NTF-01/02): sound, vibration, pop-up, quiet hours, reminders and test for material mistakes
+        val alerts = UiKit.button(this, "🔔  Mistake alerts (sound, pop-up, reminders)…", primary = false) {
+            MistakeAlertsActivity.open(this)
+        }
+        InfoMode.mark(alerts, "ma_intro")
+        card.addView(alerts)
         c.addView(card)
     }
 

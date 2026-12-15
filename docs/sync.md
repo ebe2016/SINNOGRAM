@@ -10,8 +10,9 @@
 | Master (Google Drive) | Authority | Repo mirror | Direction |
 |---|---|---|---|
 | Master Implementation Tracker (Sheets) | **Authoritative** register of requirements and progress | `docs/requirements.md` (snapshot table) | Drive → repo (read). Progress updates go **to the Sheet** directly |
-| Master Implementation Roadmap (Docs) | Authoritative plan | `docs/roadmap.md` (snapshot) | Drive → repo |
+| Implementation Roadmap (Docs) | Authoritative plan | `docs/roadmap.md` (snapshot) | Drive → repo |
 | AI Intelligence & Training Specifications (Docs) | Authoritative AI spec | `docs/specs/ai-intelligence.md` (snapshot) | Drive → repo |
+| Product Requirements & Architecture; Testing, Security & Acceptance; Business Integrations & Social Media Studio; Release & Revision Register (Docs) | Authoritative specs | `docs/specs/*.md` (snapshots) | Drive → repo |
 | Full Project Management Centre (folder) | Home of the above + uploads | — | — |
 | — | Repo is authoritative | `docs/architecture.md`, `docs/acceptance-tests.md`, `docs/history.md`, `docs/audit-*.md`, `CLAUDE.md` | Repo → tracker (as evidence links) |
 
@@ -24,5 +25,5 @@ Rules
    reconstructed from memory.
 4. Requirement IDs from the tracker are used in commit messages, RELEASE_NOTES.md and test file names.
 
-Status on 2026-12-15: the masters are not shared with the development account (iomarijani@gmail.com), so the
-mirrors `docs/requirements.md`, `docs/roadmap.md` and `docs/specs/ai-intelligence.md` are not created yet.
+Status on 2026-12-15: the masters (owned by sinnovate2020@gmail.com) are shared with the development account
+(iomarijani@gmail.com, Editor) and were mirrored on 2026-12-15; the Tracker statuses were reconciled with the A081 code.

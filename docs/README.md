@@ -18,6 +18,10 @@ Start with `../CLAUDE.md` (governance, build, release, conventions).
 | `history.md` | One line per release (ver002 … A081) | Repo |
 | `course-enrollment.md` | Approved course enrollment and payment plan (A069) | Repo |
 | `feature-receiver-voice-notes.md` | Feature-request receiver: voice notes (A078) | Repo |
-| `requirements.md` | Mirror of the Master Implementation Tracker | Drive master – **not yet mirrored (no access)** |
-| `roadmap.md` | Mirror of the Master Implementation Roadmap | Drive master – **not yet mirrored (no access)** |
-| `specs/ai-intelligence.md` | Mirror of the AI Intelligence & Training Specifications | Drive master – **not yet mirrored (no access)** |
+| `requirements.md` | Mirror of the Master Implementation Tracker (39 rows) | Drive master, mirrored 2026-12-15 |
+| `roadmap.md` | Mirror of the Implementation Roadmap | Drive master, mirrored 2026-12-15 |
+| `specs/ai-intelligence.md` | Mirror of the AI Intelligence & Training Specifications | Drive master, mirrored 2026-12-15 |
+| `specs/product-requirements.md` | Mirror of Product Requirements & Architecture | Drive master, mirrored 2026-12-15 |
+| `specs/testing-security-acceptance.md` | Mirror of Testing, Security & Acceptance | Drive master, mirrored 2026-12-15 |
+| `specs/integrations-social.md` | Mirror of Business Integrations & Social Media Studio | Drive master, mirrored 2026-12-15 |
+| `specs/release-register.md` | Mirror of the Release & Revision Register | Drive master, mirrored 2026-12-15 |

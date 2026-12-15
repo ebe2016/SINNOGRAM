@@ -43,6 +43,8 @@ object SearchIndex {
         Place("Floating buttons", "Settings › Floating icon › Floating buttons", "🔘", "screen:floating_buttons", "extra buttons overlay long press"),
         Place("Suggest a feature", "Settings › About › Suggest a feature", "💡", "screen:feature", "idea feedback request new feature screenshot"),
         Place("Profile", "App › Profile", "👤", "screen:profile", "account name phone pin lock sign in"),
+        Place("Mistake alerts", "Settings › AI jobs › Mistake alerts", "🔔", "screen:mistake_alerts",
+            "sound vibration pop up heads-up notification reminder quiet hours test alert material mistake"),
         Place("Import chats", "App › Import WhatsApp chats", "📂", "screen:import", "export chat txt history import"),
         Place("App updates", "Settings › App updates", "⬆", "settings:updates", "update version install check"),
         Place("Profile & security", "Settings › Profile & security", "👤", "settings:profile", "pin lock backup restore"),

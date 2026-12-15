@@ -81,3 +81,4 @@ Rules
 | `tools/test_upgrade_keeps_data.py` | UPGRADE CHECK (from the release check): installing a new version over the previous one must keep the user's |
 | `tools/test_versioning.py` | Checks the A017..A999, B001..Z999 version numbering against how the apps read release tags. |
 | `tools/test_waiting_scan.py` | A045: Scan Waiting list, Reply to all now, progress + badges, smaller inline gears.""" |
+| `tools/test_mistake_alerts_a082.py` | NTF-01 / NTF-02 (A082) – checks the material-mistake alerts without a phone. |

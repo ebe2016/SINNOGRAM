@@ -322,8 +322,10 @@ object ReplyReview {
         try { (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(id) } catch (_: Exception) { }
     }
 
+    // A082 (NTF-01/02): a material finding uses the dedicated "AI mistakes" alert (sound, vibration, pop-up,
+    // reminders, quiet hours – see MistakeAlerts); the daily report keeps this review channel
     private fun notifyFinding(ctx: Context, m: Item) {
-        post(ctx, notifId(m.id), "⚠ Material mistake in a reply to " + ReplyReviewLogic.mask(m.chat),
+        MistakeAlerts.notifyFinding(ctx, notifId(m.id), "⚠ Material mistake in a reply to " + ReplyReviewLogic.mask(m.chat),
             ReplyReviewLogic.categoryLabel(m.category) + ": " + m.why, EXTRA_FINDING, m.id)
     }
 

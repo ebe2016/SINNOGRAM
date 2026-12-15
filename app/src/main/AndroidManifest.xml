@@ -203,6 +203,11 @@
             android:exported="false"
             android:launchMode="singleTop" />
 
+        <!-- A082: Mistake alerts (NTF-01/02) -->
+        <activity
+            android:name=".MistakeAlertsActivity"
+            android:exported="false" />
+
         <!-- A075: Search SINNOGRAM (from the floating button and the pull-down box) -->
         <activity
             android:name=".SearchActivity"

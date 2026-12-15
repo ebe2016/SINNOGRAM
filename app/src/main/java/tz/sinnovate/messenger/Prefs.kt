@@ -824,6 +824,37 @@ class Prefs(ctx: Context) {
     var cbSvtHookOn: Boolean
         get() = bool("cb_svt_hook_on", false)
         set(v) = put("cb_svt_hook_on", v)
+    // A082 (2026-12-15) NTF-01/02: material AI mistake alerts – sound by default (mute = off), sound choice
+    // ("" = Android's default notification sound), vibration, heads-up pop-up, alert quiet hours (off by default),
+    // reminder minutes while a finding stays open (0 = off) and how many reminders went out for the current batch
+    var maSound: Boolean
+        get() = bool("ma_sound", true)
+        set(v) = put("ma_sound", v)
+    var maSoundUri: String
+        get() = str("ma_sound_uri", "")
+        set(v) = put("ma_sound_uri", v)
+    var maVibrate: Boolean
+        get() = bool("ma_vibrate", true)
+        set(v) = put("ma_vibrate", v)
+    var maPopup: Boolean
+        get() = bool("ma_popup", true)
+        set(v) = put("ma_popup", v)
+    var maQuietOn: Boolean
+        get() = bool("ma_quiet_on", false)
+        set(v) = put("ma_quiet_on", v)
+    var maQuietStart: String
+        get() = str("ma_quiet_start", "22:00")
+        set(v) = put("ma_quiet_start", v)
+    var maQuietEnd: String
+        get() = str("ma_quiet_end", "06:00")
+        set(v) = put("ma_quiet_end", v)
+    var maRemindMin: Int
+        get() = int("ma_remind_min", 30)
+        set(v) = put("ma_remind_min", v)
+    var maRemindersSent: Int
+        get() = int("ma_reminders_sent", 0)
+        set(v) = put("ma_reminders_sent", v)
+
     // A075 (2026-12-12): last 10 searches of 🔍 Search SINNOGRAM, newest first (one per line)
     var searchRecent: List<String>
         get() = str("search_recent", "").split("\n").map { it.trim() }.filter { it.isNotEmpty() }.take(SearchRecent.MAX)

@@ -1,3 +1,24 @@
+A082 – Mistake alerts (NTF-01, NTF-02): a material AI mistake now rings, vibrates and pops up, with controls.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirements: NTF-01 Audible material mistake notifications · NTF-02 Heads-up popup and notification controls (Master Implementation Tracker, Revision 0.2).
+
+What is new:
+- When Reply review (Claude) finds a material mistake in a sent AI reply, the alert now has sound (Android's default notification sound), vibration and a pop-up at the top of the screen by default, on its own "AI mistakes" notification channel. It still goes on the 🔔 bell, and tapping the alert opens that mistake.
+- Settings → AI jobs → 🔔 Mistake alerts (also in 🔍 Search):
+  - what Android allows right now (notifications off, channel blocked, Do Not Disturb) and a button to Android's own settings for these alerts;
+  - Sound on / off (mute) and Choose the sound;
+  - Vibrate; Pop-up on screen;
+  - Alert quiet hours (off by default): alerts are silent in that window but still go on the bell;
+  - Reminders every 15 / 30 / 60 minutes while a mistake is still open (30 by default, at most 6, stop when you dismiss it);
+  - Send a test alert.
+- The lock screen shows only "An AI mistake needs review" – no customer names or message text. No full-screen alerts; nothing is ever sent to a customer from an alert.
+- Unchanged: the hourly Reply review and the 21:00 daily report (the daily report keeps its own notification).
+- Developer documentation: CLAUDE.md and docs/ (audit, mirrors of the master documents, architecture, tests, history). New test tools/test_mistake_alerts_a082.py; new settings ma_*; nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over A081. The release file is SINNOGRAM_A082.apk (exactly one APK).
+
 A081 – Smart Reply Studio fixed and finished: polish typed text without selecting it, and quoted / copied replies use your usual reply rules again.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
