@@ -186,6 +186,14 @@ class CustomerButtonsActivity : Activity() {
             "How to pay, Register and Login go to one chat only; a batch never carries a payment or login link."))
         val opts = CustomerButtons.ALL.filter { it in CustomerButtons.ONE_CHAT_OK }.map { it to CustomerButtons.label(it) }
         sd.addView(UiKit.dropdown(this, opts, sendButton) { sendButton = it })
+        // A084: a customer who is not in the list yet – type the number
+        sd.addView(muted("Not in the list? Type the number and send the chosen button to that one chat (not Login)."))
+        val numIn = UiKit.input(this, "Phone number, e.g. 0754 123 456", "", number = false)
+        sd.addView(numIn)
+        sd.addView(UiKit.button(this, "Send to this number") {
+            val err = CustomerSender.startNumber(this, sendButton, numIn.text.toString())
+            if (err != null) toast(err) else { toast("Sending started"); main.post(ticker) }
+        })
         sd.addView(UiKit.searchBox(this, "Search customers by name or number", query) { q -> query = q; fillList() })
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         listBox = box

@@ -51,6 +51,47 @@ object CustomerSender {
         return null
     }
 
+    // A084: send a button to a number typed by hand (a customer who is not in the list yet). One chat only.
+    // The numbered list is remembered under "num:<digits>" and moved to the real chat when the customer replies.
+    fun startNumber(ctx: Context, buttonId: String, typed: String): String? {
+        if (running) return "A send is already running. Stop it first."
+        val app = ctx.applicationContext
+        val prefs = Prefs(app)
+        if (!prefs.cbOn) return "Turn on \"Answer customer buttons\" first, so SINNOGRAM can answer the numbers customers reply with."
+        val norm = CustomerButtons.normalizePhone(typed) ?: return "That does not look like a phone number (for example 0754 123 456)."
+        if (buttonId !in CustomerButtons.ONE_CHAT_OK || buttonId == CustomerButtons.LOGIN) return "This button cannot be sent to a typed number."
+        if (WaAccessibilityService.instance == null) return "Turn on SINNO accessibility first (it opens the chat and taps Send)."
+        stop = false
+        running = true
+        status = "Starting…"
+        Thread { runNumber(app, prefs, buttonId, norm) }.start()
+        return null
+    }
+
+    private fun runNumber(ctx: Context, prefs: Prefs, buttonId: String, norm: String) {
+        val store = ChatStore(ctx)
+        val digits = norm.filter { it.isDigit() }
+        val label = "+$digits"
+        try {
+            val chat = ChatStore.Chat(CustomerFlow.numberKey(digits), label, "", digits, false, System.currentTimeMillis(), 0L,
+                false, "", false, emptyList(), segment = CustomerButtons.SEG_NEW)
+            val reply = CustomerFlow.button(ctx, prefs, chat, buttonId)
+            if (reply == null) { status = "Not sent: ${CustomerButtons.label(buttonId)} is not available now (no live course data)."; return }
+            status = "Sending to $label…"
+            if (sendOne(ctx, label, "", digits, reply.text)) {
+                store.log(label, "OUT", "[Customer buttons] " + reply.text)
+                AutoReplyLog.record(ctx, label, "SENT", "Customer button to a typed number: " + reply.logLine)
+                WaListenerService.instance?.markSentByName(label)
+                status = "Done. Sent to $label."
+            } else {
+                status = if (stop) "Stopped." else "Not sent: WhatsApp did not open the chat for $label. If this number is saved as a contact, " +
+                    "it opens under the contact name – pick it from the list once they have written to you."
+            }
+        } catch (e: Exception) {
+            status = "Stopped: " + AutoReplyLog.scrub(e.message ?: "error")
+        } finally { running = false }
+    }
+
     // A071: send your own text (AI rule → Customers) to a pool of people: same pacing, cap, quiet-hours stop,
     // Stop button and WhatsApp-through-accessibility sending as the Customer buttons batch.
     fun startText(ctx: Context, text: String, people: List<AudiencePools.Member>): String? {

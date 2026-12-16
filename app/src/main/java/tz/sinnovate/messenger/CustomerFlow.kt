@@ -80,6 +80,22 @@ object CustomerFlow {
         f.writeText(all.toString())
     }
 
+    // A084: state for a number typed on the Customer buttons screen, before that customer has a chat here
+    fun numberKey(digits: String) = "num:" + digits.filter { it.isDigit() }.takeLast(9)
+
+    // A084: when that customer replies, move the remembered list to the real chat (only if the chat has none)
+    private fun adoptNumberState(ctx: Context, chat: ChatStore.Chat) = synchronized(lock) {
+        val d = chat.number?.filter { it.isDigit() } ?: chat.name.filter { it.isDigit() }
+        if (d.length < 9) return@synchronized
+        val f = File(dir(ctx), STATE_FILE)
+        val all = load(f)
+        val nk = numberKey(d)
+        val o = all.optJSONObject(nk) ?: return@synchronized
+        if (!all.has(chat.key)) all.put(chat.key, o)
+        all.remove(nk)
+        f.writeText(all.toString())
+    }
+
     private fun setList(ctx: Context, key: String, kind: String, items: List<String>, purpose: String = "") {
         val o = stateOf(ctx, key) ?: JSONObject()
         o.put("kind", kind).put("items", JSONArray(items)).put("purpose", purpose).put("at", System.currentTimeMillis())
@@ -352,6 +368,7 @@ object CustomerFlow {
     fun handle(ctx: Context, prefs: Prefs, chat: ChatStore.Chat, text: String, firstContact: Boolean): Reply? {
         val key = chat.key
         val now = System.currentTimeMillis()
+        adoptNumberState(ctx, chat)
         val st = stateOf(ctx, key)
         // 1. registration form in progress
         val form = st?.optJSONObject("form")

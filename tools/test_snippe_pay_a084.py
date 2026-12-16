@@ -74,8 +74,8 @@ ok("fun markPaid(" in CF and '"paidRef"' in CF, "registration marked paid")
 # [T006] UI, help, version, notes
 ok("Mobile-money payments (Snippe)" in ACT and "prefs.snpKey = k" in ACT and "secret = true" in ACT, "settings card")
 ok('"cb_snippe" to' in HELP and HELP.count('"cb_snippe"') == 2, "help texts")
-ok('versionName = "A084"' in GR and "versionCode = 84" in GR, "version A084")
-ok(RN.startswith("A084"), "release notes newest first")
+ok(re.search(r'versionCode = (\d+)', GR) and int(re.search(r'versionCode = (\d+)', GR).group(1)) >= 84, "version A084 or later")
+ok("A084 – Pay inside WhatsApp" in RN, "release notes")
 ok("Created: 2026-12-16 (A084)" in SP, "header comment")
 
 if fails:

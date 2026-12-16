@@ -1,3 +1,18 @@
+A085 – Send a customer button to a number that is not in the list yet.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: INT-03 / INT-04 follow-up (owner request 2026-12-16).
+
+What is new:
+- Actions → Customer buttons → Send to customers: under the button choice, type a phone number (for example 0754 123 456) and tap "Send to this number". SINNOGRAM opens that chat in WhatsApp and sends the chosen button (Main menu, Courses, Next sessions, Course content, How to pay or Register; not Login), one chat only.
+- When that customer replies with a number from the list, SINNOGRAM recognises it (the list is moved to their chat automatically).
+- If the number is saved as a contact, WhatsApp may open it under the contact name; then SINNOGRAM does not send and tells you, so a message never goes to the wrong chat.
+- Unchanged: everything in A084 (payments inside WhatsApp), batches and pacing.
+- New test tools/test_send_number_a085.py; nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over A084. The release file is SINNOGRAM_A085.apk (exactly one APK).
+
 A084 – Pay inside WhatsApp (INT-04): customers on SINNOGRAM's number can pay for a course with the mobile-money PIN prompt, without visiting svt.ac.tz.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
