@@ -820,6 +820,10 @@ class Prefs(ctx: Context) {
     var cbWindowMin: Int
         get() = int("cb_window_min", CustomerButtons.WINDOW_MIN_DEFAULT)
         set(v) = put("cb_window_min", v)
+    // A086 (2026-12-16) AI-09: pre-send quality gate. Not chosen yet = Smart when a Claude key exists, else Basic.
+    var psMode: Int
+        get() = int("ps_mode", -1).let { if (it in 0..4) it else if (apiKey("claude").isNotBlank()) PreSendGate.SMART else PreSendGate.BASIC }
+        set(v) = put("ps_mode", v.coerceIn(0, 4))
     // A084 (2026-12-16) INT-04: mobile-money PIN prompt through Snippe from How to pay (off by default).
     // The API key lives in the secure file (key_ prefix) - never in backups.
     var snpOn: Boolean

@@ -1363,6 +1363,18 @@ class SettingsActivity : Activity() {
         // A060: Reply review (Claude) – on/off, report time, model, status
         card.addView(UiKit.divider(this))
         ReplyReviewUi.addJobBlock(this, card) { if (!isFinishing && !isDestroyed) build() }
+        // A086 (AI-09): check every reply BEFORE it is sent
+        card.addView(UiKit.divider(this))
+        card.addView(UiKit.label(this, "Check replies before sending (AI-09)", 1f, true))
+        card.addView(UiKit.label(this, "Fixed checks (fees, course numbers, no class links) and an independent Claude review of every " +
+            "auto-reply before it goes out. A mistake is corrected or the reply is held for you on the Officer list – " +
+            "it is not sent. If the reviewer cannot be reached, the reply is held (never sent unchecked).", 0.85f, false, UiKit.MUTED))
+        val psDd = UiKit.dropdown(this, PreSendGate.MODES.map { it.first.toString() to it.second }, prefs.psMode.toString()) { v ->
+            prefs.psMode = v.toInt()
+            Toast.makeText(this, "Pre-send check: " + (PreSendGate.MODES.firstOrNull { it.first == prefs.psMode }?.second ?: ""), Toast.LENGTH_SHORT).show()
+        }
+        InfoMode.mark(psDd, "ps_mode")
+        card.addView(psDd)
         // A082 (NTF-01/02): sound, vibration, pop-up, quiet hours, reminders and test for material mistakes
         val alerts = UiKit.button(this, "🔔  Mistake alerts (sound, pop-up, reminders)…", primary = false) {
             MistakeAlertsActivity.open(this)

@@ -54,7 +54,9 @@ for k_ in ["K_MESSAGE", "K_CONTEXT", "K_GEMINI", "K_KNOWLEDGE", "K_INSTRUCTIONS"
     ok(f"ActivityTrace.{k_}" in SVC, "engine records " + k_)
 ok("ActivityTrace.K_IMAGE" in SVC, "photo outcome recorded")
 ok('ActivityTrace.NOT_BUILT,\n                    "Not consulted – the Gemini image gateway (AI-06)' in SVC, "Gemini gap visible (AI-06)")
-ok("No automatic checks before sending yet (AI-09" in SVC and "No independent review before sending yet (AI-09" in SVC, "AI-09 gap visible")
+# A086: AI-09 is built – validation and review are now recorded from the pre-send gate (before A086: shown as gaps)
+ok(("No automatic checks before sending yet (AI-09" in SVC and "No independent review before sending yet (AI-09" in SVC)
+   or ("tr(p, ActivityTrace.K_VALIDATION" in SVC and "tr(p, ActivityTrace.K_REVIEW" in SVC and "PreSendGate.check(" in SVC), "AI-09 gap visible or AI-09 recorded")
 ok(SVC.count("trEnd(p, ActivityTrace.O_FAILED") >= 4 and "trEnd(p, ActivityTrace.O_SENT" in SVC and "trEnd(p, ActivityTrace.O_SKIPPED" in SVC and "trEnd(p, oc, msg, text, provider)" in SVC,
    "every outcome recorded on both send paths")
 ok("prefs.systemPrompt.length" in SVC and "prefs.systemPrompt)" not in SVC.split("K_INSTRUCTIONS")[1][:400], "only the size/version of the instructions, not the text")

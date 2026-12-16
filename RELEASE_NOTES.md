@@ -1,3 +1,21 @@
+A086 – Replies are checked BEFORE they are sent (AI-09 pre-send quality gate).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: AI-09 pre-send review (Master Implementation Tracker, Revision 0.2). Example it prevents: 16 Dec 10:05, a wrong course name and extra agenda items sent to +255 656 387 570.
+
+What is new:
+- Settings → AI jobs → "Check replies before sending (AI-09)": Off, Basic (fixed checks only), Smart (recommended; the default when Claude is connected), Strict (also fixes minor issues), Human approval (every reply waits for you).
+- Fixed checks on every draft: each TSh amount must be a fee in the live svt.ac.tz course records, each "Course N" must exist, and no class / Zoom link is ever handed out by the AI.
+- Independent review before sending: the same Claude reviewer as Reply review, with the same instructions and live knowledge the AI had, judges the draft. Correct = sent. Wrong but fixable = the corrected reply is sent after a second check (at most 2 rounds). Still wrong = HELD: not sent, put on the Officer list with the suggested reply, and the mistake alert rings.
+- Fail-closed: if the reviewer cannot be reached, the reply is held, never sent unchecked.
+- The AI Activity Inspector now shows real Validation and Independent review steps (no longer "not built").
+- Officer hand-overs are not delayed by the review. Customer-button answers (menu, payments) are fixed texts and are not reviewed.
+- Unchanged: the hourly Reply review and daily report still check everything that was sent.
+- New test tools/test_presend_a086.py; nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over A085. The release file is SINNOGRAM_A086.apk (exactly one APK).
+
 A085 – Send a customer button to a number that is not in the list yet.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

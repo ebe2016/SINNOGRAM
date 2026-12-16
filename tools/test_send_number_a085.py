@@ -28,8 +28,8 @@ ok('if (!prefs.cbOn) return' in CS.split("fun startNumber")[1][:600], "only when
 ok("buttonId == CustomerButtons.LOGIN" in CS and "CustomerButtons.normalizePhone(typed)" in CS, "Login refused; number validated")
 ok("sendOne(ctx, label, \"\", digits, reply.text)" in CS and "digits.endsWith(d.takeLast(9))" in CS, "sends only when the chat opened on that number")
 ok("Send to this number" in ACT and "CustomerSender.startNumber(this, sendButton" in ACT, "screen field and button")
-ok('versionName = "A085"' in GR and "versionCode = 85" in GR, "version A085")
-ok(RN.startswith("A085"), "release notes newest first")
+ok(int(re.search(r'versionCode = (\d+)', GR).group(1)) >= 85, "version A085 or later")
+ok("A085 – Send a customer button" in RN, "release notes")
 if fails:
     print("FAIL:", *fails, sep="\n  "); sys.exit(1)
 print("test_send_number_a085: all checks passed")

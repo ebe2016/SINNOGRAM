@@ -556,11 +556,23 @@ class WaListenerService : NotificationListenerService() {
                     "Written by ${AiClient.label(prov)} in $secs s" +
                         (if (prov != prefs.provider) " (fallback: ${AiClient.label(prefs.provider)} did not answer)" else "") +
                         (if (officer) " · handed to the Officer" else ""), text)
-                tr(p, ActivityTrace.K_VALIDATION, ActivityTrace.NOT_BUILT,
-                    "No automatic checks before sending yet (AI-09: price, date, payment, language)")
-                tr(p, ActivityTrace.K_REVIEW, ActivityTrace.NOT_BUILT,
-                    "No independent review before sending yet (AI-09 pre-send quality gate)")
-                main.post { if (p.force) send(p, prov, text) else typeThenSend(p, prov, text) }
+                // A086 (AI-09): pre-send quality gate – fixed checks + independent review BEFORE sending
+                val ctxLine = win.dropLast(1).takeLast(6).joinToString("\n") { (if (it.role == "user") "Customer: " else "Us: ") + it.text.take(300) }
+                val gate = if (p.officer) PreSendGate.Decision("send", text, "handed to the Officer – not reviewed")
+                    else PreSendGate.check(prefs, system, asked.ifBlank { win.lastOrNull { it.role == "user" }?.text ?: "" }, ctxLine, text, p.chatName, prov)
+                val fixed = PreSendGate.fixedChecks(text, PreSendGate.knownFees(prefs.knowCoursesJson), PreSendGate.courseNumbers(prefs.knowCoursesJson))
+                tr(p, ActivityTrace.K_VALIDATION, if (prefs.psMode == PreSendGate.OFF) ActivityTrace.SKIP else if (fixed.isEmpty()) ActivityTrace.OK else ActivityTrace.FAIL,
+                    if (prefs.psMode == PreSendGate.OFF) "Pre-send checks are off" else if (fixed.isEmpty()) "Fee, course number and link checks passed" else "Fixed checks found: " + fixed.joinToString("; "))
+                tr(p, ActivityTrace.K_REVIEW, when (gate.action) { "send" -> ActivityTrace.OK; "revised" -> ActivityTrace.INFO; else -> ActivityTrace.FAIL },
+                    when (gate.action) { "send" -> "Approved: " + gate.why; "revised" -> "Revised before sending (${gate.rounds} round(s)): " + gate.why
+                        else -> "Held for you – not sent: " + gate.why }, if (gate.action == "revised") gate.text else gate.corrected)
+                if (gate.action == "hold") {
+                    main.post { holdForApproval(p, prov, asked, text, gate) }
+                    return@execute
+                }
+                val out = gate.text
+                if (gate.action == "revised") store.log(p.chatName, "INFO", "Pre-send review corrected the reply: " + gate.why.take(200))
+                main.post { if (p.force) send(p, prov, out) else typeThenSend(p, prov, out) }
             } catch (e: Exception) {
                 main.post {
                     if (working[p.chatKey] === p) working.remove(p.chatKey)
@@ -575,6 +587,20 @@ class WaListenerService : NotificationListenerService() {
                 }
             }
         }
+    }
+
+    // A086 (AI-09): the pre-send gate held a reply – nothing is sent; it waits on the Officer list with the draft
+    private fun holdForApproval(p: Pending, provider: String, asked: String, draft: String, gate: PreSendGate.Decision) {
+        if (working[p.chatKey] === p) working.remove(p.chatKey)
+        val suggestion = gate.corrected.ifBlank { draft }
+        try { store.noteOfficer(p.chatKey, p.chatName, p.pkg, CustomerButtons.maskDigits(asked).take(300).ifBlank { "(message)" }, suggestion) } catch (_: Exception) { }
+        store.log(p.chatName, "SKIP", "Reply held by the pre-send check: " + gate.why.take(300))
+        store.noteReason(p.chatKey, "held for your approval (pre-send check)")
+        AutoReplyLog.record(this, p.chatName, "SKIP", "Held before sending: " + gate.why.take(200))
+        trEnd(p, ActivityTrace.O_SKIPPED, "Held for approval by the pre-send check: " + gate.why.take(200), suggestion, provider)
+        MistakeAlerts.notifyFinding(this, 7900 + Math.floorMod(p.chatKey.hashCode(), 90), "Reply held: ${p.chatName}",
+            gate.why.take(300) + "\nSuggested reply is on the Officer list.", "", "")
+        p.onDone?.invoke("Held for your approval (pre-send check)")
     }
 
     // [P012] Photo messages waiting in this chat? Attach the matching auto-downloaded photos to the
