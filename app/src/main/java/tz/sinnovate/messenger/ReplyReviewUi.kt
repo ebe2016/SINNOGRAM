@@ -143,6 +143,7 @@ object ReplyReviewUi {
                 return@setOnClickListener
             }
             ReplyReview.setSuggestion(act, day, i, "added")
+            if (updated != before) InstructionRegister.afterSave(act, InstructionRegister.SRC_REVIEW)   // A087 (LRN-01.06)
             paint("added")
             Toast.makeText(act, if (updated == before) "Already in the instructions" else "Added to Instructions for the AI", Toast.LENGTH_LONG).show()
         }

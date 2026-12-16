@@ -203,6 +203,11 @@
             android:exported="false"
             android:launchMode="singleTop" />
 
+        <!-- A087: Instruction register and supervision (LRN-01 / LRN-05) -->
+        <activity
+            android:name=".InstructionRegisterActivity"
+            android:exported="false" />
+
         <!-- A083: AI Activity Inspector (AUD-01) -->
         <activity
             android:name=".ActivityInspectorActivity"

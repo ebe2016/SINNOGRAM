@@ -23,8 +23,8 @@ android {
         applicationId = "tz.sinnovate.messenger"
         minSdk = 26
         targetSdk = 34
-        versionCode = 86
-        versionName = "A086"
+        versionCode = 87
+        versionName = "A087"
         // A031: Supabase project for sign-up. The anon/publishable key is public by design
         // (Row Level Security protects the data); it is kept in gradle.properties.
         buildConfigField("String", "SUPABASE_URL", "\"" + (project.findProperty("sinno.supabaseUrl") ?: "") + "\"")
@@ -34,6 +34,9 @@ android {
         fun cfg(env: String) = (System.getenv(env) ?: "").replace("\\", "").replace("\"", "").trim()
         buildConfigField("String", "FEATURE_URL", "\"" + cfg("SINNOGRAM_FEATURE_URL") + "\"")
         buildConfigField("String", "FEATURE_TOKEN", "\"" + cfg("SINNOGRAM_FEATURE_TOKEN") + "\"")
+        // A087 (LRN-01.09/.11): AI Instruction Register web app – GitHub secrets SINNOGRAM_INSTRUCTION_URL / _TOKEN
+        buildConfigField("String", "INSTRUCTION_URL", "\"" + cfg("SINNOGRAM_INSTRUCTION_URL") + "\"")
+        buildConfigField("String", "INSTRUCTION_TOKEN", "\"" + cfg("SINNOGRAM_INSTRUCTION_TOKEN") + "\"")
     }
 
     buildFeatures {

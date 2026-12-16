@@ -192,7 +192,10 @@ class AiRuleActivity : Activity() {
                 .setTitle(if (target == AiRule.AI_PROMPT) "Replace the AI instructions?" else "Add this rule?")
                 .setMessage(AiRule.changeSummary(current, text, target))
                 .setPositiveButton(if (target == AiRule.AI_PROMPT) "Replace" else "Add rule") { _, _ ->
-                    if (prefs.setSystemPromptNow(AiRule.applied(current, text, target))) toast("Saved to the AI instructions")
+                    if (prefs.setSystemPromptNow(AiRule.applied(current, text, target))) {
+                        InstructionRegister.afterSave(this, InstructionRegister.SRC_AI_RULE)   // A087 (LRN-01.06)
+                        toast("Saved to the AI instructions")
+                    }
                     else toast("Not saved – please try again")
                 }
                 .setNegativeButton("Cancel", null).show()

@@ -2,6 +2,7 @@
  * File: CustomerFlow.kt
  * Purpose: The customer side of the customer quick-action buttons (A070): what SINNOGRAM answers when a
  *          customer picks a menu number or types a button keyword, and the registration form in chat.
+ * A087 (AI-11.03): a new customer's first message that asks a question is answered by the AI; the menu follows it.
  * What it does: Keeps, per chat, the last numbered list sent (menu, course list, course options) and the
  *               course chosen, builds the button messages from the live course data and the live timetable
  *               (Timetable.kt), runs the registration steps (name, course, email, phone, NIDA or passport) and
@@ -158,6 +159,15 @@ object CustomerFlow {
     }
 
     private fun windowMs(prefs: Prefs) = prefs.cbWindowMin.coerceIn(5, 24 * 60) * 60_000L
+
+    // A087 (AI-11.03): chats whose AI answer gets the menu added after it (first contact with a question)
+    private val menuAfter: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    // [AF] The supplementary menu to add after the AI's answer (null = none). Taken once per chat.
+    fun takeMenuAfter(ctx: Context, prefs: Prefs, chat: ChatStore.Chat?): String? {
+        if (chat == null || !menuAfter.remove(chat.key)) return null
+        return try { menu(ctx, prefs, chat).text } catch (_: Exception) { null }
+    }
 
     // ---------------- messages for each button ----------------
 
@@ -412,8 +422,13 @@ object CustomerFlow {
         CustomerButtons.keywordButton(text, buttonsFor(ctx, prefs, chat))?.let { id ->
             return button(ctx, prefs, chat, id)
         }
-        // 4. the first message of a new customer: the menu, when "Send the menu automatically" is on
-        if (firstContact && prefs.cbAutoMenu && chat.segment == CustomerButtons.SEG_NEW) return menu(ctx, prefs, chat)
+        // 4. the first message of a new customer: the menu, when "Send the menu automatically" is on.
+        //    A087 (AI-11.03/.04): a real question is answered by the AI first and the menu is added AFTER the answer;
+        //    a greeting on its own still gets the menu straight away (as before).
+        if (firstContact && prefs.cbAutoMenu && chat.segment == CustomerButtons.SEG_NEW) {
+            if (!AnswerFirst.isQuestion(text)) return menu(ctx, prefs, chat)
+            menuAfter.add(key)
+        }
         return null
     }
 

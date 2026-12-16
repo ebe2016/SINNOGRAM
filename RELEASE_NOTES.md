@@ -1,3 +1,25 @@
+A087 – SIN-CR-20261216-001: answer the question first, one central AI instruction register (Google Sheets), Claude supervision of the instructions.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirements: DOC-01.01–DOC-01.07, AI-11.01–AI-11.08, LRN-01.01–LRN-01.12, LRN-05.01–LRN-05.09, DOC-02.01–DOC-02.07 (change request SIN-CR-20261216-001, Master Implementation Tracker).
+
+What is new:
+- AI-11 Answer first: every AI (replier, pre-send reviewer, post-send review) now has an ANSWER-FIRST rule: answer the customer's actual question in the first sentence; a menu, list of options or link may only follow the answer.
+- AI-11.03/.04: with "Send the menu automatically" on, a new customer whose first message is a real question (English or Swahili) gets the AI's answer with the menu added under it. A greeting on its own ("Hi", "Habari", "Mambo") still gets the menu at once, as before.
+- AI-11.05: the pre-send check has a new fixed check "answer-first": a reply that is only a menu when the customer asked a question is corrected or held, never sent.
+- AI-11.07: the same rule, same word lists and the approved instructions for the WhatsApp Cloud API bot (integrations/whatsapp-cloud-bot/answer_first.php; to be added to the bot server).
+- LRN-01 Instruction register: Settings → AI jobs → "Instruction register". Every instruction line gets a permanent ID (INS-0001 …), source, status, version and dates. Existing instructions are migrated on first start (nothing in them changes). Settings, Teach from a screenshot, AI rule and Reply-review suggestions all record into the register.
+- LRN-01: the register is mirrored to the Google Sheet "SINNOGRAM — LRN-01 — AI Instruction Register" every 30 minutes (Apps Script web app tools/apps-script/InstructionRegister.gs). Teaching screenshots are saved in Google Drive and linked to their rule. Rules you approve in the sheet are added; rules you retire in the sheet are removed; draft rows are never activated. After a reinstall the approved rules come back from the sheet.
+- LRN-05 Supervision: once a day (and on demand) the approved rules are checked for duplicates, conflicts, past dates, fees that are not in the live course records, rules not reviewed for 180 days, and mistakes that keep coming back in Reply review (3+ in 14 days); then Claude reviews the register and recommends improvements. Findings (SUP-…) are shown in the app and written to the Supervision tab. A recommendation is never applied by itself: copy it, or send it to the sheet as a draft.
+- DOC-01: permanent numbering standard (docs/numbering-standard.md) and a build check of reference IDs (tools/test_reference_ids_a087.py).
+- DOC-02: Master Sheets Directory and one Google Sheet per application, module and report in the Project Management Centre.
+- Unchanged: the hourly Reply review and daily report, the pre-send gate modes, customer buttons, payments, all settings and data.
+- To switch on the sheet sync: deploy the Apps Script and add the GitHub secrets SINNOGRAM_INSTRUCTION_URL and SINNOGRAM_INSTRUCTION_TOKEN (or paste the link in the Instruction register screen). Until then the register works on the phone only.
+- New tests tools/test_answer_first_a087.py, tools/test_instruction_register_a087.py, tools/test_reference_ids_a087.py; nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over A086. The release file is SINNOGRAM_A087.apk (exactly one APK).
+
 A086 – Replies are checked BEFORE they are sent (AI-09 pre-send quality gate).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

@@ -6,6 +6,7 @@
 #               GitHub Release for that version, ready to download on the phone. If the
 #               RELEASES_TOKEN secret exists, also publishes it to the public releases repo.
 #               A074: passes SINNOGRAM_FEATURE_URL / SINNOGRAM_FEATURE_TOKEN secrets to the build (Suggest a feature).
+#               A087: passes SINNOGRAM_INSTRUCTION_URL / SINNOGRAM_INSTRUCTION_TOKEN (AI Instruction Register, LRN-01).
 # Created: 2026-12-05
 name: Build APK
 
@@ -46,6 +47,8 @@ jobs:
       # Upgrade check (every version): installing over the previous one must keep settings, chat history and Waiting entries
       - name: Upgrade check (data survives an update)
         run: python3 tools/test_upgrade_keeps_data.py
+      - name: Check reference IDs (DOC-01.07)
+        run: python3 tools/test_reference_ids_a087.py
 
       # The Android SDK is already installed on GitHub's ubuntu runners (ANDROID_HOME is set)
       - name: Build APK
@@ -53,6 +56,8 @@ jobs:
         env:
           SINNOGRAM_FEATURE_URL: ${{ secrets.SINNOGRAM_FEATURE_URL }}
           SINNOGRAM_FEATURE_TOKEN: ${{ secrets.SINNOGRAM_FEATURE_TOKEN }}
+          SINNOGRAM_INSTRUCTION_URL: ${{ secrets.SINNOGRAM_INSTRUCTION_URL }}
+          SINNOGRAM_INSTRUCTION_TOKEN: ${{ secrets.SINNOGRAM_INSTRUCTION_TOKEN }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace

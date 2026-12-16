@@ -21,6 +21,8 @@ class App : Application() {
         FirstRun.detect(this)
         AiAlerts.init(this)   // A034: AI failures for the 🔔 bell
         ReplyReview.schedule(this)   // A060: hourly reply review + daily report (WorkManager; nothing if off)
+        // A087 (LRN-01): migrate the instructions into the register, sync with the Google Sheet every 30 min
+        try { InstructionRegister.migrateIfNeeded(this); InstructionRegister.schedule(this); InstructionRegister.syncSoon(this) } catch (_: Exception) { }
         GroupGuardUpgrade.purgeIfNeeded(this)
         // A031: renew the sign-in session (refresh token) and run the automatic backup if due
         AuthStore.refreshOnLaunch(this)

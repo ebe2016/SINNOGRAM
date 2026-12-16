@@ -109,3 +109,4 @@
 | A079 | 2026-12-14 | `238025e` | emergency MFB auto-reply switch |
 | A080 | 2026-12-14 | `4b1411c` | SINNO reply – polish selected text (Polite / Professional / Casual / Quick reply) and answer a quoted or copied message |
 | A081 | 2026-12-14 | `4ff1b10` | Smart Reply Studio – polish typed (unselected) text, quote as polish context, quoted/copied replies use the usual reply rules (answer directive, own-quote follow-up, signature, history/log/review), St |
+| A087 | 2026-12-16 | see GitHub release A087 | SIN-CR-20261216-001: AI-11 answer first, LRN-01 instruction register (Google Sheets + Drive evidence), LRN-05 instruction supervision, DOC-01 numbering standard, DOC-02 dedicated sheets |

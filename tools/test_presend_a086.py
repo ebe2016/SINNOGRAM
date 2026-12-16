@@ -67,8 +67,8 @@ ok('if (p.officer) PreSendGate.Decision("send"' in WL, "Officer hand-over passes
 ok('int("ps_mode", -1)' in PREFS and "PreSendGate.SMART else PreSendGate.BASIC" in PREFS, "default Smart with Claude, else Basic")
 ok("Check replies before sending (AI-09)" in SET and 'InfoMode.mark(psDd, "ps_mode")' in SET, "settings dropdown")
 ok(HELP.count('"ps_mode"') == 2, "help texts")
-ok('versionName = "A086"' in GR and "versionCode = 86" in GR, "version A086")
-ok(RN.startswith("A086"), "release notes newest first")
+ok(int(re.search(r"versionCode = (\d+)", GR).group(1)) >= 86, "version A086 or later")  # A087: later versions allowed
+ok("A086 –" in RN and RN.find("A086 –") < RN.find("A085 –"), "release notes newest first")  # A087: A086 may follow a newer entry
 ok("Created: 2026-12-16 (A086)" in G, "header")
 if fails:
     print("FAIL:", *fails, sep="\n  "); sys.exit(1)

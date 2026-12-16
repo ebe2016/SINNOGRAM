@@ -560,17 +560,21 @@ class WaListenerService : NotificationListenerService() {
                 val ctxLine = win.dropLast(1).takeLast(6).joinToString("\n") { (if (it.role == "user") "Customer: " else "Us: ") + it.text.take(300) }
                 val gate = if (p.officer) PreSendGate.Decision("send", text, "handed to the Officer – not reviewed")
                     else PreSendGate.check(prefs, system, asked.ifBlank { win.lastOrNull { it.role == "user" }?.text ?: "" }, ctxLine, text, p.chatName, prov)
-                val fixed = PreSendGate.fixedChecks(text, PreSendGate.knownFees(prefs.knowCoursesJson), PreSendGate.courseNumbers(prefs.knowCoursesJson))
+                val fixed = PreSendGate.allFixed(text, asked.ifBlank { win.lastOrNull { it.role == "user" }?.text ?: "" },
+                    PreSendGate.knownFees(prefs.knowCoursesJson), PreSendGate.courseNumbers(prefs.knowCoursesJson))
                 tr(p, ActivityTrace.K_VALIDATION, if (prefs.psMode == PreSendGate.OFF) ActivityTrace.SKIP else if (fixed.isEmpty()) ActivityTrace.OK else ActivityTrace.FAIL,
                     if (prefs.psMode == PreSendGate.OFF) "Pre-send checks are off" else if (fixed.isEmpty()) "Fee, course number and link checks passed" else "Fixed checks found: " + fixed.joinToString("; "))
                 tr(p, ActivityTrace.K_REVIEW, when (gate.action) { "send" -> ActivityTrace.OK; "revised" -> ActivityTrace.INFO; else -> ActivityTrace.FAIL },
                     when (gate.action) { "send" -> "Approved: " + gate.why; "revised" -> "Revised before sending (${gate.rounds} round(s)): " + gate.why
                         else -> "Held for you – not sent: " + gate.why }, if (gate.action == "revised") gate.text else gate.corrected)
+                // A087 (AI-11.03): first contact with a question – the menu comes AFTER the answer, as a supplement
+                val menuAfter = CustomerFlow.takeMenuAfter(this, prefs, store.chat(p.chatKey))
                 if (gate.action == "hold") {
                     main.post { holdForApproval(p, prov, asked, text, gate) }
                     return@execute
                 }
-                val out = gate.text
+                val out = if (menuAfter == null || p.officer) gate.text else AnswerFirst.withMenuAfter(gate.text, menuAfter)
+                if (menuAfter != null && !p.officer) store.log(p.chatName, "INFO", "Answer first: the menu was added after the AI's answer")
                 if (gate.action == "revised") store.log(p.chatName, "INFO", "Pre-send review corrected the reply: " + gate.why.take(200))
                 main.post { if (p.force) send(p, prov, out) else typeThenSend(p, prov, out) }
             } catch (e: Exception) {

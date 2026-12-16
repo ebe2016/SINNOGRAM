@@ -147,3 +147,9 @@
 | `MistakeAlertsActivity.kt` | — | NTF-01 / NTF-02 (A082) – the "Mistake alerts" settings screen. |
 | `ActivityTrace.kt` | — | AUD-01 (A083) – the observable execution record behind every AI auto-reply. |
 | `ActivityInspectorActivity.kt` | — | AUD-01 (A083) – the "AI Activity Inspector" screen. |
+| `AnswerFirst.kt` | — | AI-11 (A087) – answer the actual question first; menu only after the answer; pre-send "answer-first" check. |
+| `InstructionRegister.kt` | — | LRN-01 (A087) – central instruction register (INS-NNNN), migration, recording from every channel, Google Sheet sync (three-way merge), restore after reinstall. |
+| `InstructionSupervisor.kt` | — | LRN-05 (A087) – duplicate / conflict / outdated / recurring-mistake checks and Claude's review of the instructions. |
+| `InstructionRegisterActivity.kt` | — | LRN-01.12 / LRN-05 (A087) – the "Instruction register" screen. |
+| `tools/apps-script/InstructionRegister.gs` | — | LRN-01 (A087) – Apps Script web app between the app / Cloud API bot and the register sheet + Drive evidence. |
+| `integrations/whatsapp-cloud-bot/answer_first.php` | — | AI-11.07 / LRN-01.08 (A087) – the same answer-first rule and approved rules for the PHP Cloud API bot. |

@@ -7,6 +7,7 @@
  *   - Modes (Settings → AI jobs → "Check replies before sending"): Off, Basic (fixed checks only), Smart (default:
  *     fixed checks + independent AI review), Strict (Smart, and a "minor" finding also needs a fix), Human approval
  *     (every reply is held for you).
+ *   - A087 (AI-11.05): fixed check "answer-first" – a reply that is only a menu when the customer asked a question.
  *   - Fixed checks: every TSh amount in the reply must be a fee in the live svt.ac.tz course records (price,
  *     discount or non-Tanzanian price); every "Course N" must exist; no class / Zoom link is ever handed out.
  *   - Independent review: the same reviewer as Reply review (Claude, same instructions and live knowledge the
@@ -88,6 +89,10 @@ object PreSendGate {
         return p
     }
 
+    // [P003b] A087 (AI-11.05): the fixed checks plus the answer-first check (a menu instead of an answer)
+    fun allFixed(reply: String, customer: String, fees: Set<Long>, numbers: Set<Int>): List<String> =
+        fixedChecks(reply, fees, numbers) + listOfNotNull(AnswerFirst.check(customer, reply))
+
     // ---------------- decision table ----------------
 
     // [P004] What to do with one review verdict in a mode. "send" / "revise" / "hold"
@@ -108,7 +113,7 @@ object PreSendGate {
         if (mode == HUMAN) return Decision("hold", draft, "Human approval: every reply waits for you")
         val fees = knownFees(prefs.knowCoursesJson)
         val nums = courseNumbers(prefs.knowCoursesJson)
-        val fixed = fixedChecks(draft, fees, nums)
+        val fixed = allFixed(draft, customer, fees, nums)
         if (mode == BASIC) {
             return if (fixed.isEmpty()) Decision("send", draft, "fixed checks passed")
             else Decision("hold", draft, fixed.joinToString("; "), fixed.first().substringBefore(':'))
@@ -120,7 +125,7 @@ object PreSendGate {
         var lastWhy = ""
         var lastCat = ""
         while (true) {
-            val f = fixedChecks(text, fees, nums)
+            val f = allFixed(text, customer, fees, nums)
             val v = try { review(prefs, key, system, customer, context, text, chat, provider, f) } catch (e: Exception) {
                 return Decision("hold", text, "Reviewer not reachable (" + AutoReplyLog.scrub(e.message ?: "error") + ") – held for you", rounds = round)
             } ?: return Decision("hold", text, "The reviewer's answer was not valid – held for you", rounds = round)

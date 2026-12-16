@@ -1387,6 +1387,12 @@ class SettingsActivity : Activity() {
         }
         InfoMode.mark(inspector, "aud_intro")
         card.addView(inspector)
+        // A087 (LRN-01 / LRN-05): central instruction register in Google Sheets + Claude supervision
+        val register = UiKit.button(this, "📒  Instruction register (IDs, Google Sheet, supervision)…", primary = false) {
+            InstructionRegisterActivity.open(this)
+        }
+        InfoMode.mark(register, "ir_open")
+        card.addView(register)
         c.addView(card)
     }
 
@@ -1410,6 +1416,7 @@ class SettingsActivity : Activity() {
                     android.widget.Toast.LENGTH_LONG).show()
                 return@button false
             }
+            InstructionRegister.afterSave(this, InstructionRegister.SRC_SETTINGS)   // A087 (LRN-01.06)
             if (blank) {
                 prompt.setText(Prefs.DEFAULT_PROMPT)
                 personaSave.markSaved(toast = false)

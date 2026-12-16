@@ -5,6 +5,7 @@
  *               format, calls its HTTPS API, returns the reply text, and falls back to the other
  *               providers (with keys) when the chosen one fails. Also builds the instruction text
  *               sent with every chat. Must be called off the main thread.
+ *               A087 (AI-11): ANSWER-FIRST rule (answer the question first; menus only after the answer).
  *               ver004: adds the hidden Officer hand-over tag. ver006: the AI gets the full text of svt.ac.tz as its knowledge base. ver008: a firm language rule at the end of the system prompt (latest customer message only); date-to-timetable matching.
  * Created: 2026-12-05 (photos added 2026-12-05, ver003; courses/Officer 2026-12-05, ver004)
  */
@@ -67,6 +68,8 @@ object AiClient {
             "on svt.ac.tz; give that page when someone wants to register or pay. Never invent a payment or checkout link, never " +
             "say a registration has been submitted, and never confirm a payment or Zoom access from a chat message. If the " +
             "customer says they have paid or has a payment problem, hand the matter to the Officer as described above." +
+            // A087 (AI-11.01/.02/.06): answer the actual question first; menus only after the answer
+            AnswerFirst.promptRule() +
             "\n\nLANGUAGE RULE (this overrides everything above, including the knowledge base and any officer notes): " +
             "Detect the language only from the customer's latest message — not from the website text, the knowledge " +
             "base, officer notes, earlier messages, or these instructions (which are in English). " +

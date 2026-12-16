@@ -16,6 +16,8 @@ Start with `../CLAUDE.md` (governance, build, release, conventions).
 | `architecture.md` | Main flows and every source file with its purpose | Repo |
 | `acceptance-tests.md` | All automated checks and how to run them | Repo |
 | `history.md` | One line per release (ver002 … A081) | Repo |
+| `numbering-standard.md` | DOC-01 reference numbering standard (mirror of tracker rows DOC-01.01–.07) | Tracker master, mirrored 2026-12-16 |
+| `instruction-register-setup.md` | LRN-01 Apps Script deployment and secrets (one-time owner steps) | Repo |
 | `course-enrollment.md` | Approved course enrollment and payment plan (A069) | Repo |
 | `feature-receiver-voice-notes.md` | Feature-request receiver: voice notes (A078) | Repo |
 | `requirements.md` | Mirror of the Master Implementation Tracker (39 rows) | Drive master, mirrored 2026-12-15 |
