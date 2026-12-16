@@ -367,6 +367,36 @@ class WaListenerService : NotificationListenerService() {
         main.postDelayed(r, delay)
     }
 
+    // A084: write a payment message (receipt / not completed) in a customer's chat through that chat's
+    // notification Reply button. Main thread. false = no Reply button available (the caller puts it on the Officer list).
+    fun pushToChat(chatKey: String, chatName: String, text: String): Boolean {
+        val action = latestAction[chatKey] ?: return false
+        val inputs = action.remoteInputs
+        if (inputs.isNullOrEmpty()) return false
+        return try {
+            val results = Bundle()
+            inputs.forEach { results.putCharSequence(it.resultKey, text) }
+            val intent = Intent()
+            RemoteInput.addResultsToIntent(inputs, intent, results)
+            sentByUsAt[chatKey] = System.currentTimeMillis()
+            action.actionIntent.send(this, 0, intent)
+            store.add(chatKey, "assistant", text, prefs.historySize)
+            store.log(chatName, "OUT", "[Payment] " + text)
+            true
+        } catch (e: Exception) {
+            store.log(chatName, "ERR", "Payment message not sent: " + AutoReplyLog.scrub(e.message ?: "failed"))
+            false
+        }
+    }
+
+    // A084: put a chat on the Officer to respond list from the payment flow
+    fun noteOfficerFromFlow(chatKey: String, chatName: String, note: String) {
+        try {
+            store.noteOfficer(chatKey, chatName, store.chat(chatKey)?.pkg ?: "", note, "")
+            store.log(chatName, "INFO", "Added to Officer to respond: $note")
+        } catch (_: Exception) { }
+    }
+
     // A070: answer a customer-button reply straight away through the notification's Reply button.
     // Returns true when a button message was sent (then no AI reply is written for this message).
     private fun customerButtons(chatKey: String, chatName: String, pkg: String, text: String, firstContact: Boolean): Boolean {

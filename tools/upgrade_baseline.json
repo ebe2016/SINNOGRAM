@@ -1,6 +1,7 @@
 {
  "application_id": "tz.sinnovate.messenger",
  "data_files": [
+  "activity_traces.json",
   "audience_pools.json",
   "auto_reply_log.json",
   "chats.json",
@@ -17,7 +18,8 @@
   "reply_queue.json",
   "reply_review_findings.json",
   "reply_review_items.json",
-  "reply_review_reports.json"
+  "reply_review_reports.json",
+  "snippe_payments.json"
  ],
  "destructive_ops": {
   "AuthStore.kt": {
@@ -179,6 +181,7 @@
   "issue_history",
   "issues_dismissed",
   "keep_answered_h",
+  "key_snippe",
   "know_courses_json",
   "know_extra",
   "know_live",
@@ -280,6 +283,7 @@
   "sleep_start_migrated_a019",
   "sleep_start_migrated_v11",
   "sleep_user_set",
+  "snp_on",
   "system_prompt",
   "t",
   "time_format",
@@ -300,5 +304,5 @@
   "work_days_only"
  ],
  "signing_block_sha256": "5e2fab3b90cc978746eaca9b35c3c3f29bedc5cdc7dc6df24873c9c8dbbc6cdf",
- "version_code": 82
+ "version_code": 84
 }

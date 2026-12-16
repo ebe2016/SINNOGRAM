@@ -8,6 +8,7 @@
  *               selected customers (30–90 s apart, at most 30, both editable, with a ban-risk warning), sets a
  *               per-customer set of buttons, and lists the registrations made in chat with the NIDA / passport number
  *               masked and the SVT match status an officer sets.
+ *               A084: Mobile-money payments (Snippe) card – switch, API key (secure, not backed up), recent payments.
  * Created: 2026-12-10 (A070)
  */
 package tz.sinnovate.messenger
@@ -147,6 +148,36 @@ class CustomerButtonsActivity : Activity() {
             toast("Links saved")
         })
         c.addView(lk)
+
+        // ---- A084: Mobile-money payments (Snippe) ----
+        val mm = UiKit.card(this, "Mobile-money payments (Snippe)")
+        InfoMode.mark(mm, "cb_snippe")
+        mm.addView(muted("When on, How to pay asks for any missing name and email, shows the course fee from svt.ac.tz and, after the " +
+            "customer replies 1, Snippe sends the PIN prompt to their phone (M-Pesa, Airtel Money, Mixx by Yas, HaloPesa). " +
+            "The receipt comes in the same chat, the chat goes on the Officer list to send the joining link, and you get a notification. " +
+            "Off = the payment link above, as before. Use your live Snippe key (Snippe → Developer → API keys, scopes collection:read and " +
+            "collection:create). The key stays on this phone only and is never in backups."))
+        mm.addView(UiKit.switch(this, "Take payments inside WhatsApp", prefs.snpOn) { on ->
+            if (on && !SnippePay.keyLooksValid(prefs.snpKey)) toast("Save your Snippe API key first (it starts with snp_)")
+            prefs.snpOn = on
+        })
+        val keyIn = UiKit.input(this, if (prefs.snpKey.isBlank()) "Snippe API key (snp_…)" else "Key saved – type a new one to replace it", "", secret = true)
+        mm.addView(keyIn)
+        mm.addView(UiKit.button(this, "Save key") {
+            val k = keyIn.text.toString().trim()
+            if (!SnippePay.keyLooksValid(k)) { toast("That does not look like a Snippe key (it starts with snp_)"); return@button }
+            prefs.snpKey = k; keyIn.setText(""); keyIn.hint = "Key saved – type a new one to replace it"
+            toast("Snippe key saved on this phone")
+        })
+        mm.addView(UiKit.button(this, "Remove key", primary = false) {
+            prefs.snpKey = ""; prefs.snpOn = false; toast("Snippe key removed; payments inside WhatsApp are off")
+        })
+        val recent = SnippePay.all(this).take(10)
+        mm.addView(muted(if (recent.isEmpty()) "No payments yet." else "Recent payments:"))
+        recent.forEach { p ->
+            mm.addView(UiKit.label(this, "${p.chatName} · ${SnippePay.money(p.amount)} · ${p.status}\n${p.course} · ref ${p.ref}", 0.85f))
+        }
+        c.addView(mm)
 
         // ---- Send ----
         val sd = UiKit.card(this, "Send to customers")

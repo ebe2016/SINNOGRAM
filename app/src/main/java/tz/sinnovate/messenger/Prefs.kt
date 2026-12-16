@@ -820,6 +820,14 @@ class Prefs(ctx: Context) {
     var cbWindowMin: Int
         get() = int("cb_window_min", CustomerButtons.WINDOW_MIN_DEFAULT)
         set(v) = put("cb_window_min", v)
+    // A084 (2026-12-16) INT-04: mobile-money PIN prompt through Snippe from How to pay (off by default).
+    // The API key lives in the secure file (key_ prefix) - never in backups.
+    var snpOn: Boolean
+        get() = bool("snp_on", false)
+        set(v) = put("snp_on", v)
+    var snpKey: String
+        get() = str("key_snippe", "")
+        set(v) = put("key_snippe", v)
     // Placeholder for a future SVT matching service: off, and nothing is ever called (no SVT API is known)
     var cbSvtHookOn: Boolean
         get() = bool("cb_svt_hook_on", false)

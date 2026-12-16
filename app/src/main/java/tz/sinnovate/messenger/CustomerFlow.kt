@@ -11,6 +11,9 @@
  *               link template only to registered customers an officer marked as matched.
  *               The state and registrations live in files/customer_private/, which is left out of backups.
  * Created: 2026-12-10 (A070)
+ * Changed: 2026-12-16 (A084, INT-04): with Mobile-money payments on (SnippePay), How to pay asks for any missing
+ *          name / email, shows the fee from the live course record and, after "1", sends the Snippe PIN prompt to
+ *          the customer's phone; the receipt comes in the same chat (SnippePay poll). Off = the link, as before.
  */
 package tz.sinnovate.messenger
 
@@ -214,10 +217,101 @@ object CustomerFlow {
         return Reply(sb.toString(), logLine = "course content sent (${courseName(c)})")
     }
 
+    // ---------------- A084: pay inside WhatsApp (Snippe mobile-money prompt) ----------------
+
+    private const val S_NAME = "name"
+    private const val S_EMAIL = "email"
+    private const val S_PHONE = "phone"
+    private const val S_CONFIRM = "confirm"
+
+    private fun saveSnp(ctx: Context, key: String, o: JSONObject?) {
+        val st = stateOf(ctx, key) ?: JSONObject()
+        if (o == null) st.remove("snp") else st.put("snp", o.put("at", System.currentTimeMillis()))
+        saveState(ctx, key, st)
+    }
+
+    // [A084_P001] Start paying for a course: fill in what is known, ask for the rest
+    private fun startSnippe(ctx: Context, prefs: Prefs, chat: ChatStore.Chat, c: CourseInfo, fee: Long): Reply {
+        val reg = registrationFor(ctx, chat.key)
+        val phone = chat.number?.let { SnippePay.tzMobile(it) } ?: reg?.phone?.let { SnippePay.tzMobile(it) } ?: ""
+        val o = JSONObject().put("course", c.id).put("courseName", courseName(c)).put("fee", fee)
+            .put("name", reg?.name ?: "").put("email", reg?.email ?: "").put("phone", phone)
+        selectCourse(ctx, chat.key, c.id)
+        return snpNext(ctx, chat, o)
+    }
+
+    // [A084_P002] Ask the next missing detail, or show the confirmation
+    private fun snpNext(ctx: Context, chat: ChatStore.Chat, o: JSONObject): Reply {
+        val key = chat.key
+        fun ask(step: String, q: String): Reply { saveSnp(ctx, key, o.put("step", step)); return Reply(q, logLine = "payment: asked $step") }
+        if (o.optString("name").isBlank()) return ask(S_NAME, "To pay for ${o.optString("courseName")} (${SnippePay.money(o.optLong("fee"))}):\n" +
+            "What is your full name? (Reply CANCEL to stop.)")
+        if (o.optString("email").isBlank()) return ask(S_EMAIL, "Your email address? (joining instructions are sent there too)")
+        if (o.optString("phone").isBlank()) return ask(S_PHONE, "Which M-Pesa / Airtel Money / Mixx / HaloPesa number should get the payment prompt? (for example 0754 123 456)")
+        saveSnp(ctx, key, o.put("step", S_CONFIRM))
+        return Reply("Please confirm:\nCourse: ${o.optString("courseName")}\nAmount: ${SnippePay.money(o.optLong("fee"))}\n" +
+            "Name: ${o.optString("name")}\nEmail: ${o.optString("email")}\nPayment prompt to: ${SnippePay.local(o.optString("phone"))}\n\n" +
+            "1. Send the payment prompt now\n2. Use another number\n0. Main menu\n\n" +
+            "Approve the payment only on your phone's prompt – never send your PIN here.", logLine = "payment: confirmation shown")
+    }
+
+    // [A084_P003] The customer's answer while paying
+    private fun snpStep(ctx: Context, prefs: Prefs, chat: ChatStore.Chat, o: JSONObject, text: String): Reply {
+        val key = chat.key
+        val t = text.trim()
+        if (CustomerButtons.isCancel(t)) { saveSnp(ctx, key, null); return Reply("Payment stopped. Reply 0 or MENU for the main menu.", logLine = "payment cancelled") }
+        if (CustomerButtons.numberChoice(t) == 0 || t.equals("menu", true) || t.equals("menyu", true)) { saveSnp(ctx, key, null); return menu(ctx, prefs, chat) }
+        if (CustomerButtons.looksLikePin(t) && o.optString("step") != S_PHONE) {
+            return Reply("Please never send your PIN here. Enter it only on your phone's payment prompt.", logLine = "PIN-like message during payment (warned; not repeated)")
+        }
+        return when (o.optString("step")) {
+            S_NAME -> if (!CustomerButtons.validName(t)) Reply("Please type your full name.", logLine = "payment: name not valid")
+                else snpNext(ctx, chat, o.put("name", t.take(80)))
+            S_EMAIL -> if (!CustomerButtons.validEmail(t)) Reply("That email does not look right. Please type it again (for example name@gmail.com).", logLine = "payment: email not valid")
+                else snpNext(ctx, chat, o.put("email", t.lowercase()))
+            S_PHONE -> SnippePay.tzMobile(t)?.let { snpNext(ctx, chat, o.put("phone", it)) }
+                ?: Reply("Please type a Tanzanian mobile number, for example 0754 123 456.", logLine = "payment: number not valid")
+            S_CONFIRM -> when (CustomerButtons.numberChoice(t)) {
+                1 -> {
+                    SnippePay.openFor(ctx, key)?.let { open ->
+                        saveSnp(ctx, key, null)
+                        return Reply("A payment prompt was already sent to ${SnippePay.local(open.phone)}. Please check that phone and approve it there.",
+                            logLine = "payment: prompt already open (ref ${open.ref})")
+                    }
+                    if (!SnippePay.ready(prefs)) { saveSnp(ctx, key, null); return menu(ctx, prefs, chat) }
+                    if (registrationFor(ctx, key) == null) {
+                        saveRegistration(ctx, Registration(key, o.optString("name"), o.optString("courseName"), o.optString("email"),
+                            o.optString("phone"), "", "", "", System.currentTimeMillis(), CustomerButtons.UNMATCHED, ""))
+                    }
+                    SnippePay.start(ctx, key, chat.name, o.optString("courseName"), o.optLong("fee"), o.optString("phone"),
+                        o.optString("name"), o.optString("email"))
+                    saveSnp(ctx, key, null)
+                    setList(ctx, key, K_PAY, listOf(CustomerButtons.MENU))
+                    Reply("📲 Sending the payment prompt to ${SnippePay.local(o.optString("phone"))} now. Approve it on that phone to pay " +
+                        "${SnippePay.money(o.optLong("fee"))}. I will confirm here as soon as the payment goes through.\n" +
+                        "Ombi la malipo linatumwa – thibitisha kwenye simu yako.", logLine = "payment: prompt requested")
+                }
+                2 -> { o.put("phone", ""); snpNext(ctx, chat, o) }
+                else -> Reply("Reply 1 to send the payment prompt, 2 to use another number, or 0 for the main menu.", logLine = "payment: unclear answer")
+            }
+            else -> { saveSnp(ctx, key, null); menu(ctx, prefs, chat) }
+        }
+    }
+
+    // [A084_P004] Called by SnippePay when Snippe reports the payment completed
+    fun markPaid(ctx: Context, key: String, ref: String, amount: Long, course: String) = synchronized(lock) {
+        val all = load(regFile(ctx))
+        val o = all.optJSONObject(key) ?: return@synchronized
+        o.put("paidRef", ref).put("paidAmount", amount).put("paidCourse", course).put("paidAt", System.currentTimeMillis())
+        regFile(ctx).writeText(all.toString())
+    }
+
     // How to pay: your payment link template ({course}, {phone}, {slug}), or the course page when no template is set.
     // There is no extra confirmation step, and no PIN or password is ever asked for in WhatsApp.
     private fun pay(ctx: Context, prefs: Prefs, chat: ChatStore.Chat, courseId: String): Reply? {
         val c = courses(prefs).firstOrNull { it.id == courseId } ?: return null
+        // A084: pay inside WhatsApp when Mobile-money payments are on and the live fee is known
+        if (SnippePay.ready(prefs)) SnippePay.feeFor(prefs, c.id)?.let { fee -> return startSnippe(ctx, prefs, chat, c, fee) }
         val phone = (registrationFor(ctx, chat.key)?.phone ?: chat.number ?: "").filter { it.isDigit() }
         val tpl = prefs.cbPayTemplate.trim()
         val warn = "Enter your PIN or password only on your phone's payment prompt – never send it in WhatsApp."
@@ -264,6 +358,12 @@ object CustomerFlow {
         if (st != null && form != null) {
             if (now - form.optLong("at") < FORM_MAX_AGE_MS) return formStep(ctx, prefs, chat, form, text)
             st.remove("form"); saveState(ctx, key, st)
+        }
+        // 1b. A084: paying inside WhatsApp in progress (30 minutes)
+        val snp = st?.optJSONObject("snp")
+        if (st != null && snp != null) {
+            if (now - snp.optLong("at") < 30 * 60_000L) return snpStep(ctx, prefs, chat, snp, text)
+            st.remove("snp"); saveState(ctx, key, st)
         }
         // 2. a number answering the last list sent to this chat (only while it is recent)
         val kind = st?.optString("kind") ?: ""

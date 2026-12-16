@@ -1,3 +1,20 @@
+A084 – Pay inside WhatsApp (INT-04): customers on SINNOGRAM's number can pay for a course with the mobile-money PIN prompt, without visiting svt.ac.tz.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: INT-04 Snippe payments (Master Implementation Tracker, Revision 0.2); owner request 2026-12-16 for 0743640640.
+
+What is new:
+- Actions → Customer buttons → Mobile-money payments (Snippe): a switch (off by default), your Snippe API key (kept on this phone only, never in backups) and the 10 newest payments.
+- With it on, How to pay (PAY / LIPA, or the number from the menu) now: asks for any missing full name and email, shows the course, the live fee from svt.ac.tz (discount price first) and the number that will get the PIN prompt, and asks "1. Send the PIN prompt now / 2. Use another number / 0. Main menu".
+- After 1, Snippe sends the M-Pesa / Airtel Money / Mixx by Yas / HaloPesa PIN prompt to that phone. SINNOGRAM checks the payment every 20 seconds for 10 minutes. Paid: the receipt is sent in the same chat, the registration is marked paid, the chat goes on the Officer list ("send joining instructions") and you get a notification. Not completed: the customer is told no money was taken and can reply PAY to try again. Not confirmed after 10 minutes: you get a notification to check the Snippe dashboard.
+- A double tap never charges twice (one open prompt per chat; same request key for 10 minutes). A PIN typed in the chat gets a warning and is never repeated. The AI never sends or promises the class link.
+- Off = exactly as before (the payment link template or the course page).
+- WhatsApp does not allow tap buttons on a normal number, so customers reply with numbers; real buttons stay on the Business API bot (0716733242).
+- New test tools/test_snippe_pay_a084.py; nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over A083. The release file is SINNOGRAM_A084.apk (exactly one APK).
+
 A083 – AI Activity Inspector (AUD-01): every AI auto-reply, step by step, so you can see exactly where it went wrong.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
