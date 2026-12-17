@@ -2923,6 +2923,10 @@ class FloatingBubble(
         if (answerThis != null && hist.lastOrNull()?.role == "assistant") {
             hist = hist + AiClient.Msg("user", if (answerThis.own) "(Write the follow-up now.)" else answerThis.text)
         }
+        // SIN-173 (A088): chatbot menus / greetings / "Reply 0" lines on screen are not chat for the AI
+        hist = AnswerFirst.cleanHistory(hist)
+        val askedNow = answerThis?.takeIf { !it.own }?.text ?: hist.lastOrNull { it.role == "user" }?.text.orEmpty()
+        val questions = if (answerThis != null) emptyList() else AnswerFirst.customerQuestions(FollowUp.trailing(hist))
         quickBusy = true
         val sleepNote = SleepSchedule.skipNote(prefs)
         quickStatus = if (sleepNote != null)
@@ -2938,9 +2942,12 @@ class FloatingBubble(
                     FollowUp.directive(FollowUp.trailing(hist)) + (if (courseOnly)
                     "\nTASK NOW: reply with one or two short sentences and the single most relevant course link " +
                     "from the knowledge base (the course the customer asks about or the advert they came from)." else "") +
-                    (if (answerThis != null) ReplyAssist.answerDirective(answerThis, fromClipboard) else "")
+                    (if (answerThis != null) ReplyAssist.answerDirective(answerThis, fromClipboard) else "") +
+                    (if (courseOnly) "" else AnswerFirst.questionsDirective(questions))
                 val (prov, raw) = AiClient.askWithFallback(prefs, system, hist)
-                val (text0, officer) = AiClient.splitOfficer(raw)
+                val (text1, officer) = AiClient.splitOfficer(raw)
+                // SIN-173: the answer only – no menu after it, no greeting opener
+                val text0 = if (officer || courseOnly) text1 else AnswerFirst.finalize(askedNow, text1, false, listOf(prefs.cbMenuHeader, prefs.cbMenuFooter))
                 val text = Profile.withSignature(prefs, text0)
                 main.post {
                     val key = store.keyForName(chat.name, chat.pkg)

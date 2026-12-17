@@ -72,14 +72,11 @@ li = AI.find("AnswerFirst.promptRule()"); ll = AI.find("LANGUAGE RULE (this over
 ok(li > 0 and ll > li, "answer-first rule must be in systemFor before the language rule (AI-11.06)")
 ok("fun allFixed(" in G and "AnswerFirst.check(customer, reply)" in G, "PreSendGate.allFixed with answer-first")
 ok(G.count("allFixed(") >= 3, "gate uses allFixed in Basic and in the review loop")
-ok("if (!AnswerFirst.isQuestion(text)) return menu(ctx, prefs, chat)" in CF and "menuAfter.add(key)" in CF,
-   "first contact: greeting → menu, question → AI answer (AI-11.03/.04)")
-ok("fun takeMenuAfter(" in CF, "CustomerFlow.takeMenuAfter")
-ok("CustomerFlow.takeMenuAfter(this, prefs, store.chat(p.chatKey))" in WL and "AnswerFirst.withMenuAfter(gate.text, menuAfter)" in WL,
-   "menu added after the reviewed answer")
-ti = WL.find("CustomerFlow.takeMenuAfter"); hi = WL.find('if (gate.action == "hold")', ti - 400)
-ok(ti > 0 and hi > ti, "pending menu is taken before a held reply (never added to a later reply)")
-ok("PreSendGate.allFixed(text," in WL, "trace shows the answer-first check")
+# SIN-173 (A088) replaces AI-11.03: a question gets the answer only; greetings / unclear / "menu" still get the menu
+ok("if (AnswerFirst.showMenu(text)) return menu(ctx, prefs, chat)" in CF and "menuAfter.add(key)" not in CF,
+   "first contact: greeting → menu, question → AI answer only (AI-11.04, SIN-173)")
+ok("fun takeMenuAfter(" not in CF and "withMenuAfter" not in WL, "AI-11.03 menu-after-answer removed (superseded by SIN-173)")
+ok("PreSendGate.allFixed(answerOnly," in WL, "trace shows the answer-first check")
 
 # AI-11.07: the Cloud API bot module has the same rule and word lists
 php = open(PHP, encoding="utf-8").read()

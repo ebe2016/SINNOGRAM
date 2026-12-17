@@ -75,6 +75,12 @@ class CustomerButtonsActivity : Activity() {
         val auto = UiKit.switch(this, "Send the menu to a new customer's first message", prefs.cbAutoMenu) { v -> prefs.cbAutoMenu = v }
         InfoMode.mark(auto, "cb_auto_menu")
         top.addView(auto)
+        // SIN-173 (A088): the menu is never added to an answer; at most this one short line, when switched on
+        val hint = UiKit.switch(this, "After an answer, add one line: \"Reply 0 for the menu\"", prefs.cbMenuHint) { v -> prefs.cbMenuHint = v }
+        InfoMode.mark(hint, "cb_menu_hint")
+        top.addView(hint)
+        top.addView(muted("A customer's question is answered directly – no menu before, instead of or after the answer, and no " +
+            "\"Hello! How can we help you?\". The menu goes only to a greeting, an unclear message, or MENU / 0 / ORODHA."))
         top.addView(muted("A number counts as a menu choice only within ${prefs.cbWindowMin} minutes of a menu or list sent to that chat. " +
             "Keywords: MENU, COURSES, SESSIONS, CONTENT, PAY, REGISTER, LOGIN, OFFICER (also in Swahili, e.g. KOZI, RATIBA, LIPA, JISAJILI, AFISA)."))
         c.addView(top)

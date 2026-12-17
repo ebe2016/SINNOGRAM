@@ -796,6 +796,10 @@ class Prefs(ctx: Context) {
     var cbOverrides: String
         get() = str("cb_overrides", "{}")
         set(v) = put("cb_overrides", v)
+    // SIN-173.03 (A088): after a direct answer, one short line "Reply 0 for the menu." (default off)
+    var cbMenuHint: Boolean
+        get() = bool("cb_menu_hint", false)
+        set(v) = put("cb_menu_hint", v)
     var cbMenuHeader: String
         get() = str("cb_menu_header", CustomerButtons.DEFAULT_HEADER)
         set(v) = put("cb_menu_header", v)

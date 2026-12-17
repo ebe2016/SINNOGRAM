@@ -163,6 +163,11 @@ object ReplyReviewLogic {
         "the correct fee when the customer asked for the fee and timetable leaves the timetable unanswered. " +
         "Credit an appropriate clarification or Officer handover for unavailable details. Never invent those details " +
         "in a corrected reply.\n" +
+        "SIN-173: when the customer asked a question, a reply that sends a menu or 'reply with a number' instead of the answer, " +
+        "adds the numbered menu after the answer, or opens with a greeting such as 'Hello! How can we help you?' is a " +
+        "question_coverage problem (material when the menu replaces the answer); the corrected reply is the answer only. " +
+        "Chatbot menus, greetings, 'Reply 0' lines and link previews in the chat are not customer questions; when the customer " +
+        "asked several questions, each one must be answered.\n" +
         "verdict:\n" +
         "- \"material\" = a mistake that can mislead or harm the customer or the business: a wrong or invented date, fee, link, " +
         "name or agenda; a date that is not the soonest upcoming session of the course asked about; replying in a different " +

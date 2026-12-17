@@ -1,3 +1,22 @@
+A088 – SIN-173: answer the customer's question only – no menu before, instead of or after the answer, and no "Hello! How can we help you?" opener. SIN-173 replaces AI-11.03 (and the "menu after the answer" part of AI-11.02).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirements: SIN-173, SIN-173.01–SIN-173.06 (approved by Ismail on 17 Dec 2026). Supersedes AI-11.03 (A087: first contact got the AI answer with the menu added under it) and the "menu only after the answer" supplement of AI-11.02.
+
+What is new:
+- SIN-173.01: a specific question (duration, fee, dates, content, payment … in English or Swahili) is answered directly. Example from 17 Dec: a customer forwarded the Facebook post "Sinnovate Institute – Become an Expert in TRA Tax Returns & IDRAS…" and asked "What is the course duration for TRA Tax Returns?" – the reply is now the duration answer only (5 days, Monday–Friday, 18:00–20:30 EAT on Zoom …), with no menu and no greeting.
+- SIN-173.02: the numbered customer-button menu is sent only to a bare greeting ("Hi", "Habari", "Mambo"), an unclear message, or an explicit request (MENU, 0, ORODHA, MENYU …) – also on a new customer's first message. It is never added after an answer. "0" or "menu" now brings the menu at any time, not only right after a list.
+- SIN-173.03: new setting (Settings → Customer buttons, under "Send the menu to a new customer's first message"): "After an answer, add one line: Reply 0 for the menu" (Swahili: "Jibu 0 kupata menyu."). Off by default, so nothing changes until you switch it on.
+- SIN-173.04: when the customer has already asked something, the reply does not open with "Hello! How can we help you?" or a similar greeting.
+- SIN-173.05: before sending, SINNOGRAM removes a menu that the AI added after its answer, and a greeting opener, then the pre-send check (AI-11.05) runs on the answer only; it now also flags "menu added after the answer" and "greeting opener". Reply review (question_coverage) flags a menu sent instead of / after an answer.
+- Also in SIN-173: old chatbot menus, greetings, "Reply 0" lines and bare links in the chat are no longer given to the AI as conversation, and the customer's real questions are listed for the AI; when there are several questions, each one is answered (quoting the customer's message when it is not the latest stays as before, SIN-018).
+- The same rules are in the WhatsApp Cloud API bot module integrations/whatsapp-cloud-bot/answer_first.php (repository only – not deployed to the bot server).
+- SIN-173.06: regression test tools/test_sin173_answer_only_a088.py with this exact conversation, Swahili cases, greeting-only cases (the menu still shows), several questions and an old bot menu above the real question; the PHP module gives the same results.
+- New setting cb_menu_hint (default off). Nothing is renamed; nothing else changes after the update.
+
+Package id and signing key are unchanged, so this installs over A087. The release file is SINNOGRAM_A088.apk (exactly one APK).
+
 A087 – SIN-CR-20261216-001: answer the question first, one central AI instruction register (Google Sheets), Claude supervision of the instructions.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

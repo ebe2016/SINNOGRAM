@@ -531,7 +531,8 @@ class WaListenerService : NotificationListenerService() {
                     "${win.size} message(s) of this chat given to the AI",
                     (if (FollowUp.directive(FollowUp.trailing(win)).isNotBlank()) "Follow-up instruction added (answer all unanswered messages together). " else "") +
                         "History limit: ${prefs.historySize} messages.")
-                val hist = withLivePhotos(p, win)
+                // SIN-173 (a): earlier bot menus, greetings, "Reply 0" lines and bare links are not given to the AI as chat
+                val hist = AnswerFirst.cleanHistory(withLivePhotos(p, win))
                 tr(p, ActivityTrace.K_GEMINI, ActivityTrace.NOT_BUILT,
                     "Not consulted – the Gemini image gateway (AI-06) is not built yet",
                     "Photos, when present, go straight to the main AI (" + AiClient.label(prefs.provider) + ").")
@@ -545,8 +546,11 @@ class WaListenerService : NotificationListenerService() {
                         Integer.toHexString(prefs.systemPrompt.hashCode()) + ")",
                     "Fixed rules always added: reply language, session dates only from the live timetable, Officer hand-over, " +
                         "course registration and payment. Lessons from earlier mistakes are not yet applied automatically (LRN-01).")
+                val questions = AnswerFirst.customerQuestions(FollowUp.trailing(hist).ifEmpty { listOf(asked) })
                 val system = AiClient.systemFor(prefs, p.chatName, p.isGroup, hist) +
-                    FollowUp.directive(FollowUp.trailing(hist))
+                    FollowUp.directive(FollowUp.trailing(hist)) + AnswerFirst.questionsDirective(questions)
+                if (questions.size > 1) tr(p, ActivityTrace.K_CONTEXT, ActivityTrace.INFO,
+                    "${questions.size} customer questions found – each one is answered (SIN-173)", questions.joinToString("\n"))
                 val t0 = System.currentTimeMillis()
                 val (prov, raw) = AiClient.askWithFallback(prefs, system, hist)
                 val secs = (System.currentTimeMillis() - t0) / 100 / 10.0
@@ -556,25 +560,34 @@ class WaListenerService : NotificationListenerService() {
                     "Written by ${AiClient.label(prov)} in $secs s" +
                         (if (prov != prefs.provider) " (fallback: ${AiClient.label(prefs.provider)} did not answer)" else "") +
                         (if (officer) " · handed to the Officer" else ""), text)
+                // SIN-173 (A088): an answer to a question goes out as the answer only – a menu added after it and a
+                // "Hello! How can we help you?" opener are removed before the gate and again after it
+                val askedNow = asked.ifBlank { win.lastOrNull { it.role == "user" }?.text ?: "" }
+                val menuWords = listOf(prefs.cbMenuHeader, prefs.cbMenuFooter)
+                val answerOnly = if (p.officer) text else AnswerFirst.finalize(askedNow, text, false, menuWords)
+                if (answerOnly != text.trim() && answerOnly != text) {
+                    store.log(p.chatName, "INFO", "Answer only (SIN-173): a menu or greeting opener was removed from the AI's answer")
+                    tr(p, ActivityTrace.K_DRAFT, ActivityTrace.INFO, "Answer only (SIN-173): removed a menu / greeting opener from the answer", answerOnly)
+                }
                 // A086 (AI-09): pre-send quality gate – fixed checks + independent review BEFORE sending
                 val ctxLine = win.dropLast(1).takeLast(6).joinToString("\n") { (if (it.role == "user") "Customer: " else "Us: ") + it.text.take(300) }
                 val gate = if (p.officer) PreSendGate.Decision("send", text, "handed to the Officer – not reviewed")
-                    else PreSendGate.check(prefs, system, asked.ifBlank { win.lastOrNull { it.role == "user" }?.text ?: "" }, ctxLine, text, p.chatName, prov)
-                val fixed = PreSendGate.allFixed(text, asked.ifBlank { win.lastOrNull { it.role == "user" }?.text ?: "" },
+                    else PreSendGate.check(prefs, system, askedNow, ctxLine, answerOnly, p.chatName, prov)
+                val fixed = PreSendGate.allFixed(answerOnly, askedNow,
                     PreSendGate.knownFees(prefs.knowCoursesJson), PreSendGate.courseNumbers(prefs.knowCoursesJson))
                 tr(p, ActivityTrace.K_VALIDATION, if (prefs.psMode == PreSendGate.OFF) ActivityTrace.SKIP else if (fixed.isEmpty()) ActivityTrace.OK else ActivityTrace.FAIL,
                     if (prefs.psMode == PreSendGate.OFF) "Pre-send checks are off" else if (fixed.isEmpty()) "Fee, course number and link checks passed" else "Fixed checks found: " + fixed.joinToString("; "))
                 tr(p, ActivityTrace.K_REVIEW, when (gate.action) { "send" -> ActivityTrace.OK; "revised" -> ActivityTrace.INFO; else -> ActivityTrace.FAIL },
                     when (gate.action) { "send" -> "Approved: " + gate.why; "revised" -> "Revised before sending (${gate.rounds} round(s)): " + gate.why
                         else -> "Held for you – not sent: " + gate.why }, if (gate.action == "revised") gate.text else gate.corrected)
-                // A087 (AI-11.03): first contact with a question – the menu comes AFTER the answer, as a supplement
-                val menuAfter = CustomerFlow.takeMenuAfter(this, prefs, store.chat(p.chatKey))
                 if (gate.action == "hold") {
                     main.post { holdForApproval(p, prov, asked, text, gate) }
                     return@execute
                 }
-                val out = if (menuAfter == null || p.officer) gate.text else AnswerFirst.withMenuAfter(gate.text, menuAfter)
-                if (menuAfter != null && !p.officer) store.log(p.chatName, "INFO", "Answer first: the menu was added after the AI's answer")
+                // SIN-173: answer only (a reviser could have added a menu back); one short "Reply 0 for the menu." line
+                // only when the setting is on (default off) and customer buttons are on
+                val out = if (p.officer) gate.text
+                    else AnswerFirst.finalize(askedNow, gate.text, prefs.cbMenuHint && prefs.cbOn && !p.isGroup, menuWords)
                 if (gate.action == "revised") store.log(p.chatName, "INFO", "Pre-send review corrected the reply: " + gate.why.take(200))
                 main.post { if (p.force) send(p, prov, out) else typeThenSend(p, prov, out) }
             } catch (e: Exception) {

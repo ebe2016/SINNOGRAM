@@ -160,14 +160,8 @@ object CustomerFlow {
 
     private fun windowMs(prefs: Prefs) = prefs.cbWindowMin.coerceIn(5, 24 * 60) * 60_000L
 
-    // A087 (AI-11.03): chats whose AI answer gets the menu added after it (first contact with a question)
-    private val menuAfter: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-
-    // [AF] The supplementary menu to add after the AI's answer (null = none). Taken once per chat.
-    fun takeMenuAfter(ctx: Context, prefs: Prefs, chat: ChatStore.Chat?): String? {
-        if (chat == null || !menuAfter.remove(chat.key)) return null
-        return try { menu(ctx, prefs, chat).text } catch (_: Exception) { null }
-    }
+    // A087 (AI-11.03) added the menu after the AI's answer on first contact; SIN-173 (A088) removed that: a question
+    // gets the answer only (AnswerFirst.finalize), the menu is sent only for a greeting, an unclear message or a request.
 
     // ---------------- messages for each button ----------------
 
@@ -422,12 +416,13 @@ object CustomerFlow {
         CustomerButtons.keywordButton(text, buttonsFor(ctx, prefs, chat))?.let { id ->
             return button(ctx, prefs, chat, id)
         }
+        // 3b. SIN-173.02: an explicit request for the menu ("menu", "0", "orodha", "menyu" …) at any time
+        if (AnswerFirst.wantsMenu(text)) return menu(ctx, prefs, chat)
         // 4. the first message of a new customer: the menu, when "Send the menu automatically" is on.
-        //    A087 (AI-11.03/.04): a real question is answered by the AI first and the menu is added AFTER the answer;
-        //    a greeting on its own still gets the menu straight away (as before).
+        //    SIN-173 (A088, replaces AI-11.03): a greeting on its own or an unclear message gets the menu; a real question
+        //    is answered by the AI only – no menu before, instead of or after the answer.
         if (firstContact && prefs.cbAutoMenu && chat.segment == CustomerButtons.SEG_NEW) {
-            if (!AnswerFirst.isQuestion(text)) return menu(ctx, prefs, chat)
-            menuAfter.add(key)
+            if (AnswerFirst.showMenu(text)) return menu(ctx, prefs, chat)
         }
         return null
     }
