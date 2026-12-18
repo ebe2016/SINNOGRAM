@@ -62,6 +62,8 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `overlay/BubbleCycle.kt` | 44 | Decide what a tap on the floating icon should do (A026). |
 | `overlay/BubbleTap.kt` | 38 | Decide whether a floating-icon touch is a tap, a drag, or a long press (A023, A024). |
 | `campaigns/CampaignWorkspace.kt` | 198 | A068 – the Posts, Select & Sender and Audience pages of the five-button bar, plus the |
+| `campaigns/CarouselCampaigns.kt` | 100 | SIN177 (A090) – talks to the WhatsApp carousel campaign engine (jazapepmis campaign_api.php): list, send, schedule, pause, Meta approval. |
+| `campaigns/CarouselCampaignsActivity.kt` | 180 | SIN177 (A090) – the 📲 Carousel campaigns screen (Posts page). |
 | `engine/CatchUpReceiver.kt` | 20 | Wake the auto-reply catch-up when a deferred window (sleep, quiet, retry) ends (A023). |
 | `crm/ChatImport.kt` | 104 | Understands the text file WhatsApp makes with "Export chat". |
 | `engine/ChatOpener.kt` | 81 | Open one WhatsApp chat by name for the scans (A045). |
