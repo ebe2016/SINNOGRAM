@@ -39,7 +39,7 @@ ok(badge(0) == "" and badge(7) == "7" and badge(150) == "99+", "Inbox count badg
 
 # ---- source mirrors ----
 ok('fun showBar(embedded: Boolean, mode: String): Boolean = embedded || mode == "full"' in NS, "NavShell.showBar matches")
-ok("TAB_OFFICER, TAB_WAITING, TAB_HANDLED -> INBOX" in NS and "if (lastInbox == TAB_OFFICER || lastInbox == TAB_HANDLED) lastInbox else TAB_WAITING" in NS, "NavShell.itemFor / tabFor match (A064: + Handled)")
+ok("TAB_OFFICER, TAB_WAITING, TAB_HANDLED, TAB_LEADS -> INBOX" in NS and "if (lastInbox == TAB_OFFICER || lastInbox == TAB_HANDLED || lastInbox == TAB_LEADS) lastInbox else TAB_WAITING" in NS, "NavShell.itemFor / tabFor match (A064: + Handled, SIN-175: + Leads)")
 ok("if (barShown && tab != TAB_HOME) TAB_HOME else null" in NS, "NavShell.backTarget matches")
 ok("val BAR = listOf(HOME, INBOX, ACTIONS, POSTS, AUDIENCE)" in NS, "five-button blueprint order")
 

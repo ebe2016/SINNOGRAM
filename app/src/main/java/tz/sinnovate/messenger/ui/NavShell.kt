@@ -7,6 +7,7 @@
  *               (Quick actions = Actions), "officer" and "waiting" (= Inbox); "home" is new. Nothing stored is renamed.
  *               The compact floating card and the half-screen panel keep their tab chips (no bar there).
  * Created: 2026-12-09 (A063)
+ * Changed: 2026-12-18 (SIN-175.02, A089): Inbox gains a fourth list, Leads (CRM), after Handled.
  */
 package tz.sinnovate.messenger
 
@@ -24,9 +25,10 @@ object NavShell {
     const val TAB_OFFICER = "officer"
     const val TAB_WAITING = "waiting"
     const val TAB_HANDLED = "handled"          // A064: Inbox → Handled (bar screens only)
+    const val TAB_LEADS = "leads"              // SIN-175.02: Inbox → Leads (CRM, bar screens only)
 
     // A064: the Inbox lists, in the order shown
-    val INBOX_TABS = listOf(TAB_WAITING, TAB_OFFICER, TAB_HANDLED)
+    val INBOX_TABS = listOf(TAB_WAITING, TAB_OFFICER, TAB_HANDLED, TAB_LEADS)
 
     val BAR = listOf(HOME, INBOX, ACTIONS, POSTS, AUDIENCE)
 
@@ -54,7 +56,7 @@ object NavShell {
         TAB_HOME -> HOME
         POSTS -> POSTS
         AUDIENCE -> AUDIENCE
-        TAB_OFFICER, TAB_WAITING, TAB_HANDLED -> INBOX
+        TAB_OFFICER, TAB_WAITING, TAB_HANDLED, TAB_LEADS -> INBOX
         else -> ACTIONS
     }
 
@@ -63,14 +65,14 @@ object NavShell {
         HOME -> TAB_HOME
         POSTS -> POSTS
         AUDIENCE -> AUDIENCE
-        INBOX -> if (lastInbox == TAB_OFFICER || lastInbox == TAB_HANDLED) lastInbox else TAB_WAITING
+        INBOX -> if (lastInbox == TAB_OFFICER || lastInbox == TAB_HANDLED || lastInbox == TAB_LEADS) lastInbox else TAB_WAITING
         else -> TAB_QUICK
     }
 
     // What the tab looks like where there is no bar (small card / half screen): Home there shows Quick actions
     fun tabWithoutBar(tab: String?): String = when (tab) {
         null, TAB_HOME -> TAB_QUICK
-        TAB_HANDLED -> TAB_WAITING           // the small card / half screen keep their three chips
+        TAB_HANDLED, TAB_LEADS -> TAB_WAITING   // the small card / half screen keep their three chips
         else -> tab
     }
 

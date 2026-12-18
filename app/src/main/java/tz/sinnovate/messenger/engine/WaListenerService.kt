@@ -324,6 +324,13 @@ class WaListenerService : NotificationListenerService() {
         // A026: group chats stay off the Waiting list when that option is on (still logged)
         store.noteIncoming(chatKey, chatName, pkg, isGroup, items)
         if (isGroup) store.markGroup(chatKey)
+        // SIN-175.01: a 1-to-1 message about a course or tax topic becomes / updates a CRM lead (masked text only)
+        if (!isGroup) try {
+            val number = store.chat(chatKey)?.number
+            var changed = false
+            items.forEach { (t, _) -> if (Leads.noteIncoming(this, chatKey, chatName, number, pkg, false, t)) changed = true }
+            if (changed) LeadSync.syncSoon(this)
+        } catch (_: Exception) { }
         if (prefs.hideGroupFromWaiting(isGroup)) {
             store.log(chatName, "SKIP", "group chat (groups are off; hidden from Waiting)")
             store.noteReason(chatKey, GroupGuard.GROUPS_OFF)

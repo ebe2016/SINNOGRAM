@@ -1681,10 +1681,12 @@ class FloatingBubble(
         // A064: on the bar screens the Inbox has three lists in this order: Waiting · Officer · Handled
         val inboxBar = barShown && NavShell.itemFor(tabNow) == NavShell.INBOX
         val handled = if (inboxBar) store.handledRecent() else emptyList()
+        val leadsAll = if (inboxBar) Leads.all(host) else emptyList()      // SIN-175.02
         val chipDefs = if (inboxBar) listOf(
             NavShell.TAB_WAITING to (InboxLogic.segmentLabel(NavShell.TAB_WAITING, waitRed.size) to "tab_waiting"),
             NavShell.TAB_OFFICER to (InboxLogic.segmentLabel(NavShell.TAB_OFFICER, off.size) to "tab_officer"),
-            NavShell.TAB_HANDLED to (InboxLogic.segmentLabel(NavShell.TAB_HANDLED, handled.size) to "tab_handled")
+            NavShell.TAB_HANDLED to (InboxLogic.segmentLabel(NavShell.TAB_HANDLED, handled.size) to "tab_handled"),
+            NavShell.TAB_LEADS to (InboxLogic.segmentLabel(NavShell.TAB_LEADS, leadsAll.count { it.status != Leads.LOST }) to "tab_leads")
         ) else listOf(
             "quick" to ("⚡ Quick actions" to "tab_quick"),
             "officer" to ("Officer (${off.size})" to "tab_officer"),
@@ -1717,7 +1719,7 @@ class FloatingBubble(
                     else toggleQuickGear(gid)
                 }
             }
-            if (tabId != NavShell.TAB_HANDLED) cell.addView(g, FrameLayout.LayoutParams(dp(36), dp(36), Gravity.TOP or Gravity.END))
+            if (tabId != NavShell.TAB_HANDLED && tabId != NavShell.TAB_LEADS) cell.addView(g, FrameLayout.LayoutParams(dp(36), dp(36), Gravity.TOP or Gravity.END))
             else c.setPadding(dp(6), dp(9), dp(6), dp(9))
             if (crowdedTabs) { c.minWidth = dp(92); tabs.addView(cell, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(2), 0, dp(2), 0) }) }
             else tabs.addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
@@ -1787,6 +1789,7 @@ class FloatingBubble(
                 }
             }
             NavShell.TAB_HANDLED -> renderHandled(b, handled)
+            NavShell.TAB_LEADS -> renderLeads(b, leadsAll)
             else -> renderQuick(b)
         }
         applyInfoChrome()
@@ -2000,6 +2003,115 @@ class FloatingBubble(
             InfoMode.mark(r, "tab_handled")
             b.addView(r)
         }
+    }
+
+    // SIN-175.02 / .03 / .04 / .05: Inbox → Leads (CRM). People who wrote in about a course or a tax topic, newest first,
+    // with the weekly summary on top. Each lead: open chat, draft a follow-up (AI writes, you send), move the status,
+    // remove. Nothing is ever sent from here; the follow-up opens WhatsApp with the text typed in.
+    private fun renderLeads(b: LinearLayout, all: List<Leads.Lead>) {
+        val now = System.currentTimeMillis()
+        val list = Leads.sorted(all)
+        // [SIN-175.04] weekly summary
+        b.addView(text("🎯 " + Leads.weeklySummary(all, now), size() - 1f, GREEN_DARK, true).apply {
+            setPadding(0, 0, 0, dp(4))
+            InfoMode.mark(this, "leads_summary")
+        })
+        // [SIN-175.05] capture and Google Sheet status
+        val sheetLine = (if (LeadSync.capture(host)) "Capturing new leads" else "Capturing is off") + " · Google Sheet: " +
+            (if (LeadSync.configured(host)) LeadSync.lastResult(host) else "not connected")
+        val setup = text(sheetLine + "  ⚙", size() - 3f, MUTED, false).apply {
+            setPadding(0, 0, 0, dp(6))
+            minHeight = dp(44)
+            contentDescription = "Leads settings. $sheetLine"
+            setOnClickListener { if (!InfoMode.on) leadsSettings() }
+        }
+        InfoMode.mark(setup, "leads_settings")
+        b.addView(setup)
+        if (list.isEmpty()) {
+            b.addView(text("No leads yet. When someone writes about a course, a fee or a tax topic, they appear here.", size(), MUTED, false))
+            return
+        }
+        list.forEach { l ->
+            val number = l.number ?: store.chat(l.key)?.number
+            val sub = Leads.statusLabel(l.status) + " · " + InboxLogic.ago(now, l.lastMsgAt) +
+                (if (l.topics.isNotEmpty()) " · " + l.topics.joinToString(", ") else "") + "\n“" + l.firstWords.take(160) + "”" +
+                (if (l.lastWords != l.firstWords) "\nLast: “" + l.lastWords.take(120) + "”" else "")
+            val r = row("🎯 " + l.name, sub, { WaOpen.open(host, number, l.pkg, null) }, l.status == Leads.NEW)
+            r.minimumHeight = dp(48)
+            r.contentDescription = l.name + ", " + Leads.statusLabel(l.status) + ", " + l.firstWords.take(80)
+            InfoMode.mark(r, "tab_leads")
+            b.addView(r)
+            if (barShown) b.addView(inboxActions(l.name,
+                "Open chat" to { WaOpen.open(host, number, l.pkg, null) },
+                "Draft follow-up" to { leadFollowUp(l, number) },
+                clearLabel = "Remove", help = "leads_remove") { Leads.remove(host, l.key); renderBody() })
+            // status chips: New · Contacted · Enrolled · Lost (tap to set)
+            val st = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(28), 0, 0, dp(8)) }
+            listOf(Leads.NEW, Leads.CONTACTED, Leads.ENROLLED, Leads.LOST).forEach { s ->
+                val c = chip(Leads.statusLabel(s), l.status == s, mint = true) {
+                    if (!InfoMode.on && l.status != s) { Leads.setStatus(host, l.key, s); LeadSync.syncSoon(host); renderBody() }
+                }
+                c.contentDescription = "Set ${l.name} to ${Leads.statusLabel(s)}"
+                InfoMode.mark(c, "leads_status")
+                st.addView(c, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
+            }
+            b.addView(st)
+        }
+    }
+
+    // SIN-175.03: the AI drafts a short personal follow-up from the lead's own words; WhatsApp opens with it typed in
+    // and you tap send yourself. The lead is marked Contacted.
+    private fun leadFollowUp(l: Leads.Lead, number: String?) {
+        toast("Writing a follow-up for ${l.name}…")
+        io.execute {
+            try {
+                CourseData.refreshIfStale(prefs)
+                val hist = store.history(l.key).takeLast(12)
+                val system = AiClient.systemFor(prefs, l.name, false, hist) +
+                    Leads.followUpTask(l.name, l.firstWords, l.lastWords, l.topics)
+                val ask = listOf(AiClient.Msg("user", "Write the follow-up message now."))
+                val (_, raw) = AiClient.askWithFallback(prefs, system, ask)
+                val textOut = AiClient.splitOfficer(raw).first.trim()
+                main.post {
+                    if (textOut.isBlank()) { toast("The AI gave no follow-up – try again"); return@post }
+                    Leads.setStatus(host, l.key, Leads.CONTACTED)
+                    LeadSync.syncSoon(host)
+                    openApp { WaOpen.open(host, number, l.pkg, textOut) }
+                    renderBody()
+                }
+            } catch (e: Exception) {
+                main.post { toast("Could not write a follow-up: " + (e.message ?: "AI error")) }
+            }
+        }
+    }
+
+    // SIN-175.01 / .05: Leads settings – capture on/off and the private Google Sheet link + secret
+    private fun leadsSettings() {
+        val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
+        val capture = CheckBox(ctx).apply { text = "Capture new leads from customer messages"; isChecked = LeadSync.capture(host) }
+        body.addView(capture)
+        body.addView(TextView(ctx).apply {
+            text = "Private Google Sheet (optional). Make the web app from tools/apps-script/LeadsSheet.gs in your own " +
+                "Google account, keep the Sheet unshared, then paste its link and secret here."
+            setPadding(0, dp(8), 0, dp(4))
+        })
+        val url = EditText(ctx).apply { hint = "https://script.google.com/…/exec"; setText(LeadSync.url(host)); maxLines = 2 }
+        val token = EditText(ctx).apply {
+            hint = "Secret"; setText(LeadSync.token(host))
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        body.addView(url); body.addView(token)
+        body.addView(TextView(ctx).apply { text = "Last result: " + LeadSync.lastResult(host); setPadding(0, dp(6), 0, 0) })
+        val dlg = android.app.AlertDialog.Builder(ctx).setTitle("Leads settings").setView(body)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save") { _, _ ->
+                LeadSync.setCapture(host, capture.isChecked)
+                LeadSync.setLink(host, url.text.toString(), token.text.toString())
+                LeadSync.syncSoon(host)
+                renderBody()
+            }.create()
+        if (!embedded) dlg.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+        runCatching { dlg.show() }
     }
 
     // [P011] Quick actions on the chat that is open in WhatsApp
@@ -4787,7 +4899,7 @@ class FloatingBubble(
         // A065: on the compact panel the drawer's Quick actions / Officer / Waiting open the matching view
         if (!barShown) compactView = when (id) {
             NavShell.TAB_QUICK -> ActionsSheet.VIEW_MORE
-            NavShell.TAB_OFFICER, NavShell.TAB_WAITING, NavShell.TAB_HANDLED -> ActionsSheet.VIEW_INBOX
+            NavShell.TAB_OFFICER, NavShell.TAB_WAITING, NavShell.TAB_HANDLED, NavShell.TAB_LEADS -> ActionsSheet.VIEW_INBOX
             else -> ActionsSheet.VIEW_ACTIONS
         }
         setTab(id)

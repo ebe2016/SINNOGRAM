@@ -35,6 +35,7 @@ object SearchIndex {
         Place("Waiting", "App › Inbox › Waiting", "📥", "tab:" + NavShell.TAB_WAITING, "inbox unanswered customers waiting new"),
         Place("Officer", "App › Inbox › Officer", "🧑‍💼", "tab:" + NavShell.TAB_OFFICER, "inbox officer hand over human resolve"),
         Place("Handled", "App › Inbox › Handled", "✅", "tab:" + NavShell.TAB_HANDLED, "inbox handled done answered resolved"),
+        Place("Leads", "App › Inbox › Leads", "🎯", "tab:" + NavShell.TAB_LEADS, "inbox leads crm customers follow up prospects interested"),   // SIN-175.02
         Place("Actions", "App › Actions", "➕", "tab:" + NavShell.TAB_QUICK, "quick actions pause ai sleep group tools reply course link"),
         Place("Posts", "App › Posts", "📝", "tab:" + NavShell.POSTS, "create post campaign drafts"),
         Place("Select & Sender", "App › Posts › Select & Sender", "📤", "tab:" + NavShell.COLLECTION, "saved posts share send campaign"),

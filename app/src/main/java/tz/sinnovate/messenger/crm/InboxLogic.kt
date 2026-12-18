@@ -57,6 +57,7 @@ object InboxLogic {
     fun segmentLabel(tab: String, n: Int): String = when (tab) {
         NavShell.TAB_WAITING -> "Waiting ($n)"
         NavShell.TAB_OFFICER -> "Officer ($n)"
+        NavShell.TAB_LEADS -> "Leads ($n)"      // SIN-175.02
         else -> "Handled ($n)"
     }
 }

@@ -18,7 +18,7 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `engine/` | the auto-reply engine: notifications in, replies out, queues, sleep / quiet hours, on-screen chat work | 18 |
 | `ai/` | AI providers, the system prompt, course and timetable knowledge, AI rules and the instruction register | 11 |
 | `review/` | quality and alerts: Claude's reply review, the 🔔 bell, Needs attention, mistake alerts, activity inspector | 11 |
-| `crm/` | CRM – customers and leads: the Inbox (Waiting, Officer, Handled), scans, customer buttons, registration, payments, chat import | 14 |
+| `crm/` | CRM – customers and leads: the Inbox (Waiting, Officer, Handled, Leads), scans, customer buttons, registration, payments, chat import | 16 |
 | `campaigns/` | campaigns: Posts, Select & Sender, Audience pools | 2 |
 | `groups/` | WhatsApp groups: group check, add after reply, invites | 11 |
 | `overlay/` | the floating icon (MFB), the extra floating buttons and the lock-screen controls | 10 |
@@ -96,6 +96,8 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `core/ImageUtil.kt` | 121 | Prepares photos so the AI can look at them. |
 | `crm/ImportActivity.kt` | 232 | Brings a WhatsApp "Export chat" into SINNO MESSENGER. |
 | `crm/InboxLogic.kt` | 62 | A064 (redesign phase 1, step 2) – the Inbox: Waiting, Officer and Handled, from the records the app already keeps. |
+| `crm/Leads.kt` | — | SIN-175 (CRM – Leads list): leads from customer messages, status, weekly summary, follow-up task. |
+| `crm/LeadSync.kt` | — | SIN-175.05: Leads settings and the copy to the owner's private Google Sheet (tools/apps-script/LeadsSheet.gs). |
 | `ui/InfoMode.kt` | 529 | Shared Info mode for the floating panel, the main screen and Settings (A025). |
 | `update/InstallPrompts.kt` | 208 | SINNOGRAM's own in-app cards for installing an update (A030). |
 | `update/InstallStatusReceiver.kt` | 18 | Receive PackageInstaller session status even if Settings is not in front (A027). |

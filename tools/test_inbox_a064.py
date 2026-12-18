@@ -47,10 +47,11 @@ ok(ago(NOW, NOW - 30_000) == "just now" and ago(NOW, NOW - 5 * 60_000) == "5 min
 ok("val at = maxOf(c.repliedAt, c.officerDoneAt)" in IL and "if (unanswered(c.key)) return@mapNotNull null" in IL and "HANDLED_MAX = 50" in IL and "HANDLED_DAYS = 7" in IL, "InboxLogic.handled matches the model")
 ok('val officerDoneAt: Long = 0L' in CS and 'o.optLong("officerDoneAt")' in CS and 'put("officerDoneAt", System.currentTimeMillis())' in CS, "officerDoneAt is an additive field written on Resolve")
 ok("fun handledRecent(" in CS, "ChatStore.handledRecent reads the existing chats.json (no new list)")
-ok("val INBOX_TABS = listOf(TAB_WAITING, TAB_OFFICER, TAB_HANDLED)" in NS and "TAB_OFFICER, TAB_WAITING, TAB_HANDLED -> INBOX" in NS, "Inbox lists: Waiting · Officer · Handled")
-ok("if (lastInbox == TAB_OFFICER || lastInbox == TAB_HANDLED) lastInbox else TAB_WAITING" in NS, "Inbox reopens the list used last")
-ok("TAB_HANDLED -> TAB_WAITING" in NS, "small card / half screen: a stored Handled tab shows Waiting (three chips kept there)")
-ok('else if (tab == "handled") FILTER_WAITING' in TS and '"handled" -> "tab_handled"' in TS, "Handled gear / Info mapping")
+# SIN-175.02 (A089): Leads added after Handled; the A064 order is kept
+ok("val INBOX_TABS = listOf(TAB_WAITING, TAB_OFFICER, TAB_HANDLED, TAB_LEADS)" in NS and "TAB_OFFICER, TAB_WAITING, TAB_HANDLED, TAB_LEADS -> INBOX" in NS, "Inbox lists: Waiting · Officer · Handled (· Leads, SIN-175)")
+ok("if (lastInbox == TAB_OFFICER || lastInbox == TAB_HANDLED || lastInbox == TAB_LEADS) lastInbox else TAB_WAITING" in NS, "Inbox reopens the list used last")
+ok("TAB_HANDLED, TAB_LEADS -> TAB_WAITING" in NS, "small card / half screen: a stored Handled tab shows Waiting (three chips kept there)")
+ok('else if (tab == "handled" || tab == "leads") FILTER_WAITING' in TS and '"handled" -> "tab_handled"' in TS, "Handled gear / Info mapping")
 ok("store.handledRecent()" in FB and "renderHandled(b, handled)" in FB, "Handled list rendered")
 ok('"Open chat" to { ManualReplyWatch.open(host, ch) }' in FB and 'UnansweredActivity.openDraft(host, ch.key)' in FB and 'clearLabel = "Mark handled"' in FB and "store.noteAnswered(ch.key)" in FB,
    "Waiting: Open chat (existing flow), Draft reply (existing AI draft), Mark handled (existing noteAnswered)")
