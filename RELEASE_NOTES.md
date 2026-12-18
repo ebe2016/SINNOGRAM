@@ -1,3 +1,19 @@
+A089 – SIN-174: WhatsApp swipe-card (carousel) campaigns – send, schedule and pause from SINNOGRAM.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirements: SIN-174, SIN-174.01–SIN-174.04 (asked by Ismail on 18 Dec 2026: the CRDB-style carousel message for JAZAPEPMIS and svt.ac.tz, with a user option in SINNOGRAM).
+
+What is new:
+- SIN-174.01: Posts page → "📲 Carousel campaigns" opens a new screen listing every WhatsApp carousel campaign from the campaign engine on jazapepmis.svt.ac.tz: Meta approval (APPROVED / PENDING / REJECTED), status, audience, time, sent · failed · queued · clicks.
+- SIN-174.02: per campaign: Send now, Schedule (date and time, East Africa Time), Automatic ON (event campaigns), Pause, Send to Meta for approval – each asks first. "Check approvals & send queue" runs the engine once.
+- SIN-174.03: ⚙ on that screen: campaign server address (default https://jazapepmis.svt.ac.tz) and the campaign key (kept in the secure settings file, never in backups). "Design a new campaign" opens svt.ac.tz › Admin › WhatsApp.
+- SIN-174.04: messages go from the WhatsApp Cloud API number, only to people who opted in (JAZAPEPMIS ⚙ › WhatsApp updates, svt.ac.tz profile). The notification auto-reply engine is not changed.
+- New settings cc_engine_url (default the engine address) and key_campaign_api (empty). Nothing is renamed; nothing else changes after the update.
+- New test tools/test_carousel_campaigns_a089.py.
+
+Package id and signing key are unchanged, so this installs over A088. The release file is SINNOGRAM_A089.apk (exactly one APK).
+
 A088 – SIN-173: answer the customer's question only – no menu before, instead of or after the answer, and no "Hello! How can we help you?" opener. SIN-173 replaces AI-11.03 (and the "menu after the answer" part of AI-11.02).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

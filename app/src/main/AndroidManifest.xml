@@ -185,6 +185,12 @@
             android:name=".UnansweredActivity"
             android:exported="false" />
 
+        <!-- A089 (SIN-174): WhatsApp carousel campaigns (Posts → 📲 Carousel campaigns) -->
+        <activity
+            android:name=".CarouselCampaignsActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
         <!-- A074: Suggest a feature (Settings → About) -->
         <activity
             android:name=".FeatureRequestActivity"

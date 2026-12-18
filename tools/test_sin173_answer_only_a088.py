@@ -294,7 +294,10 @@ ok('bool("cb_menu_hint", false)' in PR, ".03 setting default OFF")
 ok("prefs.cbMenuHint" in CBA and 'InfoMode.mark(hint, "cb_menu_hint")' in CBA, ".03 setting next to the customer-button settings")
 ok(HT.count('"cb_menu_hint" to ') == 2, "help text in both maps")
 ok(int(re.search(r"versionCode = (\d+)", GR).group(1)) >= 88, "version A088 or later")
-newest = RN[:[m.start() for m in re.finditer(r"(?m)^[A-Z]\d{3} – ", RN)][1]]
+# A089 (2026-12-18): later releases go on top, so read the A088 entry itself, not the newest one
+_starts = [m.start() for m in re.finditer(r"(?m)^[A-Z]\d{3} – ", RN)]
+_a088 = RN.index("A088 – ")
+newest = RN[_a088:min([x for x in _starts if x > _a088] or [len(RN)])]
 ok("SIN-173" in newest and "AI-11.03" in newest, "release notes: SIN-173 replaces AI-11.03")
 
 if fails:

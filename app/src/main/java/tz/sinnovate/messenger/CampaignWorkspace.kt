@@ -6,6 +6,7 @@
  *               post and hand it to Android sharing (you pick WhatsApp and the recipients and confirm there),
  *               and searches existing one-to-one customer chats by name or number.
  * Created: 2026-12-10 (A068)
+ * Updated: 2026-12-18 (A089, SIN-174) – "📲 Carousel campaigns" button on Posts opens CarouselCampaignsActivity.
  */
 package tz.sinnovate.messenger
 
@@ -31,6 +32,8 @@ object CampaignWorkspace {
     fun posts(ctx: Context, body: LinearLayout, refresh: () -> Unit) {
         body.addView(UiKit.label(ctx, "Posts", bold = true))
         body.addView(UiKit.button(ctx, "Create post") { edit(ctx, DRAFTS, null, refresh = refresh) })
+        // SIN-174 (A089): WhatsApp swipe-card (carousel) campaigns – send / schedule / pause
+        body.addView(UiKit.button(ctx, "📲 Carousel campaigns", primary = false) { CarouselCampaignsActivity.open(ctx) })
         showRecords(ctx, body, DRAFTS, refresh)
     }
 

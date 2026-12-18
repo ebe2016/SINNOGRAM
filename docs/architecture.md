@@ -42,6 +42,8 @@
 | `BubbleCycle.kt` | 44 | Decide what a tap on the floating icon should do (A026). |
 | `BubbleTap.kt` | 38 | Decide whether a floating-icon touch is a tap, a drag, or a long press (A023, A024). |
 | `CampaignWorkspace.kt` | 198 | A068 – the Posts, Select & Sender and Audience pages of the five-button bar, plus the |
+| `CarouselCampaigns.kt` | 100 | SIN-174 (A089) – talks to the WhatsApp carousel campaign engine (jazapepmis.svt.ac.tz campaign_api.php): list, send, schedule, pause, Meta approval. |
+| `CarouselCampaignsActivity.kt` | 180 | SIN-174 (A089) – the 📲 Carousel campaigns screen (Posts page). |
 | `CatchUpReceiver.kt` | 20 | Wake the auto-reply catch-up when a deferred window (sleep, quiet, retry) ends (A023). |
 | `ChatImport.kt` | 104 | Understands the text file WhatsApp makes with "Export chat". |
 | `ChatOpener.kt` | 81 | Open one WhatsApp chat by name for the scans (A045). |

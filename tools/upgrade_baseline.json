@@ -145,6 +145,7 @@
   "cb_set_new",
   "cb_svt_hook_on",
   "cb_window_min",
+  "cc_engine_url",
   "check_invite_after_reply",
   "check_invite_migrated_a040",
   "coexist_active",
@@ -184,6 +185,7 @@
   "issue_history",
   "issues_dismissed",
   "keep_answered_h",
+  "key_campaign_api",
   "key_snippe",
   "know_courses_json",
   "know_extra",
@@ -308,5 +310,5 @@
   "work_days_only"
  ],
  "signing_block_sha256": "5e2fab3b90cc978746eaca9b35c3c3f29bedc5cdc7dc6df24873c9c8dbbc6cdf",
- "version_code": 88
+ "version_code": 89
 }
