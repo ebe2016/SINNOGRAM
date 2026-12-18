@@ -294,8 +294,10 @@ ok('bool("cb_menu_hint", false)' in PR, ".03 setting default OFF")
 ok("prefs.cbMenuHint" in CBA and 'InfoMode.mark(hint, "cb_menu_hint")' in CBA, ".03 setting next to the customer-button settings")
 ok(HT.count('"cb_menu_hint" to ') == 2, "help text in both maps")
 ok(int(re.search(r"versionCode = (\d+)", GR).group(1)) >= 88, "version A088 or later")
-newest = RN[:[m.start() for m in re.finditer(r"(?m)^[A-Z]\d{3} – ", RN)][1]]
-ok("SIN-173" in newest and "AI-11.03" in newest, "release notes: SIN-173 replaces AI-11.03")
+# A089 (SIN-175): look up the A088 entry itself, so later releases on top keep this check valid
+starts = [m.start() for m in re.finditer(r"(?m)^[A-Z]\d{3} – ", RN)]
+a088 = next((RN[st:(starts[i + 1] if i + 1 < len(starts) else len(RN))] for i, st in enumerate(starts) if RN.startswith("A088 – ", st)), "")
+ok("SIN-173" in a088 and "AI-11.03" in a088, "release notes: SIN-173 replaces AI-11.03")
 
 if fails:
     print("FAIL test_sin173_answer_only_a088:"); [print(" -", f) for f in fails]; sys.exit(1)
