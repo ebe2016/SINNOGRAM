@@ -149,7 +149,7 @@ ok(not usable(True, 1000, 1000 + 25 * H), "live copy older than 24 h is not used
 ok(not usable(False, 0, 5 * H) and not usable(True, 0, 5 * H), "never downloaded -> not used")
 
 # 6. Kotlin source checks
-T = R("Timetable.kt"); CD = R("CourseData.kt"); P = R("Prefs.kt")
+T = R("ai/Timetable.kt"); CD = R("ai/CourseData.kt"); P = R("core/Prefs.kt")
 ok('ZoneId.of("Africa/Dar_es_Salaam")' in T and "isBefore(today)" in T, "Kotlin: today is Tanzania time and earlier sessions are dropped")
 ok('(?i)\\bcourse\\s*#?\\s*(\\d{1,2})\\b' in T and "fun matchCourse" in T and "fun keywordCourse" in T, "Kotlin: course number regex (any case) + keyword match against the live courses table")
 ok("NEXT UPCOMING SESSION PER COURSE" in T and "NEXT SESSION (the soonest)" in T and "All upcoming dates" in T, "Kotlin: the NEXT UPCOMING SESSION PER COURSE block lists the soonest and all upcoming dates")

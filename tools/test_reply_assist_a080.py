@@ -9,8 +9,8 @@ fails = []
 def ok(c, m):
     if not c: fails.append(m)
 
-RA, WA, FB, PR = rd("ReplyAssist.kt"), rd("WaAccessibilityService.kt"), rd("FloatingBubble.kt"), rd("Prefs.kt")
-CP, HT, GP, FA = rd("ClipPeek.kt"), rd("HelpTexts.kt"), rd("QuickGearPanels.kt"), rd("FloatButtonsActivity.kt")
+RA, WA, FB, PR = rd("engine/ReplyAssist.kt"), rd("engine/WaAccessibilityService.kt"), rd("overlay/FloatingBubble.kt"), rd("core/Prefs.kt")
+CP, HT, GP, FA = rd("engine/ClipPeek.kt"), rd("ui/HelpTexts.kt"), rd("ui/QuickGearPanels.kt"), rd("overlay/FloatButtonsActivity.kt")
 MAN = open(os.path.join(R, "app/src/main/AndroidManifest.xml"), encoding="utf-8").read()
 
 # ---- mirrors of ReplyAssist.kt ----

@@ -64,7 +64,7 @@ assert sender_id(None, "Asha Mw") == "asha mw"
 # Kotlin sources still agree with these constants
 import pathlib
 src = (pathlib.Path(__file__).resolve().parent.parent /
-       "app/src/main/java/tz/sinnovate/messenger/GroupAddAfterReply.kt").read_text()
+       "app/src/main/java/tz/sinnovate/messenger/groups/GroupAddAfterReply.kt").read_text()
 assert 'const val ADDED = "ADDED"' in src
 assert 'const val ALREADY_MEMBER = "ALREADY_MEMBER"' in src
 assert 'const val INVITED = "INVITED"' in src

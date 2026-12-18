@@ -11,7 +11,7 @@ def ok(c, m):
     print(("PASS " if c else "FAIL ") + m)
     if not c: FAILED = True
 
-AS, FB, HT = R("ActionsSheet.kt"), R("FloatingBubble.kt"), R("HelpTexts.kt")
+AS, FB, HT = R("ui/ActionsSheet.kt"), R("overlay/FloatingBubble.kt"), R("ui/HelpTexts.kt")
 
 def items(chat_open, running, reply, course):
     out = ["stop"] if running else []
@@ -42,5 +42,5 @@ ok("ActionsSheet.VIEW_INBOX -> ActionsSheet.inboxTab(" in FB and "else -> NavShe
 ok("barShown = NavShell.showBar(embedded, m)" in FB, "app screen and full-height panel keep the bottom bar (A063/A064 unchanged)")
 for k in ("compact_chat", "compact_back", "compact_inbox", "compact_more", "compact_open_app"):
     ok(HT.count('"%s" to' % k) == 2, "help + title for " + k)
-ok("it.take(1)" in R("GroupCheck.kt"), "one-group-per-person rule untouched")
+ok("it.take(1)" in R("groups/GroupCheck.kt"), "one-group-per-person rule untouched")
 sys.exit(1 if FAILED else 0)

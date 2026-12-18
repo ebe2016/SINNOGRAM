@@ -14,7 +14,7 @@ import os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "app/src/main/java/tz/sinnovate/messenger")
 def rd(n): return open(os.path.join(SRC, n), encoding="utf-8").read()
-G = rd("PreSendGate.kt"); WL = rd("WaListenerService.kt"); PREFS = rd("Prefs.kt"); SET = rd("SettingsActivity.kt"); HELP = rd("HelpTexts.kt")
+G = rd("engine/PreSendGate.kt"); WL = rd("engine/WaListenerService.kt"); PREFS = rd("core/Prefs.kt"); SET = rd("settings/SettingsActivity.kt"); HELP = rd("ui/HelpTexts.kt")
 GR = open(os.path.join(ROOT, "app/build.gradle.kts"), encoding="utf-8").read()
 RN = open(os.path.join(ROOT, "RELEASE_NOTES.md"), encoding="utf-8").read()
 fails = []

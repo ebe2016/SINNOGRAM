@@ -60,6 +60,8 @@ Rules
   are never renamed or removed; new settings get safe defaults.
 
 ## Code map (main pieces)
+- Source files are grouped in feature folders (core, engine, ai, review, crm, campaigns, groups, overlay, ui,
+  settings, account, update) – same Kotlin package for all; see `docs/architecture.md` → Feature folders.
 - `WaListenerService.kt` – the engine: notifications in, AI reply out (RemoteInput), queues, catch-up.
 - `AiClient.kt` – providers, fallback, system prompt; `CourseData.kt` / `Timetable.kt` – svt.ac.tz knowledge and
   the only source of session dates.

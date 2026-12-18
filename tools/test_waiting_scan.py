@@ -32,17 +32,17 @@ assert judge(chat, {"greeting text"}, True)[0] is True          # greeting seen 
 assert judge(chat, set(), True)[0] is False                      # unknown outgoing text = a reply (manual): answered
 assert judge([(True, "x")], set(), True)[0] is False             # only our messages visible: answered
 
-W = R("WaitingScan.kt")
+W = R("crm/WaitingScan.kt")
 for k in ['"Scanning ${i + 1} of $total… ${ch.name}"', "WaitScanState.line(", "strict = true", "store.markReplied(ch.key",
           "store.refreshFromScan(", "fun replyAll(", "replyNowOnScreen(cb, true)", "answerNow(ch.key, cb, approvedByTap = true)",
           "prefs.replyDelayMin", "GroupGuard.canAutoSend", "notChecked"]:
     ok(k in W, "WaitingScan has " + k)
-S = R("ChatStore.kt")
+S = R("core/ChatStore.kt")
 ok("fun noteGreeting(" in S and "fun greetingsFor(" in S and "fun refreshFromScan(" in S, "store helpers")
-ok("store.noteGreeting(chatKey, m.text)" in R("WaListenerService.kt"), "live auto-greetings remembered per chat")
-O = R("ChatOpener.kt")
+ok("store.noteGreeting(chatKey, m.text)" in R("engine/WaListenerService.kt"), "live auto-greetings remembered per chat")
+O = R("engine/ChatOpener.kt")
 ok("api.whatsapp.com/send?phone=" in O and "clickSearchIcon" in O and "clickChatsRow" in O, "chat opener: row, number, search")
-F = R("FloatingBubble.kt")
+F = R("overlay/FloatingBubble.kt")
 ok("waitingTools(b, waitRed.size)" in F and "🔎  Scan Waiting list" in F, "Scan Waiting list button on the Waiting tab")
 ok("Rescan all chats (old and new)" in F and "Quick scan (last" in F, "rescan + quick chats-list scan from the Waiting tab")
 ok("progressBarStyleHorizontal" in F and "isIndeterminate = p.total <= 0" in F, "determinate progress bar")
@@ -51,6 +51,6 @@ ok("↩  Reply to all now" in F, "Reply to all now")
 ok("WaitScanState.rowBadge(" in F, "row badges")
 ok("prefs.lastWaitScanLine" in F and "prefs.lastScanLine" in F, "last results stay shown")
 for k in ["wait_scan", "reply_all_now", "log_backup"]:
-    ok(f'"{k}"' in R("HelpTexts.kt"), "help " + k)
+    ok(f'"{k}"' in R("ui/HelpTexts.kt"), "help " + k)
 ok(int(re.search(r"versionCode = (\d+)", (ROOT / "app/build.gradle.kts").read_text()).group(1)) >= 45, "version")
 print("PASS test_waiting_scan.py")

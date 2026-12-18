@@ -9,8 +9,8 @@ MAN = (ROOT / "app/src/main/AndroidManifest.xml").read_text()
 BR = (ROOT / "app/src/main/res/xml/backup_rules.xml").read_text()
 DX = (ROOT / "app/src/main/res/xml/data_extraction_rules.xml").read_text()
 FP = (ROOT / "app/src/main/res/xml/file_paths.xml").read_text()
-PR, FB, BU, FR, EX = rd("Prefs.kt"), rd("FullBackup.kt"), rd("BackupUi.kt"), rd("FirstRun.kt"), rd("Exports.kt")
-MA, APP, PA, AS = rd("MainActivity.kt"), rd("App.kt"), rd("ProfileActivity.kt"), rd("AuthStore.kt")
+PR, FB, BU, FR, EX = rd("core/Prefs.kt"), rd("account/FullBackup.kt"), rd("account/BackupUi.kt"), rd("core/FirstRun.kt"), rd("core/Exports.kt")
+MA, APP, PA, AS = rd("ui/MainActivity.kt"), rd("core/App.kt"), rd("account/ProfileActivity.kt"), rd("account/AuthStore.kt")
 
 fail = []
 def ok(c, m):
@@ -46,7 +46,7 @@ for sec in ("cloud-backup", "device-transfer"):
         ok(SECRET <= e2, f"{sec} must exclude {SECRET - e2}")
         ok(not (SECRET & i2), f"{sec} must not include secrets")
 # every filesDir data file the app writes is covered by file "." (and not under an excluded dir)
-written = set(re.findall(r'File\((?:ctx\.|app\.|ctx\.applicationContext\.)?filesDir,\s*"([^"]+)"\)', "".join(p.read_text() for p in K.glob("*.kt"))))
+written = set(re.findall(r'File\((?:ctx\.|app\.|ctx\.applicationContext\.)?filesDir,\s*"([^"]+)"\)', "".join(p.read_text() for p in K.rglob("*.kt"))))
 ok({"auto_reply_log.json", "reply_queue.json", "chats.json", "log.jsonl", "officer.json",
     "group_add_after_reply.json", "group_joined.json", "profile.jpg"} <= written | {"profile.jpg"}, f"data files found: {written}")
 excluded_dirs = {p for d, p in exc if d == "file"}

@@ -6,9 +6,9 @@ SRC = ROOT / "app/src/main/java/tz/sinnovate/messenger"
 def rd(n): return (SRC / n).read_text()
 PR, SS, SA, SV, AI, WA, AC, HT, PF = (
     rd(n) for n in [
-        "Prefs.kt", "SectionSave.kt", "SettingsActivity.kt", "SettingsViews.kt",
-        "AiClient.kt", "WaListenerService.kt", "WaAccessibilityService.kt",
-        "HelpTexts.kt", "Profile.kt",
+        "core/Prefs.kt", "ui/SectionSave.kt", "settings/SettingsActivity.kt", "settings/SettingsViews.kt",
+        "ai/AiClient.kt", "engine/WaListenerService.kt", "engine/WaAccessibilityService.kt",
+        "ui/HelpTexts.kt", "account/Profile.kt",
     ]
 )
 GR = (ROOT / "app/build.gradle.kts").read_text()

@@ -9,12 +9,12 @@ import pathlib, re, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 src = root / "app/src/main/java/tz/sinnovate/messenger"
-FB = (src / "FloatingBubble.kt").read_text()
-QT = (src / "QuickActionTabs.kt").read_text()
-QE = (src / "QuickActionsEditActivity.kt").read_text()
-FR = (src / "FeatureRequest.kt").read_text()
-FA = (src / "FeatureRequestActivity.kt").read_text()
-HT = (src / "HelpTexts.kt").read_text()
+FB = (src / "overlay/FloatingBubble.kt").read_text()
+QT = (src / "ui/QuickActionTabs.kt").read_text()
+QE = (src / "ui/QuickActionsEditActivity.kt").read_text()
+FR = (src / "account/FeatureRequest.kt").read_text()
+FA = (src / "account/FeatureRequestActivity.kt").read_text()
+HT = (src / "ui/HelpTexts.kt").read_text()
 MF = (root / "app/src/main/AndroidManifest.xml").read_text()
 GR = (root / "app/build.gradle.kts").read_text()
 fails = []

@@ -13,7 +13,7 @@ import os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "app/src/main/java/tz/sinnovate/messenger")
 def rd(n): return open(os.path.join(SRC, n), encoding="utf-8").read()
-CS = rd("CustomerSender.kt"); CF = rd("CustomerFlow.kt"); ACT = rd("CustomerButtonsActivity.kt")
+CS = rd("crm/CustomerSender.kt"); CF = rd("crm/CustomerFlow.kt"); ACT = rd("crm/CustomerButtonsActivity.kt")
 GR = open(os.path.join(ROOT, "app/build.gradle.kts"), encoding="utf-8").read()
 RN = open(os.path.join(ROOT, "RELEASE_NOTES.md"), encoding="utf-8").read()
 fails = []

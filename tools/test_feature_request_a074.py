@@ -7,8 +7,8 @@ import json, pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 src = root / "app/src/main/java/tz/sinnovate/messenger"
 R = lambda p: (root / p).read_text()
-FR, FA = (src / "FeatureRequest.kt").read_text(), (src / "FeatureRequestActivity.kt").read_text()
-ST, HT, MF = (src / "SettingsActivity.kt").read_text(), (src / "HelpTexts.kt").read_text(), R("app/src/main/AndroidManifest.xml")
+FR, FA = (src / "account/FeatureRequest.kt").read_text(), (src / "account/FeatureRequestActivity.kt").read_text()
+ST, HT, MF = (src / "settings/SettingsActivity.kt").read_text(), (src / "ui/HelpTexts.kt").read_text(), R("app/src/main/AndroidManifest.xml")
 GR, WF = R("app/build.gradle.kts"), R(".github/workflows/build-apk.yml")
 fails = []
 def ok(c, m):

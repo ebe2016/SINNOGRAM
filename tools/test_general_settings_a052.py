@@ -7,7 +7,7 @@ def ok(c, m):
     if not c:
         print("FAIL:", m); sys.exit(1)
 
-F = R("FloatingBubble.kt"); S = R("SettingsActivity.kt"); RS = R("ReplyStatus.kt")
+F = R("overlay/FloatingBubble.kt"); S = R("settings/SettingsActivity.kt"); RS = R("engine/ReplyStatus.kt")
 menu = F.split('box.addView(menuItem("⚙  General settings"')[1].split('box.addView(menuHeading("Tools"))')[0]
 ok("SettingsActivity.openAppSettings(host)" in menu, "General settings opens App settings")
 ok("openProfile" not in menu, "General settings no longer opens the Profile steps list")

@@ -5,9 +5,9 @@ import pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 K = ROOT / "app/src/main/java/tz/sinnovate/messenger"
 def rd(n): return (K / n).read_text()
-IP, UP, UPD = rd("InstallPrompts.kt"), rd("UpdateProgress.kt"), rd("Updater.kt")
-SETT, BUB, INFO, CHK = rd("SettingsActivity.kt"), rd("FloatingBubble.kt"), rd("AppInfoCards.kt"), rd("UpdateCheck.kt")
-APP, PR = rd("App.kt"), rd("Prefs.kt")
+IP, UP, UPD = rd("update/InstallPrompts.kt"), rd("update/UpdateProgress.kt"), rd("update/Updater.kt")
+SETT, BUB, INFO, CHK = rd("settings/SettingsActivity.kt"), rd("overlay/FloatingBubble.kt"), rd("ui/AppInfoCards.kt"), rd("update/UpdateCheck.kt")
+APP, PR = rd("core/App.kt"), rd("core/Prefs.kt")
 GR = (ROOT / "app/build.gradle.kts").read_text()
 RN = (ROOT / "RELEASE_NOTES.md").read_text()
 

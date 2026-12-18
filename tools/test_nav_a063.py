@@ -12,7 +12,7 @@ def ok(c, m):
     print(("PASS " if c else "FAIL ") + m)
     if not c: FAILED = True
 
-NS, FB, MA, PR, TS, HT = R("NavShell.kt"), R("FloatingBubble.kt"), R("MainActivity.kt"), R("Prefs.kt"), R("TabSettings.kt"), R("HelpTexts.kt")
+NS, FB, MA, PR, TS, HT = R("ui/NavShell.kt"), R("overlay/FloatingBubble.kt"), R("ui/MainActivity.kt"), R("core/Prefs.kt"), R("settings/TabSettings.kt"), R("ui/HelpTexts.kt")
 
 # ---- model ----
 def show_bar(embedded, mode): return embedded or mode == "full"
@@ -59,7 +59,7 @@ ok('if (tab.isNullOrBlank() || tab == "home") FILTER_QUICK else' in TS and '"hom
 for k in ("tab_home", "nav_bar", "nav_home", "nav_inbox", "nav_actions", "home_auto", "home_waiting", "home_officer", "home_alerts", "home_results"):
     ok(HT.count('"%s" to' % k) == 2, "help + title for " + k)
 # group rule untouched
-ok("it.take(1)" in R("GroupCheck.kt"), "one-group-per-person rule untouched")
+ok("it.take(1)" in R("groups/GroupCheck.kt"), "one-group-per-person rule untouched")
 nav = FB.split("private fun navTap")[1].split("private fun renderHome")[0]
 ok(nav.index("showQuickActionsSheet()") < nav.index("val target = NavShell.tabFor"),
    "centre Actions opens a sheet without changing the selected tab")

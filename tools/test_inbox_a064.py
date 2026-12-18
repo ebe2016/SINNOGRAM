@@ -11,7 +11,7 @@ def ok(c, m):
     print(("PASS " if c else "FAIL ") + m)
     if not c: FAILED = True
 
-IL, NS, CS, FB, UA, TS, HT = (R(n) for n in ("InboxLogic.kt", "NavShell.kt", "ChatStore.kt", "FloatingBubble.kt", "UnansweredActivity.kt", "TabSettings.kt", "HelpTexts.kt"))
+IL, NS, CS, FB, UA, TS, HT = (R(n) for n in ("crm/InboxLogic.kt", "ui/NavShell.kt", "core/ChatStore.kt", "overlay/FloatingBubble.kt", "crm/UnansweredActivity.kt", "settings/TabSettings.kt", "ui/HelpTexts.kt"))
 DAY = 86_400_000
 
 def handled(chats, unanswered, now, hide_groups, days=7):
@@ -61,5 +61,5 @@ ok("minHeight = dp(48)" in FB.split("private fun inboxActions")[1].split("privat
 ok("EXTRA_DRAFT_KEY" in UA and "if (ch != null) draft(ch)" in UA, "UnansweredActivity starts the same draft flow for one chat")
 for k in ("tab_handled", "inbox_open", "inbox_draft", "inbox_done", "inbox_resolve"):
     ok(HT.count('"%s" to' % k) == 2, "help + title for " + k)
-ok("it.take(1)" in R("GroupCheck.kt"), "one-group-per-person rule untouched")
+ok("it.take(1)" in R("groups/GroupCheck.kt"), "one-group-per-person rule untouched")
 sys.exit(1 if FAILED else 0)

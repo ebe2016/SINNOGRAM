@@ -29,12 +29,12 @@ assert not is_greeting("Karibu", H + 5_000, None, True)
 assert is_greeting("Our hours: 9-5", H + 3_000, H, True, {"our hours: 9-5"})
 assert not known("")
 
-G = R("AutoGreeting.kt")
+G = R("engine/AutoGreeting.kt")
 for k in ["pay a visit to our website", "WINDOW_MS = 60_000L", "fun isGreeting(", "fun noteCandidate(", "keys.size >= 2"]:
     ok(k in G, "AutoGreeting has " + k)
 
 # ---- the listener: a greeting must not clear the customer's message or mark the chat answered ----
-W = R("WaListenerService.kt")
+W = R("engine/WaListenerService.kt")
 i = W.index("AutoGreeting.isGreeting(m.text")
 j = W.index("userTookOver(chatKey, chatName, \"you replied yourself\")", i)
 block = W[i:j]
@@ -44,6 +44,6 @@ ok("incoming.clear()" in W[j:j + 900], "a real reply still clears earlier messag
 ok("n.category == Notification.CATEGORY_MESSAGE && readMessages(ex).isNotEmpty()" in W, "chat notifications without a Reply button are still read")
 ok("if (action != null) latestAction[chatKey] = action" in W, "no Reply action is never stored")
 ok('it.contains("quiet") || it.contains("sleep")' in W and "deferStored(chatKey, chatName, isGroup, pkg, why)" in W, "quiet hours / sleep queue the reply")
-ok("AutoGreeting.matchesKnown(neu" in R("ManualReplyWatch.kt"), "manual-reply watch ignores known greetings")
+ok("AutoGreeting.matchesKnown(neu" in R("engine/ManualReplyWatch.kt"), "manual-reply watch ignores known greetings")
 ok(re.search(r"versionCode = (\d+)", (ROOT / "app/build.gradle.kts").read_text()).group(1) >= "44", "version at least 44")
 print("PASS test_auto_greeting.py")

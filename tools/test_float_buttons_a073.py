@@ -17,13 +17,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "app/src/main/java/tz/sinnovate/messenger")
 def rd(n): return open(os.path.join(SRC, n), encoding="utf-8").read()
 
-FB = rd("FloatButtons.kt")
-OV = rd("FloatButtonsOverlay.kt")
-ACT = rd("FloatButtonsActivity.kt")
-BUB = rd("FloatingBubble.kt")
-PREFS = rd("Prefs.kt")
-HELP = rd("HelpTexts.kt")
-SETT = rd("SettingsActivity.kt")
+FB = rd("overlay/FloatButtons.kt")
+OV = rd("overlay/FloatButtonsOverlay.kt")
+ACT = rd("overlay/FloatButtonsActivity.kt")
+BUB = rd("overlay/FloatingBubble.kt")
+PREFS = rd("core/Prefs.kt")
+HELP = rd("ui/HelpTexts.kt")
+SETT = rd("settings/SettingsActivity.kt")
 MAN = open(os.path.join(ROOT, "app/src/main/AndroidManifest.xml"), encoding="utf-8").read()
 
 fails = []
@@ -159,7 +159,7 @@ ok('menuItem("Floating buttons", "fb_settings"' in BUB and 'pill("⚙  Floating 
 for k in ["fb_settings", "fb_intro", "fb_main", "fb_item", "fb_on", "fb_edit", "fb_order", "fb_delete", "fb_new",
           "fb_action", "fb_send", "fb_look", "fb_areas", "fb_place", "fb_save"]:
     ok(f'"{k}" to "' in HELP, "help text " + k)
-for f, s in [("FloatButtons.kt", FB), ("FloatButtonsOverlay.kt", OV), ("FloatButtonsActivity.kt", ACT)]:
+for f, s in [("overlay/FloatButtons.kt", FB), ("overlay/FloatButtonsOverlay.kt", OV), ("overlay/FloatButtonsActivity.kt", ACT)]:
     ok(s.startswith("/*") and "Purpose:" in s[:400] and "Created: 2026-12-11 (A073)" in s[:3000], f + " header comment")
 
 if fails:

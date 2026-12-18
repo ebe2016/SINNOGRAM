@@ -77,7 +77,7 @@ ok(membership(analyze(PRE)) != "JOINED", "'Create group with' before any heading
 ok(bool(HEAD.match(norm("2 Groups in common"))) and bool(HEAD.match(norm("1 Group in common"))), "'2 Groups in common' and '1 Group in common' recognised")
 
 # source checks
-GF = R("GroupFlow.kt")
+GF = R("groups/GroupFlow.kt")
 ok("val middleRow = afterHeading && (isAddRow(n) || isCreateRow(n))" in GF and "if (!middleRow) inSection = false" in GF, "Kotlin: rows between the heading and the real end stay in the section")
 ok("afterHeading = false" in GF, "Kotlin: the real end (Clear chat / Block / Report) closes the section")
 if FAILED: sys.exit(1)

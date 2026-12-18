@@ -2,13 +2,13 @@
 import pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-UP = (ROOT / "app/src/main/java/tz/sinnovate/messenger/UpdateProgress.kt").read_text()
-SETT = (ROOT / "app/src/main/java/tz/sinnovate/messenger/SettingsActivity.kt").read_text()
-BUB = (ROOT / "app/src/main/java/tz/sinnovate/messenger/FloatingBubble.kt").read_text()
-CHK = (ROOT / "app/src/main/java/tz/sinnovate/messenger/UpdateCheck.kt").read_text()
-INFO = (ROOT / "app/src/main/java/tz/sinnovate/messenger/AppInfoCards.kt").read_text()
+UP = (ROOT / "app/src/main/java/tz/sinnovate/messenger/update/UpdateProgress.kt").read_text()
+SETT = (ROOT / "app/src/main/java/tz/sinnovate/messenger/settings/SettingsActivity.kt").read_text()
+BUB = (ROOT / "app/src/main/java/tz/sinnovate/messenger/overlay/FloatingBubble.kt").read_text()
+CHK = (ROOT / "app/src/main/java/tz/sinnovate/messenger/update/UpdateCheck.kt").read_text()
+INFO = (ROOT / "app/src/main/java/tz/sinnovate/messenger/ui/AppInfoCards.kt").read_text()
 MAN = (ROOT / "app/src/main/AndroidManifest.xml").read_text()
-UPD = (ROOT / "app/src/main/java/tz/sinnovate/messenger/Updater.kt").read_text()
+UPD = (ROOT / "app/src/main/java/tz/sinnovate/messenger/update/Updater.kt").read_text()
 
 fail = []
 
@@ -77,7 +77,7 @@ ok("resumeInstallWhenAllowed" in UP and "resumeInstallWhenAllowedAt" in UP,
    "must persist resumeInstallWhenAllowed with a timestamp")
 ok("RESUME_INSTALL_MS" in UP and "10 * 60_000L" in UP, "resume window should be about 10 minutes")
 ok("fun resumeIfAllowed" in UP, "resumeIfAllowed missing")
-ok("resumeIfAllowed" in (ROOT / "app/src/main/java/tz/sinnovate/messenger/App.kt").read_text()
+ok("resumeIfAllowed" in (ROOT / "app/src/main/java/tz/sinnovate/messenger/core/App.kt").read_text()
    or "resumeIfAllowed" in UP and "fun reconcile" in UP,
    "resume must run on activity resume (App or reconcile)")
 ok("Install unknown apps is still off" in UP, "missing still-off status text")

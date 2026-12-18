@@ -16,8 +16,8 @@ import os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "app/src/main/java/tz/sinnovate/messenger")
 def rd(n): return open(os.path.join(SRC, n), encoding="utf-8").read()
-SP = rd("SnippePay.kt"); CF = rd("CustomerFlow.kt"); PREFS = rd("Prefs.kt"); ACT = rd("CustomerButtonsActivity.kt")
-WL = rd("WaListenerService.kt"); HELP = rd("HelpTexts.kt")
+SP = rd("crm/SnippePay.kt"); CF = rd("crm/CustomerFlow.kt"); PREFS = rd("core/Prefs.kt"); ACT = rd("crm/CustomerButtonsActivity.kt")
+WL = rd("engine/WaListenerService.kt"); HELP = rd("ui/HelpTexts.kt")
 GR = open(os.path.join(ROOT, "app/build.gradle.kts" if os.path.exists(os.path.join(ROOT, "app/build.gradle.kts")) else "app/build.gradle"), encoding="utf-8").read()
 RN = open(os.path.join(ROOT, "RELEASE_NOTES.md"), encoding="utf-8").read()
 fails = []

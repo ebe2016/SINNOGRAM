@@ -1,7 +1,7 @@
 # Checks the A026 tab → Settings section mapping in TabSettings.kt.
 import re, pathlib, sys
 src = (pathlib.Path(__file__).resolve().parent.parent /
-       "app/src/main/java/tz/sinnovate/messenger/TabSettings.kt").read_text()
+       "app/src/main/java/tz/sinnovate/messenger/settings/TabSettings.kt").read_text()
 
 def list_of(name):
     m = re.search(r"val %s = listOf\((.*?)\)" % name, src, re.S)

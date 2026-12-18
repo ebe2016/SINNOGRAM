@@ -4,9 +4,9 @@ import pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SRC = ROOT / "app/src/main/java/tz/sinnovate/messenger"
 def rd(n): return (SRC / n).read_text()
-SS, UI, MA = rd("SetupScan.kt"), rd("SetupScanUi.kt"), rd("MainActivity.kt")
-SA, FB, HT, UK, AI = rd("SettingsActivity.kt"), rd("FloatingBubble.kt"), rd("HelpTexts.kt"), rd("UiKit.kt"), rd("AppInfoCards.kt")
-NP = rd("NotifyPrompt.kt")
+SS, UI, MA = rd("settings/SetupScan.kt"), rd("settings/SetupScanUi.kt"), rd("ui/MainActivity.kt")
+SA, FB, HT, UK, AI = rd("settings/SettingsActivity.kt"), rd("overlay/FloatingBubble.kt"), rd("ui/HelpTexts.kt"), rd("ui/UiKit.kt"), rd("ui/AppInfoCards.kt")
+NP = rd("settings/NotifyPrompt.kt")
 
 fail = []
 def ok(c, m):
@@ -98,7 +98,7 @@ ok("WHY_ACCOUNT" in SS and "activity log can be backed up" in SS and "STEPS_ACCO
 ok("6-digit code is sent to your email" in SS and "Sign in / Sign up" in SS, "account steps match the real sign-in flow")
 ok("SetupScan.stepsLeft" in UI and "setup_intro" in UI and "setup_accessibility" in UI, "header + Info marks")
 ok('introKey: String? = "setup_dialog"' in UI or '"setup_dialog"' in UI, "Info walkthrough intro for the dialog")
-ok("fun enterLayer" in rd("InfoMode.kt") and "InfoMode.enterLayer" in UI, "dialog Info tour does not start a tour behind it")
+ok("fun enterLayer" in rd("ui/InfoMode.kt") and "InfoMode.enterLayer" in UI, "dialog Info tour does not start a tour behind it")
 ok('"setup_dialog" to' in HT and '"setup_accessibility" to' in HT and '"setup_account" to' in HT, "help texts for setup items")
 
 # ---- A033 settings headings ----

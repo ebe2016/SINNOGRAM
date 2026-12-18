@@ -2,9 +2,9 @@
 import pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-B = (ROOT / "app/src/main/java/tz/sinnovate/messenger/FloatingBubble.kt").read_text()
-S = (ROOT / "app/src/main/java/tz/sinnovate/messenger/WaListenerService.kt").read_text()
-H = (ROOT / "app/src/main/java/tz/sinnovate/messenger/HelpTexts.kt").read_text()
+B = (ROOT / "app/src/main/java/tz/sinnovate/messenger/overlay/FloatingBubble.kt").read_text()
+S = (ROOT / "app/src/main/java/tz/sinnovate/messenger/engine/WaListenerService.kt").read_text()
+H = (ROOT / "app/src/main/java/tz/sinnovate/messenger/ui/HelpTexts.kt").read_text()
 
 fail = []
 def ok(cond, msg):

@@ -140,7 +140,7 @@ ok(membership(analyze(["Create group with ~ X", "Add to groups", "No groups in c
 ok(membership(analyze(["Create group with ~ X", "Add to groups"]), G2, CONF) == "UNKNOWN", "only Add to groups seen (section may be below) -> UNKNOWN, no invite")
 
 # ---- source checks
-GC, GF, IG, CS, GAR = R("GroupCheck.kt"), R("GroupFlow.kt"), R("InviteGuard.kt"), R("ChatStore.kt"), R("GroupAddAfterReply.kt")
+GC, GF, IG, CS, GAR = R("groups/GroupCheck.kt"), R("groups/GroupFlow.kt"), R("groups/InviteGuard.kt"), R("core/ChatStore.kt"), R("groups/GroupAddAfterReply.kt")
 ok("val done get() = joined || sawEnd" in GF and "joined || sawAdd || sawEnd" not in GF, "scan no longer stops at 'Add to groups'")
 ok("fun anySinnovateGroup" in GF and "GroupFlow.anySinnovateGroup(scan, others) != null) return M.JOINED" in IG, "ANY SINNOVATE group in common = joined for every group")
 ok("fun invitedGroupName" in CS, "per-person invited record lookup")

@@ -124,7 +124,7 @@ assert skip_group_reason(True, True, False, False) is None
 assert skip_group_reason(False, True, True, False) is None
 
 src = (pathlib.Path(__file__).resolve().parent.parent /
-       "app/src/main/java/tz/sinnovate/messenger/GroupGuard.kt").read_text()
+       "app/src/main/java/tz/sinnovate/messenger/groups/GroupGuard.kt").read_text()
 for needle in ('const val NEEDS_APPROVAL = "Group – needs approval"',
                'const val BLOCKED = "blocked group auto-reply"',
                "fun canAutoSend", "fun looksLikeGroup", "When the evidence is unclear"):

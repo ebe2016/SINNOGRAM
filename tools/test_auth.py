@@ -5,8 +5,8 @@ import pathlib, re, sys, hashlib, base64
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 K = ROOT / "app/src/main/java/tz/sinnovate/messenger"
 def rd(n): return (K / n).read_text()
-SA, AS, SU = rd("SupabaseAuth.kt"), rd("AuthStore.kt"), rd("SignUpActivity.kt")
-PA, MA, APP = rd("ProfileActivity.kt"), rd("MainActivity.kt"), rd("App.kt")
+SA, AS, SU = rd("account/SupabaseAuth.kt"), rd("account/AuthStore.kt"), rd("account/SignUpActivity.kt")
+PA, MA, APP = rd("account/ProfileActivity.kt"), rd("ui/MainActivity.kt"), rd("core/App.kt")
 MAN = (ROOT / "app/src/main/AndroidManifest.xml").read_text()
 GR = (ROOT / "app/build.gradle.kts").read_text()
 GP = (ROOT / "gradle.properties").read_text()

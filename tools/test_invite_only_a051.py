@@ -18,8 +18,8 @@ def ok(c, m):
         print("FAIL:", m); FAILED = True
 FAILED = False
 
-G = R("GroupCheck.kt"); IR = R("InviteRecovery.kt"); P = R("Prefs.kt"); POL = R("GroupInvitePolicy.kt")
-UI = R("InviteModeUi.kt"); A = R("WaAccessibilityService.kt"); GA = R("GroupAddAfterReply.kt")
+G = R("groups/GroupCheck.kt"); IR = R("groups/InviteRecovery.kt"); P = R("core/Prefs.kt"); POL = R("groups/GroupInvitePolicy.kt")
+UI = R("groups/InviteModeUi.kt"); A = R("engine/WaAccessibilityService.kt"); GA = R("groups/GroupAddAfterReply.kt")
 
 # ---------------------------------------------------------------- simulated WhatsApp
 NUMBER = "255657084415"
@@ -159,7 +159,7 @@ ok("addSw.isChecked = newMode == GroupInvitePolicy.ADD" in UI and "onlySw.isChec
 ok("else addSw.isChecked = prefs.inviteIfNotJoined" in UI and "else onlySw.isChecked = prefs.inviteIfNotJoined" in UI,
    "turning the active one off is refused")
 # A053: the Quick actions card only shows the state; the tick boxes are inside its gear panel
-for f in ["QuickGearPanels.kt", "SettingsActivity.kt"]:
+for f in ["ui/QuickGearPanels.kt", "settings/SettingsActivity.kt"]:
     ok("InviteModeUi.add(" in R(f), f + " uses the two toggles")
     ok("UiKit.dropdown(ctx, GroupInvitePolicy.MODE_OPTIONS" not in R(f) and "UiKit.dropdown(this, GroupInvitePolicy.MODE_OPTIONS" not in R(f),
        f + " no longer shows the dropdown")

@@ -3,7 +3,7 @@ import re
 import pathlib
 
 SRC = (pathlib.Path(__file__).resolve().parent.parent /
-       "app/src/main/java/tz/sinnovate/messenger/BubbleCycle.kt").read_text()
+       "app/src/main/java/tz/sinnovate/messenger/overlay/BubbleCycle.kt").read_text()
 
 def const(name, cast):
     m = re.search(r"const val %s\s*=\s*([0-9.]+)[Lf]?" % name, SRC)

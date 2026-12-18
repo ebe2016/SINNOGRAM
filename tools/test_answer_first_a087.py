@@ -14,7 +14,7 @@ import os, re, subprocess, shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "app/src/main/java/tz/sinnovate/messenger")
 def rd(n): return open(os.path.join(SRC, n), encoding="utf-8").read()
-AF = rd("AnswerFirst.kt"); AI = rd("AiClient.kt"); G = rd("PreSendGate.kt"); CF = rd("CustomerFlow.kt"); WL = rd("WaListenerService.kt")
+AF = rd("engine/AnswerFirst.kt"); AI = rd("ai/AiClient.kt"); G = rd("engine/PreSendGate.kt"); CF = rd("crm/CustomerFlow.kt"); WL = rd("engine/WaListenerService.kt")
 GR = open(os.path.join(ROOT, "app/build.gradle.kts"), encoding="utf-8").read()
 RN = open(os.path.join(ROOT, "RELEASE_NOTES.md"), encoding="utf-8").read()
 PHP = os.path.join(ROOT, "integrations/whatsapp-cloud-bot/answer_first.php")

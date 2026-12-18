@@ -11,7 +11,7 @@ def ok(c, m):
     print(("PASS " if c else "FAIL ") + m)
     if not c: FAILED = True
 
-IL, NS, FB, PR, MA, HT = (R(n) for n in ("IssueLog.kt", "NavShell.kt", "FloatingBubble.kt", "Prefs.kt", "MainActivity.kt", "HelpTexts.kt"))
+IL, NS, FB, PR, MA, HT = (R(n) for n in ("review/IssueLog.kt", "ui/NavShell.kt", "overlay/FloatingBubble.kt", "core/Prefs.kt", "ui/MainActivity.kt", "ui/HelpTexts.kt"))
 
 # ---- model of IssueLog ----
 MAXN, DED = 60, 10 * 60_000
@@ -78,5 +78,5 @@ ok("if (stack) LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT" in
 ok("if (gearOpen || page != null) { goTab(shownTab()); return true }" in FB and "home?.navBack() == true" in MA, "system Back: page → Home, Inbox / Actions → Home, Home → leave")
 for k in ("home_history",):
     ok(HT.count('"%s" to' % k) == 2, "help + title for " + k)
-ok("it.take(1)" in R("GroupCheck.kt"), "one-group-per-person rule untouched")
+ok("it.take(1)" in R("groups/GroupCheck.kt"), "one-group-per-person rule untouched")
 sys.exit(1 if FAILED else 0)

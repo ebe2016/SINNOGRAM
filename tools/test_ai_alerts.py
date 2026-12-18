@@ -4,8 +4,8 @@ import pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SRC = ROOT / "app/src/main/java/tz/sinnovate/messenger"
 def rd(n): return (SRC / n).read_text()
-AA, AU, AI, UK, FB, MA, SA, HT, APP, SS = (rd(n) for n in ["AiAlerts.kt", "AiAlertsUi.kt", "AiClient.kt", "UiKit.kt",
-    "FloatingBubble.kt", "MainActivity.kt", "SettingsActivity.kt", "HelpTexts.kt", "App.kt", "SetupScan.kt"])
+AA, AU, AI, UK, FB, MA, SA, HT, APP, SS = (rd(n) for n in ["review/AiAlerts.kt", "review/AiAlertsUi.kt", "ai/AiClient.kt", "ui/UiKit.kt",
+    "overlay/FloatingBubble.kt", "ui/MainActivity.kt", "settings/SettingsActivity.kt", "ui/HelpTexts.kt", "core/App.kt", "settings/SetupScan.kt"])
 
 fail = []
 def ok(c, m):

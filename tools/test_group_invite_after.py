@@ -9,14 +9,14 @@ SRC = ROOT / "app/src/main/java/tz/sinnovate/messenger"
 def read(name):
     return (SRC / name).read_text()
 
-POLICY = read("GroupInvitePolicy.kt")
-PREFS = read("Prefs.kt")
-GCHECK = read("GroupCheck.kt")
-GADD = read("GroupAddAfterReply.kt")
-SETT = read("SettingsActivity.kt")
-BUB = read("FloatingBubble.kt")
-SCAN = read("SetupScan.kt")
-SCAN_UI = read("SetupScanUi.kt")
+POLICY = read("groups/GroupInvitePolicy.kt")
+PREFS = read("core/Prefs.kt")
+GCHECK = read("groups/GroupCheck.kt")
+GADD = read("groups/GroupAddAfterReply.kt")
+SETT = read("settings/SettingsActivity.kt")
+BUB = read("overlay/FloatingBubble.kt")
+SCAN = read("settings/SetupScan.kt")
+SCAN_UI = read("settings/SetupScanUi.kt")
 GRADLE = (ROOT / "app/build.gradle.kts").read_text()
 
 def ok(cond, msg):
@@ -146,7 +146,7 @@ ok("recommended" in SCAN.lower() and "invite link" in SCAN.lower(), "labelled re
 ok('SettingsActivity.open(act, "group")' in SCAN_UI and "ADD_INVITE_LINK" in SCAN_UI, "Add invite link opens Group check")
 
 # Dropdowns, not radio, for the new mode in the bubble too
-ok("InviteModeUi.add(" in read("QuickGearPanels.kt"), "group gear uses the two tick boxes (A051, A053)")
+ok("InviteModeUi.add(" in read("ui/QuickGearPanels.kt"), "group gear uses the two tick boxes (A051, A053)")
 quick = BUB.split("private fun checkInviteQuickCard")[1].split("private fun addPostCheckViews")[0]
 ok("radioCard" not in quick and "Switch(" not in quick, "no radios in the quick invite card (A053: status only)")
 

@@ -103,7 +103,7 @@ ok(tag("", "A054") == "(old, from an earlier version)", "tag for unknown version
 ok(tag("A054", "A054") == "(old)", "same version but too old")
 
 # ---- static checks ----
-SE = R("StatusExplain.kt"); FB = R("FloatingBubble.kt"); P = R("Prefs.kt"); AL = R("AutoReplyLog.kt"); GA = R("GroupAddAfterReply.kt")
+SE = R("review/StatusExplain.kt"); FB = R("overlay/FloatingBubble.kt"); P = R("core/Prefs.kt"); AL = R("engine/AutoReplyLog.kt"); GA = R("groups/GroupAddAfterReply.kt")
 ok("STALE_MS = 6L * 60 * 60_000L" in SE and 'HINT = "  › Details"' in SE, "6 h limit and › Details hint")
 ok('currentVersion.isNotBlank() && recordedVersion != currentVersion' in SE, "blank stored version counts as older")
 ok('"(old, from $recordedVersion)"' in SE, "tag text")
@@ -124,7 +124,7 @@ for need in ["Customer: ", "Time: ", '"💬 Open chat to reply"', '"↩ Reply no
              '"♿ Accessibility settings"', '"✖ Clear"', "Last auto-reply entries (Activity log)"]:
     ok(need in as_, "auto-reply sheet has: " + need)
 ok('"notification" ->' in as_ and '"accessibility" ->' in as_, "settings buttons only when that is the cause")
-HT = R("HelpTexts.kt")
+HT = R("ui/HelpTexts.kt")
 for k in ["group_check_status", "auto_error_details", "group_details_reason", "auto_error_reason", "details_send_invite",
           "details_retry_check", "details_open_chat", "details_clear", "details_log", "details_reply_now",
           "details_retry_reply", "details_notif_settings", "details_a11y_settings"]:

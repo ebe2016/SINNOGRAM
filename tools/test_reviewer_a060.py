@@ -90,13 +90,13 @@ except ValueError: ok(True, "no JSON -> error (reported on the AI failure bell)"
 
 # 2. material -> bell
 ok([rings_bell(x) for x in v] == [True, False] and not rings_bell(dict(verdict="minor")), "only material verdicts ring the bell")
-RV = R("ReplyReview.kt"); RL = R("ReplyReviewLogic.kt"); UI = R("ReplyReviewUi.kt"); AU = R("AiAlertsUi.kt")
+RV = R("review/ReplyReview.kt"); RL = R("review/ReplyReviewLogic.kt"); UI = R("review/ReplyReviewUi.kt"); AU = R("review/AiAlertsUi.kt")
 ok("if (ReplyReviewLogic.ringsBell(v))" in RV and "addFinding(app, ReplyReviewLogic.apply(b, v, at))" in RV, "Kotlin: a material verdict is added to the bell at once")
 af = RV.split("private fun addFinding")[1].split("fun dismissFinding")[0]
 ok("AiAlerts.changed()" in af and "notifyFinding(ctx, item)" in af, "Kotlin: the bell repaints and an Android notification is posted")
 ok("AiAlerts.count(ctx) + ReplyReview.bellCount(ctx)" in AU and AU.count("ReplyReviewUi.bellSection(act, b)") == 2, "Kotlin: the 🔔 count and list include reply-review findings and new reports")
 ok('fun ringsBell(v: Verdict): Boolean = v.verdict == "material"' in RL, "Kotlin: ringsBell = material only")
-ok("putExtra(extra, value)" in RV and "ReplyReviewUi.handleIntent(this)" in R("MainActivity.kt"), "Kotlin: tapping the notification opens the finding / report")
+ok("putExtra(extra, value)" in RV and "ReplyReviewUi.handleIntent(this)" in R("ui/MainActivity.kt"), "Kotlin: tapping the notification opens the finding / report")
 fs = UI.split("fun showFinding")[1].split("fun showReport")[0]
 ok(all(k in fs for k in ['"Customer wrote', '"SINNOGRAM replied"', '"Why it is wrong"', '"Better reply"', '"Open WhatsApp chat"']), "Kotlin: finding sheet shows message, reply, why, better reply and Open WhatsApp chat")
 ok("WaOpen.open(act, m.number, m.pkg, null)" in fs, "Kotlin: Open WhatsApp chat opens the chat without typing anything")
@@ -130,8 +130,8 @@ ok("KEEP_REPORTS_DAYS = 40" in RL and "Intent.ACTION_SEND" in UI and "fun showRe
 p0 = "Be polite."
 ok(with_suggestion(p0, "Always give the soonest date.") == "Be polite.\nAlways give the soonest date.", "Add to instructions appends the line")
 ok(with_suggestion("Be polite.\nAlways give the soonest date.", "always give the SOONEST date") == "Be polite.\nAlways give the soonest date.", "the same line is never added twice")
-calls = [(n, t.count("withSuggestion(")) for n, t in (("ReplyReview.kt", RV), ("ReplyReviewUi.kt", UI))]
-ok(calls == [("ReplyReview.kt", 0), ("ReplyReviewUi.kt", 1)], "withSuggestion is used only in the UI")
+calls = [(n, t.count("withSuggestion(")) for n, t in (("review/ReplyReview.kt", RV), ("review/ReplyReviewUi.kt", UI))]
+ok(calls == [("review/ReplyReview.kt", 0), ("review/ReplyReviewUi.kt", 1)], "withSuggestion is used only in the UI")
 tap = UI.split("add.setOnClickListener {")[1].split("dismiss.setOnClickListener")[0]
 ok("ReplyReviewLogic.withSuggestion(before, s.text)" in tap and "prefs.setSystemPromptNow(updated)" in tap, "the instructions change only inside the Add to instructions tap")
 ok("setSystemPromptNow" not in RV and "systemPrompt =" not in RV and UI.count("setSystemPromptNow") == 1, "the reviewer itself never changes the instructions")
@@ -141,9 +141,9 @@ ok('setSuggestion(act, day, i, "added")' in tap and '"dismissed"' in UI, "Add / 
 ok(enabled(-1, False) is False and enabled(-1, True) is True and enabled(1, False) is True and enabled(0, True) is False, "default: on only when a Claude key exists; the user's switch wins")
 ok(job_status(True, False, "x") == NO_KEY and job_status(False, True, "") == "Off" and job_status(True, True, "Last review ok") == "Last review ok", "job row: no key -> 'Connect Claude in AI setup'")
 ok(setup_needs_claude(1, False) and not setup_needs_claude(-1, False) and not setup_needs_claude(0, False) and not setup_needs_claude(1, True), "setup check lists Claude (optional) only when review was turned on")
-P = R("Prefs.kt"); SS = R("SetupScan.kt")
+P = R("core/Prefs.kt"); SS = R("settings/SetupScan.kt")
 ok('int("review_switch", -1)' in P and "ReplyReviewLogic.enabled(reviewSwitch, apiKey(\"claude\").isNotBlank())" in P, "Kotlin: switch stored as -1 until tapped (no automatic setting change)")
-writes = [n for n in SRC.glob("*.kt") if "reviewSwitch =" in n.read_text()]
+writes = [n for n in SRC.rglob("*.kt") if "reviewSwitch =" in n.read_text()]
 ok([w.name for w in writes] == ["ReplyReviewUi.kt"] and "prefs.reviewSwitch = if (v) 1 else 0" in UI, "Kotlin: the switch is written only by the user's tap")
 ok('Check("review_claude", "Claude for Reply review (optional)", false, false' in SS, "Kotlin: setup check row is optional (required = false)")
 ok("if (key.isBlank()) { prefs.reviewLastLine = ReplyReviewLogic.NO_KEY; return ReplyReviewLogic.NO_KEY }" in RV, "Kotlin: no key -> nothing is sent to Claude")
@@ -161,7 +161,7 @@ ok("const val EAT_MS = 3L * 60 * 60 * 1000" in RL and "Math.floorDiv(t + EAT_MS,
 ok("PeriodicWorkRequest.Builder(ReplyReviewWorker::class.java, 1, TimeUnit.HOURS)" in RV and "NetworkType.CONNECTED" in RV, "Kotlin: WorkManager every hour, waits for internet (catches up)")
 ok("ReplyReviewLogic.nextReportAt(now, prefs.reviewReportMinutes)" in RV and "ExistingWorkPolicy.KEEP" in RV, "Kotlin: daily report work at the report time")
 ok('implementation("androidx.work:work-runtime:' in (ROOT / "app/build.gradle.kts").read_text(), "WorkManager dependency added")
-ok("ReplyReview.schedule(this)" in R("App.kt"), "scheduled when the app starts")
+ok("ReplyReview.schedule(this)" in R("core/App.kt"), "scheduled when the app starts")
 
 # 7. reviewer prompt, one call per hour, never sends to customers
 ok("NEXT UPCOMING SESSION PER COURSE" in RL and "AiClient.systemFor(prefs, \"the customer\", false, emptyList())" in RV, "Claude gets the replier's own instructions + knowledge (incl. live timetable block)")
@@ -169,17 +169,17 @@ for w in ["wrong or invented date", "language", "tax advice", "hand-over to the 
     ok(w in RL, f"material definition mentions: {w}")
 ok("MAX_PER_CALL = 20" in RL and "groupBy { ReplyReviewLogic.hourStart(it.time) }" in RV and "chunked(ReplyReviewLogic.MAX_PER_CALL)" in RV, "one Claude call per hour (split only above 20 replies)")
 ok('DEFAULT_MODEL = "claude-haiku-5-5"' in RL and "prefs.reviewModel" in RV and "UiKit.dropdown(act, ReplyReviewLogic.MODELS" in UI, "cheap Claude model by default, selectable")
-ok("maxTokens = 8000" in RV and "put(\"max_tokens\", maxTokens)" in R("AiClient.kt"), "the review call can return a long JSON answer")
-for n in ("ReplyReview.kt", "ReplyReviewUi.kt", "ReplyReviewLogic.kt"):
+ok("maxTokens = 8000" in RV and "put(\"max_tokens\", maxTokens)" in R("ai/AiClient.kt"), "the review call can return a long JSON answer")
+for n in ("review/ReplyReview.kt", "review/ReplyReviewUi.kt", "review/ReplyReviewLogic.kt"):
     t = R(n)
     ok(not any(k in t for k in ("fillAndSend", "actionIntent.send", "RemoteInput", "askWithFallback")), f"{n}: never sends anything to a customer")
 ok('AiAlerts.failedMessage("claude", key, "Reply review: Claude\'s answer was not valid JSON")' in RV and 'AiClient.askDirect("claude"' in RV, "failures use the existing AI failure bell")
 
 # 8. every sent AI reply is recorded
-W = R("WaListenerService.kt"); FB = R("FloatingBubble.kt"); UA = R("UnansweredActivity.kt")
+W = R("engine/WaListenerService.kt"); FB = R("overlay/FloatingBubble.kt"); UA = R("crm/UnansweredActivity.kt")
 ok(W.count("ReplyReview.record(") == 2 and FB.count("ReplyReview.record(") == 2 and UA.count("ReplyReview.record(") == 1, "auto-reply (notification + on screen), quick reply, Smart Reply Studio (A081) and sent drafts are recorded")
 ok(W.index("val reviewHist = ReplyReview.historyFor(store, p.chatKey)") < W.index('ReplyReview.record(this, p.chatName, ch?.number'), "the customer's messages are captured before the reply is stored")
-ok('"reply_review" to' in R("HelpTexts.kt") and 'InfoMode.mark(head, "reply_review")' in UI, "Info help for the AI jobs row")
+ok('"reply_review" to' in R("ui/HelpTexts.kt") and 'InfoMode.mark(head, "reply_review")' in UI, "Info help for the AI jobs row")
 
 if FAILED: sys.exit(1)
 print("OK")

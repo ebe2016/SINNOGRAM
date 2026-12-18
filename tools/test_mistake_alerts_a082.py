@@ -15,8 +15,8 @@ import os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "app/src/main/java/tz/sinnovate/messenger")
 def rd(n): return open(os.path.join(SRC, n), encoding="utf-8").read()
-MA = rd("MistakeAlerts.kt"); ACT = rd("MistakeAlertsActivity.kt"); RR = rd("ReplyReview.kt"); PREFS = rd("Prefs.kt")
-SET = rd("SettingsActivity.kt"); HELP = rd("HelpTexts.kt"); IDX = rd("SearchIndex.kt"); NAV = rd("SearchNav.kt")
+MA = rd("review/MistakeAlerts.kt"); ACT = rd("review/MistakeAlertsActivity.kt"); RR = rd("review/ReplyReview.kt"); PREFS = rd("core/Prefs.kt")
+SET = rd("settings/SettingsActivity.kt"); HELP = rd("ui/HelpTexts.kt"); IDX = rd("ui/SearchIndex.kt"); NAV = rd("ui/SearchNav.kt")
 MAN = open(os.path.join(ROOT, "app/src/main/AndroidManifest.xml"), encoding="utf-8").read()
 fails = []
 def ok(c, m):
@@ -62,7 +62,7 @@ ok('android:name=".MistakeAlertsActivity"' in MAN, "screen declared")
 ok('"screen:mistake_alerts"' in IDX and '"mistake_alerts" -> MistakeAlertsActivity.open(c)' in NAV, "findable in Search")
 for k in ["ma_intro", "ma_android", "ma_sound", "ma_sound_pick", "ma_vibrate", "ma_popup", "ma_quiet", "ma_remind", "ma_test"]:
     ok(f'"{k}" to "' in HELP, "help " + k)
-for n, s in [("MistakeAlerts.kt", MA), ("MistakeAlertsActivity.kt", ACT)]:
+for n, s in [("review/MistakeAlerts.kt", MA), ("review/MistakeAlertsActivity.kt", ACT)]:
     ok(s.startswith("/*") and "Created: 2026-12-15 (A082)" in s[:2500], n + " header")
 if fails:
     print("FAIL"); [print(" -", f) for f in fails]; sys.exit(1)

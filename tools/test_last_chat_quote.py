@@ -24,7 +24,7 @@ assert defer(True, True, 60_000) is None
 assert defer(False, True, FRESH + 1) == "quiet hours"
 assert defer(True, False, FRESH + 1) == "sleep"
 assert defer(False, False, 10**9) is None
-GA = R("GroupAddAfterReply.kt")
+GA = R("groups/GroupAddAfterReply.kt")
 ok("const val FRESH_MS = 30L * 60_000L" in GA and "fun deferReason" in GA, "deferReason in Kotlin")
 ok("afterReply = fresh" in GA, "fresh jobs bypass sleep/quiet inside GroupCheck")
 ok('.put("at", job.at)' in GA and 'o.optLong("at", 0L)' in GA, "job time persisted")
@@ -34,7 +34,7 @@ for w in ["queued after the reply", "waiting – quiet hours", "waiting – scre
           "skipped – group chat", "skipped – $why"]:
     ok(w in GA, "status line: " + w)
 
-GC = R("GroupCheck.kt")
+GC = R("groups/GroupCheck.kt")
 ok("afterFreshReply" in GC and "fun quietStop" in GC, "GroupCheck bypass for fresh replies")
 ok("!afterFreshReply && SleepSchedule.skipNote(prefs) != null" in GC, "startOne sleep gate respects fresh")
 ok("InviteGuard.membership(scan, group, legacyAny = !multi," in GC, "not-joined detection without Groups in common heading")
@@ -46,7 +46,7 @@ assert not_joined(False, False, True, False)      # unsaved ad number: only "Add
 assert not_joined(False, False, False, True)      # reached Block / Report
 assert not not_joined(False, False, False, False)
 assert not not_joined(True, True, True, True)
-ok("fun notJoinedKnown(scan: Scan)" in R("GroupFlow.kt"), "GroupFlow.notJoinedKnown")
+ok("fun notJoinedKnown(scan: Scan)" in R("groups/GroupFlow.kt"), "GroupFlow.notJoinedKnown")
 
 # ---- LastChat mirror ----
 def fresh(seen, now, win): return seen > 0 and 0 <= now - seen <= win
@@ -74,11 +74,11 @@ assert not needs_quote([(True, "only mine")])
 def hint(n): return "No WhatsApp chat open" if not n else f"Last chat: {n} – tap to use it"
 assert hint(None) == "No WhatsApp chat open"
 assert hint("+255 769 175 236") == "Last chat: +255 769 175 236 – tap to use it"
-LC = R("LastChat.kt")
-ok('"Last chat: $remembered – tap to use it"' in LC and "fun needsQuote" in LC, "LastChat.kt rules")
+LC = R("engine/LastChat.kt")
+ok('"Last chat: $remembered – tap to use it"' in LC and "fun needsQuote" in LC, "engine/LastChat.kt rules")
 
 # ---- accessibility: remember chat, quote ----
-A = R("WaAccessibilityService.kt")
+A = R("engine/WaAccessibilityService.kt")
 ok("fun trackLastChat" in A and "conversations_row_contact_name" in A, "remember / clear last chat")
 ok("LAST_CHAT_FRESH_MS = 15L * 60_000L" in A, "15-minute window")
 ok("fun quoteIfNotLatest" in A and "dispatchGesture" in A and "ACTION_LONG_CLICK" in A, "swipe then long-press Reply")
@@ -86,16 +86,16 @@ ok("quotePreviewShown" in A and '"quoted_"' in A, "confirms quote preview")
 ok("quote: String? = null" in A and "quoteNotLatest" in A, "fillAndSend quote option")
 ok('canPerformGestures="true"' in (ROOT / "app/src/main/res/xml/accessibility_config.xml").read_text(), "gesture capability")
 
-B = R("FloatingBubble.kt")
+B = R("overlay/FloatingBubble.kt")
 ok("fun bringBackChat" in B and "rememberedChat()" in B, "withOpenChat reopens the remembered chat")
 ok("noChatHint(b)" in B and "No WhatsApp chat open\", size()" not in B, "hint uses LastChat.hint")
-ok("quote = answering" in B and "quote = answering" in R("WaListenerService.kt"), "both on-screen send paths quote")
+ok("quote = answering" in B and "quote = answering" in R("engine/WaListenerService.kt"), "both on-screen send paths quote")
 ok("lastGroupCheckLine" in B, "status line on Quick actions")
 
-S = R("SettingsActivity.kt")
+S = R("settings/SettingsActivity.kt")
 ok("Quote the customer's message when it isn't the latest" in S, "setting switch")
 ok(S.count("Quote the customer's message when it isn't the latest") >= 2, "AI jobs row too")
-P = R("Prefs.kt")
+P = R("core/Prefs.kt")
 ok('bool("quote_not_latest", true)' in P, "quote default ON")
-ok("quietLabel" in R("AutoReplyLog.kt"), "status names the quiet-hours window")
+ok("quietLabel" in R("engine/AutoReplyLog.kt"), "status names the quiet-hours window")
 print("PASS test_last_chat_quote.py")

@@ -15,8 +15,8 @@ def ok(c, m):
     print(("PASS " if c else "FAIL ") + m)
     if not c: FAILED = True
 
-GL, IP, PR, SA, QG, FB, SS, GC = (R(n) for n in ("GroupList.kt", "InvitePreview.kt", "Prefs.kt", "SettingsActivity.kt",
-                                                  "QuickGearPanels.kt", "FloatingBubble.kt", "SectionSave.kt", "GroupCheck.kt"))
+GL, IP, PR, SA, QG, FB, SS, GC = (R(n) for n in ("groups/GroupList.kt", "groups/InvitePreview.kt", "core/Prefs.kt", "settings/SettingsActivity.kt",
+                                                  "ui/QuickGearPanels.kt", "overlay/FloatingBubble.kt", "ui/SectionSave.kt", "groups/GroupCheck.kt"))
 
 # ---- models --------------------------------------------------------------------------------------------------------
 URL = re.compile(r"https?://[^\s<>\"']+", re.I)

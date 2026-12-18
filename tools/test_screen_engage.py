@@ -2,10 +2,10 @@
 import pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-L = (ROOT / "app/src/main/java/tz/sinnovate/messenger/WaListenerService.kt").read_text()
-B = (ROOT / "app/src/main/java/tz/sinnovate/messenger/FloatingBubble.kt").read_text()
-A = (ROOT / "app/src/main/java/tz/sinnovate/messenger/WaAccessibilityService.kt").read_text()
-M = (ROOT / "app/src/main/java/tz/sinnovate/messenger/ManualReplyWatch.kt").read_text()
+L = (ROOT / "app/src/main/java/tz/sinnovate/messenger/engine/WaListenerService.kt").read_text()
+B = (ROOT / "app/src/main/java/tz/sinnovate/messenger/overlay/FloatingBubble.kt").read_text()
+A = (ROOT / "app/src/main/java/tz/sinnovate/messenger/engine/WaAccessibilityService.kt").read_text()
+M = (ROOT / "app/src/main/java/tz/sinnovate/messenger/engine/ManualReplyWatch.kt").read_text()
 
 fail = []
 def ok(cond, msg):

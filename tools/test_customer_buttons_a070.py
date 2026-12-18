@@ -6,16 +6,16 @@ import re, pathlib, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 src = root / "app/src/main/java/tz/sinnovate/messenger"
-CB = (src / "CustomerButtons.kt").read_text()
-CF = (src / "CustomerFlow.kt").read_text()
-CS = (src / "CustomerSender.kt").read_text()
-CA = (src / "CustomerButtonsActivity.kt").read_text()
-PR = (src / "Prefs.kt").read_text()
-CH = (src / "ChatStore.kt").read_text()
-WL = (src / "WaListenerService.kt").read_text()
-FB = (src / "FloatingBubble.kt").read_text()
-FU = (src / "FullBackup.kt").read_text()
-HT = (src / "HelpTexts.kt").read_text()
+CB = (src / "crm/CustomerButtons.kt").read_text()
+CF = (src / "crm/CustomerFlow.kt").read_text()
+CS = (src / "crm/CustomerSender.kt").read_text()
+CA = (src / "crm/CustomerButtonsActivity.kt").read_text()
+PR = (src / "core/Prefs.kt").read_text()
+CH = (src / "core/ChatStore.kt").read_text()
+WL = (src / "engine/WaListenerService.kt").read_text()
+FB = (src / "overlay/FloatingBubble.kt").read_text()
+FU = (src / "account/FullBackup.kt").read_text()
+HT = (src / "ui/HelpTexts.kt").read_text()
 MF = (root / "app/src/main/AndroidManifest.xml").read_text()
 BR = (root / "app/src/main/res/xml/backup_rules.xml").read_text()
 DX = (root / "app/src/main/res/xml/data_extraction_rules.xml").read_text()
@@ -232,7 +232,7 @@ for k in ["customer_buttons", "cb_on", "cb_auto_menu", "cb_available", "cb_sets"
     ok(HT.count('"%s" to "' % k) == 2, "help text + title for " + k)
 
 # one group per person stays enforced
-GC = (src / "GroupCheck.kt").read_text()
+GC = (src / "groups/GroupCheck.kt").read_text()
 ok("val withLinks = GroupList.withLink(groups).let { if (forceContact) it else it.take(1) }" in GC, "one group per person")
 
 if fails:

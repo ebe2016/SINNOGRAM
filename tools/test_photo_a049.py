@@ -7,8 +7,8 @@ def ok(c, m):
     if not c:
         print("FAIL:", m); sys.exit(1)
 
-P = R("Prefs.kt"); L = R("WaListenerService.kt"); I = R("ImageUtil.kt"); A = R("WaAccessibilityService.kt")
-F = R("FloatingBubble.kt"); H = R("HelpTexts.kt"); S = R("SettingsActivity.kt")
+P = R("core/Prefs.kt"); L = R("engine/WaListenerService.kt"); I = R("core/ImageUtil.kt"); A = R("engine/WaAccessibilityService.kt")
+F = R("overlay/FloatingBubble.kt"); H = R("ui/HelpTexts.kt"); S = R("settings/SettingsActivity.kt")
 MAN = (ROOT / "app/src/main/AndroidManifest.xml").read_text()
 XML = (ROOT / "app/src/main/res/xml/accessibility_config.xml").read_text()
 
@@ -56,5 +56,5 @@ ok("isPhotoText" not in skip and "isBlank" not in skip, "skipReason never drops 
 inc = L.split("private fun onIncoming")[1].split("private fun think")[0]
 ok("isPhotoText(t)) synchronized(photoMsgs)" in inc and "return" not in inc.split("isPhotoText(t)")[1].split("lastChatKey")[0],
    "photo message is recorded and continues to the reply flow")
-ok("m.text.ifBlank { \"(photo)\" }" in R("AiClient.kt"), "empty caption becomes (photo) for the AI")
+ok("m.text.ifBlank { \"(photo)\" }" in R("ai/AiClient.kt"), "empty caption becomes (photo) for the AI")
 print("OK")

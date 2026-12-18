@@ -15,8 +15,8 @@ assert next_open(None, "reply") == "reply"
 assert next_open("reply", "reply") is None          # tap again collapses
 assert next_open("reply", "group") == "group"       # opening another closes the first
 
-Q = R("QuickGearPanels.kt")
-B = R("FloatingBubble.kt")
+Q = R("ui/QuickGearPanels.kt")
+B = R("overlay/FloatingBubble.kt")
 for pid in ["tab_quick", "tab_officer", "tab_waiting", "reply", "course", "pause", "sleep", "officer", "group", "auto"]:
     ok(f'"{pid}" to (' in Q, "panel defined: " + pid)
 ok("fun nextOpen(current: String?, tapped: String): String? = if (current == tapped) null else tapped" in Q, "toggle rule")
@@ -53,5 +53,5 @@ ok("quickGear = null; setPanelFocusable(sleepNowOpen)" in B, "switching tab fold
 ok("NEEDS_KEYBOARD" in B, "bubble focusable while a typed-field panel is open")
 # buttons with no settings get no gear
 ok("gearRow(shareBtn" not in B and 'gearRow(wake' in B, "no gear on Stop / Share report")
-ok('"quick_gear"' in R("HelpTexts.kt"), "help text for gears")
+ok('"quick_gear"' in R("ui/HelpTexts.kt"), "help text for gears")
 print("PASS test_quick_gears.py")

@@ -15,8 +15,8 @@ import os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "app/src/main/java/tz/sinnovate/messenger")
 def rd(n): return open(os.path.join(SRC, n), encoding="utf-8").read()
-AT = rd("ActivityTrace.kt"); UI = rd("ActivityInspectorActivity.kt"); SVC = rd("WaListenerService.kt")
-RR = rd("ReplyReview.kt"); SET = rd("SettingsActivity.kt"); HELP = rd("HelpTexts.kt"); IDX = rd("SearchIndex.kt"); NAV = rd("SearchNav.kt")
+AT = rd("review/ActivityTrace.kt"); UI = rd("review/ActivityInspectorActivity.kt"); SVC = rd("engine/WaListenerService.kt")
+RR = rd("review/ReplyReview.kt"); SET = rd("settings/SettingsActivity.kt"); HELP = rd("ui/HelpTexts.kt"); IDX = rd("ui/SearchIndex.kt"); NAV = rd("ui/SearchNav.kt")
 MAN = open(os.path.join(ROOT, "app/src/main/AndroidManifest.xml"), encoding="utf-8").read()
 fails = []
 def ok(c, m):
@@ -66,7 +66,7 @@ ok("ActivityInspectorActivity.open(this)" in SET and 'android:name=".ActivityIns
 ok('"screen:inspector"' in IDX and '"inspector" -> ActivityInspectorActivity.open(c)' in NAV, "search")
 for k_ in ["aud_intro", "aud_filter", "aud_search", "aud_item", "aud_clear"]:
     ok(f'"{k_}" to "' in HELP, "help " + k_)
-for n, s in [("ActivityTrace.kt", AT), ("ActivityInspectorActivity.kt", UI)]:
+for n, s in [("review/ActivityTrace.kt", AT), ("review/ActivityInspectorActivity.kt", UI)]:
     ok(s.startswith("/*") and "Created: 2026-12-15 (A083)" in s[:2500], n + " header")
 if fails:
     print("FAIL"); [print(" -", f) for f in fails]; sys.exit(1)

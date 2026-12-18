@@ -6,7 +6,7 @@ import re, pathlib, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 src = root / "app/src/main/java/tz/sinnovate/messenger"
 R = lambda n: (src / n).read_text()
-AR, AP, AA, CW, CS, PR, HT = R("AiRule.kt"), R("AudiencePools.kt"), R("AiRuleActivity.kt"), R("CampaignWorkspace.kt"), R("CustomerSender.kt"), R("Prefs.kt"), R("HelpTexts.kt")
+AR, AP, AA, CW, CS, PR, HT = R("ai/AiRule.kt"), R("campaigns/AudiencePools.kt"), R("ai/AiRuleActivity.kt"), R("campaigns/CampaignWorkspace.kt"), R("crm/CustomerSender.kt"), R("core/Prefs.kt"), R("ui/HelpTexts.kt")
 MF = (root / "app/src/main/AndroidManifest.xml").read_text()
 fails = []
 def ok(c, m):

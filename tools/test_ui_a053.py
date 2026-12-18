@@ -157,7 +157,7 @@ ok(tick(m, "A", True) == "add" and tick("add", "B", True) == "link", "ticking A 
 ok(tick("add", "A", False) == "add" and tick("link", "B", False) == "link", "unticking the active box is refused (one is always chosen)")
 
 # ---------------- static checks: Kotlin matches the mirrors ----------------
-Q = R("QuietWindows.kt"); GL = R("GroupList.kt"); P = R("Prefs.kt"); SS = R("SleepSchedule.kt")
+Q = R("engine/QuietWindows.kt"); GL = R("groups/GroupList.kt"); P = R("core/Prefs.kt"); SS = R("engine/SleepSchedule.kt")
 ok("s < e" in Q.replace("w.start < w.end", "s < e") and "(day + 6) % 7" in Q, "QuietWindows: past-midnight rule")
 ok("fun minutesUntilChange" in Q and "7 * 1440" in Q and 'summary(on: Boolean' in Q and '"Quiet hours: $what' in Q, "QuietWindows: next change + summary")
 ok("fun delaySeconds" in Q and "if (!random || hi <= lo) return lo" in Q, "QuietWindows: random delay range")
@@ -166,11 +166,11 @@ ok("fun effectiveQuiet" in P and "workDaysOnly" in P and "maxPerDay" in P and "r
 ok("effectiveQuiet()" in SS and "QuietWindows.isQuiet" in SS and "quietChangeAt" in SS, "SleepSchedule uses the windows")
 ok("GroupList.migrate(GroupFlow.canonicalGroup(str(\"group_check_name\"" in P and "var inviteGroups" in P, "Prefs: single group + link migrate into the list")
 ok("fun pending" in GL and "fun inviteText" in GL and 'n == total' in GL and "of $total groups" in GL, "GroupList: pending, invite text, summary")
-WL = R("WaListenerService.kt")
+WL = R("engine/WaListenerService.kt")
 ok("prefs.replyDelayRandom" in WL and "daily reply limit reached" in WL and "prefs.maxPerDay" in WL, "service: random delay switch and daily cap")
 
 # ---------------- static checks: the gears are INSIDE ----------------
-FB = R("FloatingBubble.kt"); QG = R("QuickGearPanels.kt")
+FB = R("overlay/FloatingBubble.kt"); QG = R("ui/QuickGearPanels.kt")
 gear_row = FB.split("private fun gearRow")[1].split("private fun cardWithGear")[0]
 ok("FrameLayout" in gear_row and "Gravity.TOP or Gravity.END" in FB.split("private fun withGear")[1].split("private fun gearRow")[0], "gearRow: the gear overlays the button, top right")
 ok("addView(gearButton(id, desc))" not in FB, "no gear is added beside a button any more")
@@ -198,20 +198,20 @@ for need in ["Group check on", "InviteModeUi.add", "Groups (tick the ones", "＋
              "GroupList.tick", "CheckBox", "prefs.inviteGroups", "Invite message"]:
     ok(need in gp, "group panel has: " + need)
 ok("GroupList.remove(prefs.inviteGroups" in QG, "group panel deletes after a confirmation")
-UI = R("InviteModeUi.kt")
+UI = R("groups/InviteModeUi.kt")
 ok('LABEL_A = "A. Check and invite automatically"' in UI and 'LABEL_B = "B. Send invitation only"' in UI and "CheckBox" in UI and "Switch" not in UI.replace("Switch(", "") or "UiKit.switch" not in UI,
    "the two tick boxes are labelled A and B")
 ok("else addSw.isChecked = prefs.inviteIfNotJoined" in UI and "else onlySw.isChecked = prefs.inviteIfNotJoined" in UI, "tick boxes exclude each other in the UI")
 ok("GroupInvitePolicy.normMode" in P and 'GroupInvitePolicy.LINK' in P, "B (invitation only) stays the default mode")
 # group check uses every ticked group
-GC = R("GroupCheck.kt")
+GC = R("groups/GroupCheck.kt")
 ok("private fun processGroups" in GC and "GroupList.pending(" in GC and "deferInvite" in GC and "GroupList.combineOutcome" in GC, "GroupCheck: each ticked group, one combined invitation")
 ok("InvitePreview.build(" in GC and "withLinks.forEach { store.markInvited(it.name" in GC, "invite message has every link; invited recorded per group")
-ok("InviteGuard.membership(scan, group" in GC and "commonGroups" in R("GroupFlow.kt"), "which group the customer is in is read per group")
-GA = R("GroupAddAfterReply.kt")
+ok("InviteGuard.membership(scan, group" in GC and "commonGroups" in R("groups/GroupFlow.kt"), "which group the customer is in is read per group")
+GA = R("groups/GroupAddAfterReply.kt")
 ok("fun pendingGroups" in GA and "groupNames(ctx)" in GA, "after-reply check: per-group pending and group names in status lines")
 # help texts for every new key
-HT = R("HelpTexts.kt")
+HT = R("ui/HelpTexts.kt")
 for k in ["quiet_windows", "quiet_window_add", "quiet_window_remove", "work_days_only", "reply_delay_random", "max_per_day",
           "group_card_summary", "group_list", "group_tick", "group_add", "group_edit", "group_delete"]:
     ok(HT.count(f'"{k}" to ') == 2, "help text + title for " + k)

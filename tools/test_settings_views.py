@@ -4,7 +4,7 @@ import pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SRC = ROOT / "app/src/main/java/tz/sinnovate/messenger"
 def rd(n): return (SRC / n).read_text()
-SA, SV, UK, PR, HT = rd("SettingsActivity.kt"), rd("SettingsViews.kt"), rd("UiKit.kt"), rd("Prefs.kt"), rd("HelpTexts.kt")
+SA, SV, UK, PR, HT = rd("settings/SettingsActivity.kt"), rd("settings/SettingsViews.kt"), rd("ui/UiKit.kt"), rd("core/Prefs.kt"), rd("ui/HelpTexts.kt")
 GR = (ROOT / "app/build.gradle.kts").read_text()
 IDS = (ROOT / "app/src/main/res/values/ids.xml").read_text()
 

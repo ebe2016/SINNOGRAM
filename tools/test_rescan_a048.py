@@ -30,14 +30,14 @@ RECOVER = 6 * 3_600_000
 since = now - RECOVER
 ok(since == now - 21_600_000, "first look = last 6 h")
 
-A = R("AutoGreeting.kt"); L = R("WaListenerService.kt"); S = R("ChatStore.kt"); C = R("ChatScan.kt")
+A = R("engine/AutoGreeting.kt"); L = R("engine/WaListenerService.kt"); S = R("core/ChatStore.kt"); C = R("crm/ChatScan.kt")
 ok("receivedAt" in A and "continuesBurst" in A, "AutoGreeting has receivedAt + burst")
 ok("RECOVER_WINDOW_MS" in L and "recoverActiveNotifications" in L, "listener recovers on connect")
 ok(re.search(r"onListenerConnected[\s\S]{0,600}recoverActiveNotifications\(\)", L), "recover called on connect")
 ok("repliedAt" in S, "repliedAt stored")
 
 # ---- rescan ----
-F = R("FloatingBubble.kt"); H_ = R("HelpTexts.kt")
+F = R("overlay/FloatingBubble.kt"); H_ = R("ui/HelpTexts.kt")
 ok("Rescan all chats (old and new)" in F and "startScan(rescan = true)" in F, "rescan button")
 ok("RESCAN_HOURS = 14 * 24" in C and "windowHoursOverride" in C and "RESCAN_MAX_OPENS = 60" in C, "rescan window/opens")
 ok('"rescan_all" to' in H_ and H_.count('"rescan_all"') == 2, "help text + title for rescan_all")
@@ -45,9 +45,9 @@ ok("pendingSend" in C and "not re-sent" in C, "pending-reply rows are counted, n
 ok("chats in the last" not in C or "windowLabel" in C, "progress line uses the scan window")
 
 # ---- group invite ----
-P = R("Prefs.kt"); G = R("GroupAddAfterReply.kt"); GC = R("GroupCheck.kt")
+P = R("core/Prefs.kt"); G = R("groups/GroupAddAfterReply.kt"); GC = R("groups/GroupCheck.kt")
 ok("Habari {name}" in P and "OLD_DEFAULT_INVITE" in P, "invite default is English + Swahili")
 ok("no invite link set" in G and "needsInviteLink" in G, "no link = skipped with a visible reason")
-ok("InviteGuard.SKIP_WHY" in GC and "couldn't confirm membership" in R("InviteGuard.kt") and "unsure" in G, "A055: unconfirmed membership is skipped, said plainly (no invite)")
+ok("InviteGuard.SKIP_WHY" in GC and "couldn't confirm membership" in R("groups/InviteGuard.kt") and "unsure" in G, "A055: unconfirmed membership is skipped, said plainly (no invite)")
 ok("&& prefs.checkInviteAfterReply }?.let { line" not in F, "group check status line always visible")
 print("OK")

@@ -13,7 +13,7 @@ def ok(c, m):
     print(("PASS " if c else "FAIL ") + m)
     if not c: FAILED = True
 
-SS, SA, PR, AI, SV = R("SectionSave.kt"), R("SettingsActivity.kt"), R("Prefs.kt"), R("AiClient.kt"), R("SettingsViews.kt")
+SS, SA, PR, AI, SV = R("ui/SectionSave.kt"), R("settings/SettingsActivity.kt"), R("core/Prefs.kt"), R("ai/AiClient.kt"), R("settings/SettingsViews.kt")
 
 # model of the dirty / saved state
 class S:
@@ -55,7 +55,7 @@ ok("setOnClickListener { saveNow(alreadySaved, onSave) }" in SS, "Kotlin: Save b
 ok("save.performClick()" in SV, "Kotlin: ✔ Done presses the same Save button (same path)")
 
 # every text-setting Save uses SectionSave.button
-n = sum(t.read_text().count(".button(") for t in SRC.glob("*.kt") if "SectionSave" in t.read_text() and t.name != "SectionSave.kt")
+n = sum(t.read_text().count(".button(") for t in SRC.rglob("*.kt") if "SectionSave" in t.read_text() and t.name != "SectionSave.kt")
 ok(n >= 10, f"SectionSave.button() is used by the settings sections ({n} calls)")
 ok("personaSave.button(alreadySaved = SectionSave.ALREADY_PROMPT)" in SA and "prefs.setSystemPromptNow(typed)" in SA, "persona Save writes through setSystemPromptNow")
 # both places the persona block is built use the same function

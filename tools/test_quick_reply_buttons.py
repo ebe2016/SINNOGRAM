@@ -2,9 +2,9 @@
 import pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-B = (ROOT / "app/src/main/java/tz/sinnovate/messenger/FloatingBubble.kt").read_text()
-M = (ROOT / "app/src/main/java/tz/sinnovate/messenger/MainActivity.kt").read_text()
-HT = (ROOT / "app/src/main/java/tz/sinnovate/messenger/HelpTexts.kt").read_text()
+B = (ROOT / "app/src/main/java/tz/sinnovate/messenger/overlay/FloatingBubble.kt").read_text()
+M = (ROOT / "app/src/main/java/tz/sinnovate/messenger/ui/MainActivity.kt").read_text()
+HT = (ROOT / "app/src/main/java/tz/sinnovate/messenger/ui/HelpTexts.kt").read_text()
 GR = (ROOT / "app/build.gradle.kts").read_text()
 
 fail = []

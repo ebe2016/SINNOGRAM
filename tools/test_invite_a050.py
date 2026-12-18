@@ -33,8 +33,8 @@ ok(not matches("Invite to WhatsApp"), "plain invite text alone is not enough")
 ok(number_in(D) == "255717448412", "number parsed from the dialog")
 ok(number_in("no number here") is None, "no number -> null")
 
-I = R("InviteDialog.kt"); G = R("GroupCheck.kt"); A = R("WaAccessibilityService.kt"); P = R("Prefs.kt")
-F = R("FloatingBubble.kt"); H = R("HelpTexts.kt"); Q = R("QuickGearPanels.kt")
+I = R("groups/InviteDialog.kt"); G = R("groups/GroupCheck.kt"); A = R("engine/WaAccessibilityService.kt"); P = R("core/Prefs.kt")
+F = R("overlay/FloatingBubble.kt"); H = R("ui/HelpTexts.kt"); Q = R("ui/QuickGearPanels.kt")
 for k in ['"invite them privately"', '"mwalike faraghani"', "couldn't add", "numberRe", "GroupCheck.busy", "checkInviteAfterReply",
           "startInviteAfterDialog", "DEBOUNCE_MS"]:
     ok(k in I, "InviteDialog has " + k)

@@ -15,9 +15,9 @@ import os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "app/src/main/java/tz/sinnovate/messenger")
 def rd(n): return open(os.path.join(SRC, n), encoding="utf-8").read()
-IDX = rd("SearchIndex.kt"); NAV = rd("SearchNav.kt"); ACT = rd("SearchActivity.kt"); BUB = rd("FloatingBubble.kt")
-PULL = rd("UpdatePullPanel.kt"); SET = rd("SettingsActivity.kt"); UI = rd("UiKit.kt"); HELP = rd("HelpTexts.kt")
-NAVSHELL = rd("NavShell.kt"); PREFS = rd("Prefs.kt")
+IDX = rd("ui/SearchIndex.kt"); NAV = rd("ui/SearchNav.kt"); ACT = rd("ui/SearchActivity.kt"); BUB = rd("overlay/FloatingBubble.kt")
+PULL = rd("update/UpdatePullPanel.kt"); SET = rd("settings/SettingsActivity.kt"); UI = rd("ui/UiKit.kt"); HELP = rd("ui/HelpTexts.kt")
+NAVSHELL = rd("ui/NavShell.kt"); PREFS = rd("core/Prefs.kt")
 MAN = open(os.path.join(ROOT, "app/src/main/AndroidManifest.xml"), encoding="utf-8").read()
 
 fails = []
@@ -108,7 +108,7 @@ ok('android:name=".SearchActivity"' in MAN, "screen declared")
 ok('get() = str("search_recent", "")' in PREFS, "recent searches kept")
 for k in ["search_open", "search_box", "search_results", "search_recent"]:
     ok(f'"{k}" to "' in HELP, "help text " + k)
-for n, s in [("SearchIndex.kt", IDX), ("SearchNav.kt", NAV), ("SearchActivity.kt", ACT)]:
+for n, s in [("ui/SearchIndex.kt", IDX), ("ui/SearchNav.kt", NAV), ("ui/SearchActivity.kt", ACT)]:
     ok(s.startswith("/*") and "Purpose:" in s[:300] and "Created: 2026-12-12 (A075)" in s[:3000], n + " header")
 
 if fails:

@@ -2,13 +2,13 @@
 import pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-NP = (ROOT / "app/src/main/java/tz/sinnovate/messenger/NotifyPrompt.kt").read_text()
-UP = (ROOT / "app/src/main/java/tz/sinnovate/messenger/UpdateProgress.kt").read_text()
-HL = (ROOT / "app/src/main/java/tz/sinnovate/messenger/HomeLaunch.kt").read_text()
-LN = (ROOT / "app/src/main/java/tz/sinnovate/messenger/LockNotify.kt").read_text()
-UC = (ROOT / "app/src/main/java/tz/sinnovate/messenger/UpdateCheck.kt").read_text()
-APP = (ROOT / "app/src/main/java/tz/sinnovate/messenger/App.kt").read_text()
-PR = (ROOT / "app/src/main/java/tz/sinnovate/messenger/Prefs.kt").read_text()
+NP = (ROOT / "app/src/main/java/tz/sinnovate/messenger/settings/NotifyPrompt.kt").read_text()
+UP = (ROOT / "app/src/main/java/tz/sinnovate/messenger/update/UpdateProgress.kt").read_text()
+HL = (ROOT / "app/src/main/java/tz/sinnovate/messenger/overlay/HomeLaunch.kt").read_text()
+LN = (ROOT / "app/src/main/java/tz/sinnovate/messenger/overlay/LockNotify.kt").read_text()
+UC = (ROOT / "app/src/main/java/tz/sinnovate/messenger/update/UpdateCheck.kt").read_text()
+APP = (ROOT / "app/src/main/java/tz/sinnovate/messenger/core/App.kt").read_text()
+PR = (ROOT / "app/src/main/java/tz/sinnovate/messenger/core/Prefs.kt").read_text()
 
 fail = []
 def ok(cond, msg):

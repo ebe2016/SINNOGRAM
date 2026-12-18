@@ -6,7 +6,7 @@ import re, pathlib, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 src = root / "app/src/main/java/tz/sinnovate/messenger"
 R = lambda n: (src / n).read_text()
-PU, SV, PN, FB, HT = R("PullUpdate.kt"), R("UpdatePullScrollView.kt"), R("UpdatePullPanel.kt"), R("FloatingBubble.kt"), R("HelpTexts.kt")
+PU, SV, PN, FB, HT = R("update/PullUpdate.kt"), R("update/UpdatePullScrollView.kt"), R("update/UpdatePullPanel.kt"), R("overlay/FloatingBubble.kt"), R("ui/HelpTexts.kt")
 fails = []
 def ok(c, m):
     if not c: fails.append(m)

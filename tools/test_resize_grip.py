@@ -2,8 +2,8 @@
 import pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-B = (ROOT / "app/src/main/java/tz/sinnovate/messenger/FloatingBubble.kt").read_text()
-P = (ROOT / "app/src/main/java/tz/sinnovate/messenger/Prefs.kt").read_text()
+B = (ROOT / "app/src/main/java/tz/sinnovate/messenger/overlay/FloatingBubble.kt").read_text()
+P = (ROOT / "app/src/main/java/tz/sinnovate/messenger/core/Prefs.kt").read_text()
 D = (ROOT / "app/src/main/res/drawable/ic_resize.xml").read_text()
 
 fail = []

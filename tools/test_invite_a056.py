@@ -87,7 +87,7 @@ ok(membership(analyze(["2 Groups in common", "Other", "See all", "Create group w
 ok(analyze(["1 Group in common"])["heading"] and analyze(["Group in common"])["heading"], "'N Group in common' / 'Group in common' headings recognised")
 
 # the gate in the source
-GC, GF, IG = R("GroupCheck.kt"), R("GroupFlow.kt"), R("InviteGuard.kt")
+GC, GF, IG = R("groups/GroupCheck.kt"), R("groups/GroupFlow.kt"), R("groups/InviteGuard.kt")
 ok('" $n ".contains(" $g ")' in GF and "others: List<String>" in GF, "Kotlin matcher: whole-word contains + other-groups guard")
 ok("scan.noGroups || scan.sawEnd" in IG and "scan.noGroups || scan.sawAdd || scan.sawEnd" not in IG and "scan.groupsKnown" not in IG.split("fun membership")[1].split("data class Plan")[0], "Kotlin: NOT_JOINED only after the whole section was read")
 ok(GC.count("fillAndSend(") == 1, "exactly one place types and sends an invite")
@@ -101,8 +101,8 @@ dlg = GC.split("private fun inviteAfterAddFailed")[1].split("fun startInviteAfte
 ok(dlg.index("if (!memberOk)") < dlg.index("inviteViaWhatsAppDialog") and dlg.index("if (!memberOk)") < dlg.index("clickPhrase(inviteBtn)"), "WhatsApp's own Invite button and the invite-button fallback are behind the gate")
 ok('Row(p.name, "skipped"' in GC and "invitation only" in GC and "inviteGuarded(" in GC, "gate failure returns skipped, never falls back to sending")
 ok('store.markJoined(it.name, number, p.name, "already")' in GC and 'store.markJoined(group, number, p.name, "already")' in GC, "joined is recorded (both paths)")
-for f in ["InviteDialog.kt", "ChatScan.kt", "WaitingScan.kt", "SetupScan.kt"]:
-    ok("GroupCheck(" not in R(f) or f == "InviteDialog.kt", f + " has no ungated invite path")
+for f in ["groups/InviteDialog.kt", "crm/ChatScan.kt", "crm/WaitingScan.kt", "settings/SetupScan.kt"]:
+    ok("GroupCheck(" not in R(f) or f == "groups/InviteDialog.kt", f + " has no ungated invite path")
 ok(int(re.search(r"versionCode = (\d+)", (ROOT / "app/build.gradle.kts").read_text()).group(1)) >= 56, "version A056 (code >= 56)")
 if FAILED: sys.exit(1)
 print("OK")

@@ -33,7 +33,8 @@ def rd(p):
         return f.read()
 
 def kt_files():
-    return sorted(f for f in os.listdir(SRC) if f.endswith(".kt"))
+    # Feature folders (2026-12-18): files sit in sub-folders of SRC; keep "group/Name.kt" paths
+    return sorted(os.path.relpath(os.path.join(d, f), SRC) for d, _, fs in os.walk(SRC) for f in fs if f.endswith(".kt"))
 
 def strip_comments(s):
     s = re.sub(r"/\*.*?\*/", "", s, flags=re.S)
@@ -42,7 +43,7 @@ def strip_comments(s):
 # ---- collectors (the "shape" of what an upgrade must keep) ----------------------------------------------------------
 def collect():
     gradle = rd(os.path.join(ROOT, "app/build.gradle.kts"))
-    prefs = strip_comments(rd(os.path.join(SRC, "Prefs.kt")))
+    prefs = strip_comments(rd(os.path.join(SRC, "core/Prefs.kt")))
     allsrc = {f: strip_comments(rd(os.path.join(SRC, f))) for f in kt_files()}
     d = {}
     d["application_id"] = re.search(r'applicationId\s*=\s*"([^"]+)"', gradle).group(1)
@@ -66,16 +67,16 @@ def collect():
     files -= {"svt-site.txt", "extra.txt"}          # bundled assets, not user data
     d["data_files"] = sorted(files)
     fields = set()
-    for f in ("ChatStore.kt", "GroupList.kt", "ReplyQueue.kt", "GroupAddAfterReply.kt", "AutoReplyLog.kt", "Profile.kt"):
+    for f in ("core/ChatStore.kt", "groups/GroupList.kt", "engine/ReplyQueue.kt", "groups/GroupAddAfterReply.kt", "engine/AutoReplyLog.kt", "account/Profile.kt"):
         if f in allsrc:
             fields.update(re.findall(r'(?:\.put|opt(?:String|Long|Boolean|Int|JSONArray|JSONObject)|get(?:String|Long|Int|Boolean|JSONArray|JSONObject))\(\s*"([A-Za-z0-9_]+)"', allsrc[f]))
     d["json_fields"] = sorted(fields)
-    logdb = rd(os.path.join(SRC, "LogDb.kt"))
+    logdb = rd(os.path.join(SRC, "core/LogDb.kt"))
     d["logdb_name"] = re.search(r'NAME\s*=\s*"([^"]+)"', logdb).group(1)
     d["logdb_version"] = int(re.search(r"VERSION\s*=\s*(\d+)", logdb).group(1))
     d["logdb_sql"] = [re.sub(r"\s+", " ", x).strip() for x in re.findall(r'execSQL\("""(.*?)"""\)', logdb, flags=re.S)] + \
                      [re.sub(r"\s+", " ", x).strip() for x in re.findall(r'execSQL\("((?:CREATE|ALTER)[^"]*)"\)', logdb)]
-    fr = rd(os.path.join(SRC, "FirstRun.kt"))
+    fr = rd(os.path.join(SRC, "core/FirstRun.kt"))
     d["first_run_markers"] = sorted(re.findall(r'const val (?:MARKER|PENDING)\s*=\s*"([^"]+)"', fr))
     pats = {
         "deleteDatabase": r"deleteDatabase\(", "DROP": r"\bDROP\s+(?:TABLE|INDEX|COLUMN)", "DELETE FROM": r"DELETE\s+FROM",
@@ -132,7 +133,7 @@ for k in base["pref_keys"]:
         continue
     new_key = migr.get(k)
     ok = bool(new_key) and new_key in cur["pref_keys"] and any(('"%s"' % k) in s and ('"%s"' % new_key) in s
-                                                              for f, s in allkt.items() if f != "Prefs.kt" or s.count('"%s"' % k) > 0) \
+                                                              for f, s in allkt.items() if f != "core/Prefs.kt" or s.count('"%s"' % k) > 0) \
         and sum(s.count('"%s"' % k) for s in allkt.values()) >= 1
     need(ok, "settings key '%s' disappeared without a migration (list it in tools/upgrade_migrations.json and keep the code that moves its value to the new key)" % k)
 
@@ -149,7 +150,7 @@ for n in base["json_fields"]:
 # 5. log database
 need(cur["logdb_name"] == base["logdb_name"], "log database name changed")
 need(cur["logdb_version"] >= base["logdb_version"], "log database version went DOWN")
-logdb = strip_comments(allkt["LogDb.kt"])
+logdb = strip_comments(allkt["core/LogDb.kt"])
 m = re.search(r"override fun onUpgrade\([^)]*\)\s*\{(.*?)\}\s*\n", logdb, flags=re.S)
 need(m is not None, "LogDb.onUpgrade missing")
 if m:

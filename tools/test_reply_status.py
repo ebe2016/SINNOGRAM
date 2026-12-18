@@ -5,8 +5,8 @@ import pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 K = ROOT / "app/src/main/java/tz/sinnovate/messenger"
 def rd(n): return (K / n).read_text()
-RS, UI, BUB, HT = rd("ReplyStatus.kt"), rd("UiKit.kt"), rd("FloatingBubble.kt"), rd("HelpTexts.kt")
-PREF = rd("Prefs.kt")
+RS, UI, BUB, HT = rd("engine/ReplyStatus.kt"), rd("ui/UiKit.kt"), rd("overlay/FloatingBubble.kt"), rd("ui/HelpTexts.kt")
+PREF = rd("core/Prefs.kt")
 GR = (ROOT / "app/build.gradle.kts").read_text()
 
 fail = []

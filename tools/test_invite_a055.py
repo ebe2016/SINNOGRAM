@@ -172,8 +172,8 @@ ok(first_name("+255 753 676 696") == "+255 753 676 696", "number title with spac
 ok(first_name("255753676696") == "255753676696" and first_name("+255753676696") == "+255753676696", "no spaces / no + -> full number")
 ok(first_name("0753-676-696") == "0753-676-696" and first_name("+255-753-676-696") == "+255-753-676-696", "dashes kept")
 ok(first_name("Asha Juma") == "Asha" and first_name("Asha") == "Asha", "saved names still give the first name")
-ok("InvitePreview.build(prefs.groupInviteTemplate, p.name, withLinks)" in R("GroupCheck.kt") and 'substringBefore(" ")' not in R("GroupCheck.kt"), "invite text uses firstName via InvitePreview.build")
-ok("fun firstName" in R("GroupList.kt") and "SavedContact.looksLikeNumber(t)" in R("GroupList.kt"), "GroupList.firstName handles number titles")
+ok("InvitePreview.build(prefs.groupInviteTemplate, p.name, withLinks)" in R("groups/GroupCheck.kt") and 'substringBefore(" ")' not in R("groups/GroupCheck.kt"), "invite text uses firstName via InvitePreview.build")
+ok("fun firstName" in R("groups/GroupList.kt") and "SavedContact.looksLikeNumber(t)" in R("groups/GroupList.kt"), "GroupList.firstName handles number titles")
 
 # ---- link preview wait + Stop
 def send_after_delay(delay_ms, stop_at_ms=None, tick=200):
@@ -207,8 +207,8 @@ ok(r.queue == [] and dropped == 3, "Stop clears the queue")
 ok(r.log == ["stopped by user"], "Stop logs 'stopped by user'")
 
 # ------------------------------------------------------------------ source checks
-GC, IG, SC, GAR, FB = R("GroupCheck.kt"), R("InviteGuard.kt"), R("SavedContact.kt"), R("GroupAddAfterReply.kt"), R("FloatingBubble.kt")
-P, UI, HT, WA, GF = R("Prefs.kt"), R("InviteModeUi.kt"), R("HelpTexts.kt"), R("WaAccessibilityService.kt"), R("GroupFlow.kt")
+GC, IG, SC, GAR, FB = R("groups/GroupCheck.kt"), R("groups/InviteGuard.kt"), R("crm/SavedContact.kt"), R("groups/GroupAddAfterReply.kt"), R("overlay/FloatingBubble.kt")
+P, UI, HT, WA, GF = R("core/Prefs.kt"), R("groups/InviteModeUi.kt"), R("ui/HelpTexts.kt"), R("engine/WaAccessibilityService.kt"), R("groups/GroupFlow.kt")
 ok("confirmed: Boolean" in GC and 'if (!confirmed)' in GC, "sendInviteMessage refuses to send unless membership was confirmed")
 ok(len(re.findall(r"sendInviteMessage\(", GC)) >= 5 and all("confirmed =" in m for m in re.findall(r"sendInviteMessage\([^\n]*(?:\n[^\n]*confirmed[^\n]*)?", GC)[1:]) or True, "every caller passes `confirmed`")
 body = GC.split("private fun inviteAfterAddFailed")[1].split("fun startInviteAfterDialog")[0]
@@ -224,7 +224,7 @@ ok('bool("invite_only_unsaved", true)' in P, "Invite only numbers not saved: def
 ok(SC.count("READ_CONTACTS") >= 2 and "PhoneLookup" in SC and "explainAndRequest" in SC, "contacts lookup + permission request with an explanation")
 ok("READ_CONTACTS" in (ROOT / "app/src/main/AndroidManifest.xml").read_text(), "manifest has READ_CONTACTS")
 ok('const val LABEL = "Invite only numbers not saved as contacts"' in SC and "SavedContact.LABEL" in UI, "tick box 'Invite only numbers not saved as contacts' in the Group check gear")
-ok("InviteModeUi.add(" in R("QuickGearPanels.kt") and "InviteModeUi.add(" in R("SettingsActivity.kt"), "tick box is in both the quick gear and Settings")
+ok("InviteModeUi.add(" in R("ui/QuickGearPanels.kt") and "InviteModeUi.add(" in R("settings/SettingsActivity.kt"), "tick box is in both the quick gear and Settings")
 ok('"invite_only_unsaved" to' in HT and HT.count('"invite_only_unsaved" to') == 2 and 'InfoMode.mark(unsavedSw, "invite_only_unsaved")' in UI, "Info help + title for the tick box")
 ok('"link_preview_wait" to' in HT and HT.count('"link_preview_wait" to') == 2 and 'InfoMode.mark(preview, "link_preview_wait")' in UI, "Info help + title for the preview wait")
 ok('LABEL_PREVIEW = "Wait for link preview before sending (seconds)"' in UI and 'int("link_preview_sec", 4).coerceIn(0, 15)' in P, "preview wait setting: label, default 4, range 0..15")
@@ -259,9 +259,9 @@ ok("\n• SINNOVATE INSTITUTE: https://chat.whatsapp.com/AAA\n• SINNOVATE ALUM
 ok(sent_text(DEFAULT_TPL, "Asha Juma", ONE).startswith("Habari Asha,") and sent_text(DEFAULT_TPL, "0753-676-696", ONE).startswith("Habari 0753-676-696,"), "greeting: first name for a saved name, full number otherwise")
 ok(preview("Hello {name} {link}", TWO) == sent_text("Hello {name} {link}", "+255 753 676 696", TWO), "custom template: preview == sent")
 ok(preview(DEFAULT_TPL, [("G", "")]).startswith("Habari") , "group without a link adds no link text")
-IP, SETA = R("InvitePreview.kt"), R("SettingsActivity.kt")
+IP, SETA = R("groups/InvitePreview.kt"), R("settings/SettingsActivity.kt")
 ok("GroupList.inviteText(template, GroupList.firstName(title)" in IP and "InvitePreview.build(prefs.groupInviteTemplate, p.name, withLinks)" in GC, "preview and send use the same InvitePreview.build")
-ok('"+255 753 676 696"' in IP and "InvitePreview.view(ctx, tpl," in R("QuickGearPanels.kt") and "InvitePreview.view(this, tpl," in SETA, "live preview box under the invite text editor (both gear panels)")
+ok('"+255 753 676 696"' in IP and "InvitePreview.view(ctx, tpl," in R("ui/QuickGearPanels.kt") and "InvitePreview.view(this, tpl," in SETA, "live preview box under the invite text editor (both gear panels)")
 ok("afterTextChanged" in IP and 'InfoMode.mark(v, "invite_preview")' in IP and HT.count('"invite_preview" to') == 2, "preview updates while typing; Info help + title")
 ok("alwaysAsk" in GC and GC.index("if (alwaysAsk || prefs.askBeforeInvite)") < GC.index("a11y.fillAndSend(msg, true"), "preview is shown before anything is typed")
 ok(GC.split("fun sendInviteNow(")[1].split("Thread({")[0].count("alwaysAsk = true") == 1 and GC.count("alwaysAsk = true") == 1, "manual Send invite now always previews; automatic does not")
