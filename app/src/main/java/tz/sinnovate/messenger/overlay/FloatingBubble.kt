@@ -1681,7 +1681,7 @@ class FloatingBubble(
         // A064: on the bar screens the Inbox has three lists in this order: Waiting · Officer · Handled
         val inboxBar = barShown && NavShell.itemFor(tabNow) == NavShell.INBOX
         val handled = if (inboxBar) store.handledRecent() else emptyList()
-        val leadsAll = if (inboxBar) Leads.all(host) else emptyList()      // SIN-175.02
+        val leadsAll = if (inboxBar) Leads.all(host) else emptyList()      // SIN-A01.02
         val chipDefs = if (inboxBar) listOf(
             NavShell.TAB_WAITING to (InboxLogic.segmentLabel(NavShell.TAB_WAITING, waitRed.size) to "tab_waiting"),
             NavShell.TAB_OFFICER to (InboxLogic.segmentLabel(NavShell.TAB_OFFICER, off.size) to "tab_officer"),
@@ -2005,18 +2005,18 @@ class FloatingBubble(
         }
     }
 
-    // SIN-175.02 / .03 / .04 / .05: Inbox → Leads (CRM). People who wrote in about a course or a tax topic, newest first,
+    // SIN-A01.02 / .03 / .04 / .05: Inbox → Leads (CRM). People who wrote in about a course or a tax topic, newest first,
     // with the weekly summary on top. Each lead: open chat, draft a follow-up (AI writes, you send), move the status,
     // remove. Nothing is ever sent from here; the follow-up opens WhatsApp with the text typed in.
     private fun renderLeads(b: LinearLayout, all: List<Leads.Lead>) {
         val now = System.currentTimeMillis()
         val list = Leads.sorted(all)
-        // [SIN-175.04] weekly summary
+        // [SIN-A01.04] weekly summary
         b.addView(text("🎯 " + Leads.weeklySummary(all, now), size() - 1f, GREEN_DARK, true).apply {
             setPadding(0, 0, 0, dp(4))
             InfoMode.mark(this, "leads_summary")
         })
-        // [SIN-175.05] capture and Google Sheet status
+        // [SIN-A01.05] capture and Google Sheet status
         val sheetLine = (if (LeadSync.capture(host)) "Capturing new leads" else "Capturing is off") + " · Google Sheet: " +
             (if (LeadSync.configured(host)) LeadSync.lastResult(host) else "not connected")
         val setup = text(sheetLine + "  ⚙", size() - 3f, MUTED, false).apply {
@@ -2059,7 +2059,7 @@ class FloatingBubble(
         }
     }
 
-    // SIN-175.03: the AI drafts a short personal follow-up from the lead's own words; WhatsApp opens with it typed in
+    // SIN-A01.03: the AI drafts a short personal follow-up from the lead's own words; WhatsApp opens with it typed in
     // and you tap send yourself. The lead is marked Contacted.
     private fun leadFollowUp(l: Leads.Lead, number: String?) {
         toast("Writing a follow-up for ${l.name}…")
@@ -2085,7 +2085,7 @@ class FloatingBubble(
         }
     }
 
-    // SIN-175.01 / .05: Leads settings – capture on/off and the private Google Sheet link + secret
+    // SIN-A01.01 / .05: Leads settings – capture on/off and the private Google Sheet link + secret
     private fun leadsSettings() {
         val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
         val capture = CheckBox(ctx).apply { text = "Capture new leads from customer messages"; isChecked = LeadSync.capture(host) }

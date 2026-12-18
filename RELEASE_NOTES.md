@@ -1,33 +1,33 @@
-A090 – SIN177: WhatsApp swipe-card (carousel) campaigns – send, schedule and pause from SINNOGRAM.
+A090 – SIN-A03: WhatsApp swipe-card (carousel) campaigns – send, schedule and pause from SINNOGRAM.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
 
-Requirements: SIN177, SIN177.1–SIN177.4 (asked by Ismail on 18 Dec 2026: the CRDB-style carousel message for JAZAPEPMIS and svt.ac.tz, with a user option in SINNOGRAM; developed by Claude). Earlier working ID SIN-174 (not released) is a cross-reference only.
+Requirements: SIN-A03, SIN-A03.01–SIN-A03.04 (asked by Ismail on 18 Dec 2026: the CRDB-style carousel message for JAZAPEPMIS and svt.ac.tz, with a user option in SINNOGRAM; developed by Claude). Historical IDs: SIN177, SIN177.1–.4 and the working ID SIN-174 (renumbered 18 Dec 2026 to the agreed XXX-A01 format).
 
 What is new:
-- SIN177.1: Posts page → "📲 Carousel campaigns" opens a new screen listing every WhatsApp carousel campaign from the campaign engine on the JAZAPEPMIS licence server: Meta approval (APPROVED / PENDING / REJECTED), status, audience, time, sent · failed · queued · clicks.
-- SIN177.2: per campaign: Send now, Schedule (date and time, East Africa Time), Automatic ON (event campaigns), Pause, Send to Meta for approval – each asks first. "Check approvals & send queue" runs the engine once.
-- SIN177.3: ⚙ on that screen: campaign server address (default https://jazapepmis.svt.ac.tz) and the campaign key (kept in the secure settings file, never in backups). "Design a new campaign" opens svt.ac.tz › Admin › WhatsApp.
-- SIN177.4: messages go from the WhatsApp Cloud API number, only to people who opted in (JAZAPEPMIS ⚙ › WhatsApp updates, svt.ac.tz profile). The notification auto-reply engine and the CRM Leads list are not changed.
+- SIN-A03.01: Posts page → "📲 Carousel campaigns" opens a new screen listing every WhatsApp carousel campaign from the campaign engine on the JAZAPEPMIS licence server: Meta approval (APPROVED / PENDING / REJECTED), status, audience, time, sent · failed · queued · clicks.
+- SIN-A03.02: per campaign: Send now, Schedule (date and time, East Africa Time), Automatic ON (event campaigns), Pause, Send to Meta for approval – each asks first. "Check approvals & send queue" runs the engine once.
+- SIN-A03.03: ⚙ on that screen: campaign server address (default https://jazapepmis.svt.ac.tz) and the campaign key (kept in the secure settings file, never in backups). "Design a new campaign" opens svt.ac.tz › Admin › WhatsApp.
+- SIN-A03.04: messages go from the WhatsApp Cloud API number, only to people who opted in (JAZAPEPMIS ⚙ › WhatsApp updates, svt.ac.tz profile). The notification auto-reply engine and the CRM Leads list are not changed.
 - New settings cc_engine_url (default the engine address) and key_campaign_api (empty). Nothing is renamed; nothing else changes after the update.
 - New test tools/test_carousel_campaigns_a090.py.
 
 Package id and signing key are unchanged, so this installs over A089. The release file is SINNOGRAM_A090.apk (exactly one APK).
 
-A089 – SIN-175: CRM – a Leads list in the Inbox (people who wrote in about a course or a tax topic, follow-ups you send yourself, a private Google Sheet copy). SIN-176: the code is organised by feature.
+A089 – SIN-A01: CRM – a Leads list in the Inbox (people who wrote in about a course or a tax topic, follow-ups you send yourself, a private Google Sheet copy). SIN-A04: the code is organised by feature.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
 
-Requirements: SIN-175, SIN-175.01–SIN-175.06 and SIN-176 (asked by Ismail on 18 Dec 2026; developed by Claude). Recorded in "SINNOGRAM – Full History & Roadmap" → 4 Requirements.
+Requirements: SIN-A01, SIN-A01.01–SIN-A01.06 and SIN-A04 (asked by Ismail on 18 Dec 2026; developed by Claude). Historical IDs: SIN-175, SIN-175.01–.06, SIN-176 (renumbered 18 Dec 2026 to the agreed XXX-A01 format). Recorded in "SINNOGRAM – Full History & Roadmap" → 4 Requirements.
 
 What is new:
-- SIN-175.01: when a customer writes in a 1-to-1 chat about a course, a fee, registration, payment, PAYE, IDRAS, VAT, tax returns, income or withholding tax, Excel, audit or accounting (English or Swahili), SINNOGRAM keeps them as a lead: name, number, their first words, their latest words, the topics and the dates. Group chats are never captured. ID numbers typed during registration stay masked.
-- SIN-175.02: Inbox → Leads, after Waiting · Officer · Handled. Each lead shows its status (New, Contacted, Enrolled, Lost), what they asked in their own words and when. Open chat, Remove, and status buttons under each lead. Search (🔍) finds "Leads".
-- SIN-175.03: Draft follow-up – the AI writes one short personal message from the lead's own words (no menu, no invented fees or dates); WhatsApp opens with the message typed in and you tap send yourself. Nothing is sent automatically. The lead becomes Contacted.
-- SIN-175.04: the top of the Leads list shows this week's new leads and the most asked-about topics.
-- SIN-175.05: optional copy to your private Google Sheet: make the web app from tools/apps-script/LeadsSheet.gs in your own Google account (keep the Sheet unshared), then Inbox → Leads → ⚙ → paste the link and the secret. Off until set; the list on the phone works without it.
-- SIN-175.06: tools/test_crm_leads_sin175.py (English + Swahili topic cases, weekly summary, capture only 1-to-1, follow-up never sent automatically, Sheet off until set). Leads are kept in a new file crm_leads.json (and crm_leads_sync.json for the settings); nothing existing is renamed.
-- SIN-176: the 128 source files are grouped into 12 feature folders (core, engine, ai, review, crm, campaigns, groups, overlay, ui, settings, account, update). No change to what the app does.
+- SIN-A01.01: when a customer writes in a 1-to-1 chat about a course, a fee, registration, payment, PAYE, IDRAS, VAT, tax returns, income or withholding tax, Excel, audit or accounting (English or Swahili), SINNOGRAM keeps them as a lead: name, number, their first words, their latest words, the topics and the dates. Group chats are never captured. ID numbers typed during registration stay masked.
+- SIN-A01.02: Inbox → Leads, after Waiting · Officer · Handled. Each lead shows its status (New, Contacted, Enrolled, Lost), what they asked in their own words and when. Open chat, Remove, and status buttons under each lead. Search (🔍) finds "Leads".
+- SIN-A01.03: Draft follow-up – the AI writes one short personal message from the lead's own words (no menu, no invented fees or dates); WhatsApp opens with the message typed in and you tap send yourself. Nothing is sent automatically. The lead becomes Contacted.
+- SIN-A01.04: the top of the Leads list shows this week's new leads and the most asked-about topics.
+- SIN-A01.05: optional copy to your private Google Sheet: make the web app from tools/apps-script/LeadsSheet.gs in your own Google account (keep the Sheet unshared), then Inbox → Leads → ⚙ → paste the link and the secret. Off until set; the list on the phone works without it.
+- SIN-A01.06: tools/test_crm_leads_sin175.py (English + Swahili topic cases, weekly summary, capture only 1-to-1, follow-up never sent automatically, Sheet off until set). Leads are kept in a new file crm_leads.json (and crm_leads_sync.json for the settings); nothing existing is renamed.
+- SIN-A04: the 128 source files are grouped into 12 feature folders (core, engine, ai, review, crm, campaigns, groups, overlay, ui, settings, account, update). No change to what the app does.
 
 Package id and signing key are unchanged, so this installs over A088. The release file is SINNOGRAM_A089.apk (exactly one APK).
 

@@ -800,7 +800,7 @@ class Prefs(ctx: Context) {
     var cbMenuHint: Boolean
         get() = bool("cb_menu_hint", false)
         set(v) = put("cb_menu_hint", v)
-    // SIN177 (A090): WhatsApp carousel campaigns – campaign engine address and key (key_ = secure file, not backed up)
+    // SIN-A03 (A090): WhatsApp carousel campaigns – campaign engine address and key (key_ = secure file, not backed up)
     var campaignEngineUrl: String
         get() = str("cc_engine_url", CarouselCampaigns.DEFAULT_URL)
         set(v) = put("cc_engine_url", v)

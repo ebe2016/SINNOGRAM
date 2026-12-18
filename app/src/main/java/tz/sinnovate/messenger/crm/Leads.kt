@@ -1,16 +1,16 @@
 /*
  * File: crm/Leads.kt
- * Purpose: SIN-175 (CRM – Leads list): the people who wrote in about a course or a tax problem, kept as leads with
+ * Purpose: SIN-A01 (CRM – Leads list): the people who wrote in about a course or a tax problem, kept as leads with
  *          their problem in their own words, so they can be followed up.
- * What it does: SIN-175.01 – decides whether a 1-to-1 customer message shows interest (English + Swahili topic words)
+ * What it does: SIN-A01.01 – decides whether a 1-to-1 customer message shows interest (English + Swahili topic words)
  *               and which topics it is about; creates or updates the lead (name, number, first words, last words,
  *               topics, dates). Group chats are never captured.
- *               SIN-175.02 – lead status New → Contacted → Enrolled (or Lost), newest first.
- *               SIN-175.03 – the task text that asks the AI for a short personal follow-up from the lead's own words.
- *               SIN-175.04 – the weekly summary (new leads in the last 7 days and the most asked-about topics).
- *               The leads live in files/crm_leads.json, only on this phone (SIN-175.05 copies them to a private
+ *               SIN-A01.02 – lead status New → Contacted → Enrolled (or Lost), newest first.
+ *               SIN-A01.03 – the task text that asks the AI for a short personal follow-up from the lead's own words.
+ *               SIN-A01.04 – the weekly summary (new leads in the last 7 days and the most asked-about topics).
+ *               The leads live in files/crm_leads.json, only on this phone (SIN-A01.05 copies them to a private
  *               Google Sheet, see LeadSync.kt). The pure rules are mirrored in tools/test_crm_leads_sin175.py.
- * Created: 2026-12-18 (SIN-175, A089)
+ * Created: 2026-12-18 (SIN-A01, A089)
  */
 package tz.sinnovate.messenger
 
@@ -86,7 +86,7 @@ object Leads {
     fun statusLabel(s: String): String = when (s) {
         NEW -> "🆕 New"; CONTACTED -> "📨 Contacted"; ENROLLED -> "🎓 Enrolled"; LOST -> "Lost"; else -> s }
 
-    // [m_crm_Leads_P007] SIN-175.04 – weekly summary line: new leads in the last 7 days and the top 3 topics
+    // [m_crm_Leads_P007] SIN-A01.04 – weekly summary line: new leads in the last 7 days and the top 3 topics
     fun weeklySummary(leads: List<Lead>, now: Long): String {
         val week = leads.filter { now - it.createdAt <= WEEK_MS }
         val counts = leads.filter { now - it.lastMsgAt <= WEEK_MS }.flatMap { it.topics }.groupingBy { it }.eachCount()
@@ -97,7 +97,7 @@ object Leads {
         return if (top.isEmpty()) head else "$head · most asked: $top"
     }
 
-    // [m_crm_Leads_P008] SIN-175.03 – the task added to the normal system prompt for a follow-up draft
+    // [m_crm_Leads_P008] SIN-A01.03 – the task added to the normal system prompt for a follow-up draft
     fun followUpTask(name: String, firstWords: String, lastWords: String, topics: List<String>): String =
         "\n\nTASK: Write ONE short, warm WhatsApp follow-up message to $name, who contacted Sinnovate Institute earlier " +
             "and has not continued. Use their own words to show you remember what they needed. " +
@@ -132,7 +132,7 @@ object Leads {
         if (!tmp.renameTo(f)) { f.writeText(o.toString()); tmp.delete() }
     }
 
-    // [m_crm_Leads_P012] SIN-175.01 – called for every incoming 1-to-1 customer message; returns true when a lead changed
+    // [m_crm_Leads_P012] SIN-A01.01 – called for every incoming 1-to-1 customer message; returns true when a lead changed
     fun noteIncoming(ctx: Context, key: String, name: String, number: String?, pkg: String, group: Boolean,
                      text: String, now: Long = System.currentTimeMillis()): Boolean {
         if (group || !LeadSync.capture(ctx)) return false

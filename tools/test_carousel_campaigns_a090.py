@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SIN177 (A090) – WhatsApp carousel campaigns. Checks the wiring (screen, Posts button, manifest, settings keys) and
+"""SIN-A03 (A090) – WhatsApp carousel campaigns. Checks the wiring (screen, Posts button, manifest, settings keys) and
 mirrors CarouselCampaigns.actionsFor() / eat() rules. Run: python3 tools/test_carousel_campaigns_a090.py
 Created: 2026-12-18 (A090)"""
 import datetime, pathlib, re, sys

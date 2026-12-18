@@ -1,6 +1,6 @@
 /*
  * File: CarouselCampaignsActivity.kt
- * Purpose: SIN177 (A090) – the "📲 WhatsApp carousel campaigns" screen (Posts page → 📲 Carousel campaigns).
+ * Purpose: SIN-A03 (A090) – the "📲 WhatsApp carousel campaigns" screen (Posts page → 📲 Carousel campaigns).
  * What it does: - Shows every campaign from the campaign engine: title, Meta approval (APPROVED / PENDING / REJECTED),
  *                 status, who receives it, when, sent · failed · queued · clicks.
  *               - Per campaign: Send now, Schedule (date + time pickers, East Africa Time), Switch automatic ON,

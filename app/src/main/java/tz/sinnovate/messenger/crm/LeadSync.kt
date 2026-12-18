@@ -1,12 +1,12 @@
 /*
  * File: crm/LeadSync.kt
- * Purpose: SIN-175.05 – copy the CRM leads to the owner's private Google Sheet, and the Leads settings.
+ * Purpose: SIN-A01.05 – copy the CRM leads to the owner's private Google Sheet, and the Leads settings.
  * What it does: Keeps the Leads settings in files/crm_leads_sync.json (capture on/off, the Apps Script web-app link and
  *               its secret, last result). After a lead changes, sends the leads not yet copied to the web app
  *               (tools/apps-script/LeadsSheet.gs) on a background thread; the web app upserts one row per lead in the
  *               owner's Sheet. Off until a link and secret are set; the list on the phone works without it.
  *               Nothing is sent to customers from here.
- * Created: 2026-12-18 (SIN-175, A089)
+ * Created: 2026-12-18 (SIN-A01, A089)
  */
 package tz.sinnovate.messenger
 
@@ -39,7 +39,7 @@ object LeadSync {
         File(ctx.applicationContext.filesDir, FILE).writeText(o.toString())
     }
 
-    // [m_crm_LeadSync_P002] SIN-175.01 capture switch – on by default (leads stay on this phone)
+    // [m_crm_LeadSync_P002] SIN-A01.01 capture switch – on by default (leads stay on this phone)
     fun capture(ctx: Context): Boolean = read(ctx).optBoolean("capture", true)
     fun setCapture(ctx: Context, on: Boolean) = write(ctx) { it.put("capture", on) }
 

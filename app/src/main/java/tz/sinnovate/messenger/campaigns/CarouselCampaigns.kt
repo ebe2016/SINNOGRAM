@@ -1,6 +1,6 @@
 /*
  * File: CarouselCampaigns.kt
- * Purpose: SIN177 (A090) – WhatsApp swipe-card (carousel) campaigns from SINNOGRAM.
+ * Purpose: SIN-A03 (A090) – WhatsApp swipe-card (carousel) campaigns from SINNOGRAM.
  * What it does: Talks to the campaign engine on jazapepmis.svt.ac.tz (campaign_api.php, header X-Campaign-Key):
  *               lists campaigns (Meta approval, status, sent / failed / queued / clicks), sends one now, schedules it
  *               (East Africa Time), switches an automatic campaign on, pauses, sends a draft to Meta for approval and

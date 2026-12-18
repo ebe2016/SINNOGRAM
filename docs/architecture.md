@@ -62,8 +62,8 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `overlay/BubbleCycle.kt` | 44 | Decide what a tap on the floating icon should do (A026). |
 | `overlay/BubbleTap.kt` | 38 | Decide whether a floating-icon touch is a tap, a drag, or a long press (A023, A024). |
 | `campaigns/CampaignWorkspace.kt` | 198 | A068 – the Posts, Select & Sender and Audience pages of the five-button bar, plus the |
-| `campaigns/CarouselCampaigns.kt` | 100 | SIN177 (A090) – talks to the WhatsApp carousel campaign engine (jazapepmis campaign_api.php): list, send, schedule, pause, Meta approval. |
-| `campaigns/CarouselCampaignsActivity.kt` | 180 | SIN177 (A090) – the 📲 Carousel campaigns screen (Posts page). |
+| `campaigns/CarouselCampaigns.kt` | 100 | SIN-A03 (A090) – talks to the WhatsApp carousel campaign engine (jazapepmis campaign_api.php): list, send, schedule, pause, Meta approval. |
+| `campaigns/CarouselCampaignsActivity.kt` | 180 | SIN-A03 (A090) – the 📲 Carousel campaigns screen (Posts page). |
 | `engine/CatchUpReceiver.kt` | 20 | Wake the auto-reply catch-up when a deferred window (sleep, quiet, retry) ends (A023). |
 | `crm/ChatImport.kt` | 104 | Understands the text file WhatsApp makes with "Export chat". |
 | `engine/ChatOpener.kt` | 81 | Open one WhatsApp chat by name for the scans (A045). |
@@ -98,8 +98,8 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `core/ImageUtil.kt` | 121 | Prepares photos so the AI can look at them. |
 | `crm/ImportActivity.kt` | 232 | Brings a WhatsApp "Export chat" into SINNO MESSENGER. |
 | `crm/InboxLogic.kt` | 62 | A064 (redesign phase 1, step 2) – the Inbox: Waiting, Officer and Handled, from the records the app already keeps. |
-| `crm/Leads.kt` | — | SIN-175 (CRM – Leads list): leads from customer messages, status, weekly summary, follow-up task. |
-| `crm/LeadSync.kt` | — | SIN-175.05: Leads settings and the copy to the owner's private Google Sheet (tools/apps-script/LeadsSheet.gs). |
+| `crm/Leads.kt` | — | SIN-A01 (CRM – Leads list): leads from customer messages, status, weekly summary, follow-up task. |
+| `crm/LeadSync.kt` | — | SIN-A01.05: Leads settings and the copy to the owner's private Google Sheet (tools/apps-script/LeadsSheet.gs). |
 | `ui/InfoMode.kt` | 529 | Shared Info mode for the floating panel, the main screen and Settings (A025). |
 | `update/InstallPrompts.kt` | 208 | SINNOGRAM's own in-app cards for installing an update (A030). |
 | `update/InstallStatusReceiver.kt` | 18 | Receive PackageInstaller session status even if Settings is not in front (A027). |

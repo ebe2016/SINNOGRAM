@@ -1,18 +1,18 @@
 /*
  * File: tools/apps-script/LeadsSheet.gs
- * Purpose: SIN-175.05 – the Google Apps Script web app that copies SINNOGRAM's CRM leads into the owner's PRIVATE
+ * Purpose: SIN-A01.05 – the Google Apps Script web app that copies SINNOGRAM's CRM leads into the owner's PRIVATE
  *          Google Sheet (names and phone numbers: keep the Sheet shared with nobody).
  * What it does:
  *   - doPost(action = "leads"): upserts one row per lead (key = the chat key from the phone) in the "Leads" tab:
  *     a changed lead overwrites its row; new leads are added at the bottom; rows are never deleted.
  *   - Every call needs the shared secret (TOKEN); a wrong secret changes nothing.
  * Setup (owner, once):
- *   1. Make a new Google Sheet in your own account (e.g. "SINNOGRAM — SIN-175 — CRM Leads"); do not share it.
+ *   1. Make a new Google Sheet in your own account (e.g. "SINNOGRAM — SIN-A01 — CRM Leads"); do not share it.
  *   2. Extensions → Apps Script → paste this file → Project settings → Script properties:
  *        TOKEN = a long random secret
  *   3. Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone → copy the /exec link.
  *   4. In SINNOGRAM: Inbox → Leads → ⚙ Google Sheet → paste the link and the secret → Save.
- * Created: 2026-12-18 (SIN-175, A089)
+ * Created: 2026-12-18 (SIN-A01, A089)
  */
 
 // [LS_P001] Column layout of the Leads tab

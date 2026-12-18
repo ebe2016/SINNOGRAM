@@ -7,7 +7,7 @@
  *               (Quick actions = Actions), "officer" and "waiting" (= Inbox); "home" is new. Nothing stored is renamed.
  *               The compact floating card and the half-screen panel keep their tab chips (no bar there).
  * Created: 2026-12-09 (A063)
- * Changed: 2026-12-18 (SIN-175.02, A089): Inbox gains a fourth list, Leads (CRM), after Handled.
+ * Changed: 2026-12-18 (SIN-A01.02, A089): Inbox gains a fourth list, Leads (CRM), after Handled.
  */
 package tz.sinnovate.messenger
 
@@ -25,7 +25,7 @@ object NavShell {
     const val TAB_OFFICER = "officer"
     const val TAB_WAITING = "waiting"
     const val TAB_HANDLED = "handled"          // A064: Inbox → Handled (bar screens only)
-    const val TAB_LEADS = "leads"              // SIN-175.02: Inbox → Leads (CRM, bar screens only)
+    const val TAB_LEADS = "leads"              // SIN-A01.02: Inbox → Leads (CRM, bar screens only)
 
     // A064: the Inbox lists, in the order shown
     val INBOX_TABS = listOf(TAB_WAITING, TAB_OFFICER, TAB_HANDLED, TAB_LEADS)

@@ -1,18 +1,44 @@
-# Sinnovate request numbering — canonical standard (corrected 18 December 2026)
+<!--
+  File: docs/REQUEST_NUMBERING_STANDARD.md
+  Purpose: The agreed Sinnovate request numbering format, for every project and every developer / AI agent.
+  What it does: States the XXX-A01 format, the project codes, the sequence and sub-item rules, where the register
+                lives, and how older numbers are kept (Historical ID column). Lists the requests renumbered so far.
+  Created: 2026-12-18 · Corrected: 2026-12-18 20:45 EAT (restored the agreed XXX-A01 format; SIN### withdrawn)
+-->
+# Sinnovate request numbering — agreed standard
 
-## Primary reference
-Every request uses **SIN** followed by three decimal digits: `SIN001`, `SIN002`, ... `SIN174`, `SIN175`. Continue sequentially; if the sequence exceeds 999, agree on an extension before issuing it.
+## Format
+Every request is numbered **`XXX-A01: Description`**
 
-- Highest previously reported: **SIN174**; the next candidate is **SIN175**, subject to checking that the central register has not already allocated it.
-- Subitems append a dot and number: `SIN175.1`, `SIN175.2`, `SIN175.3`.
-- Assigned IDs are immutable and **never reused**, even for cancelled, superseded or rejected work.
-- A revision keeps the original SIN reference. New independent requests receive the next unallocated SIN number.
-- **SIN173** is attributed to **Grok**, not ChatGPT. Preserve the actual developer attribution and audit trail.
-- The central SIN register is the authoritative allocation source. Project-specific Google Sheets and GitHub issues/PRs/docs must carry the same SIN ID.
-- Master tracker IDs and project codes (SNG, ERM, SVT, etc.) are optional cross-references only, **not** the primary request number.
-- Before creating a request, inspect the central sheet for the highest allocated SIN number and any existing request with the same scope; never assign an ID by guessing.
-- Record description, project/repository, date, requester, developer/agent, status, priority, source, GitHub issue/PR, cross-reference IDs and history separately.
-- General technology opportunities belong in **Sinnovate Tech Brief**; project-related items are also copied/linked to the respective application sheet with the **same SIN ID**.
+- **XXX** = the three-letter project or repository code, e.g. **SIN** = SINNOGRAM, **ERM** = ERMS.
+- Sequence: **A01 → A02 → … → A99 → B01 → B02 …**, continuing alphabetically, separately for each project code.
+- Sub-items: **.01, .02, .03 …** (e.g. `SIN-A03.01`).
+- Assigned numbers are **never reused**, even for cancelled, superseded or rejected work.
+- A revision keeps its original number; a new independent request takes the next free number for that project.
+
+Examples:
+
+    SIN-A01: CRM Leads Management
+    SIN-A02: Rust/Tauri Feasibility Assessment
+    ERM-A01: ERMS Update Functionality
+
+## Register and older numbers
+- The register is the Google Sheet **Sinnovate Tech Brief** (sheet "Register"). Check it for the next free number
+  before issuing one; never guess.
+- Numbers used before this standard (e.g. `SIN-175`, `SIN177`, `AI-11.03`) are **not** reused or deleted: they go in
+  the register's own **Historical ID** column, and release notes mention them as "Historical IDs".
+- Commit messages already pushed keep their old numbers (git history is not rewritten).
+- The `SIN###` numbering written here earlier on 18 Dec 2026 was a mistake and is withdrawn.
+
+## Renumbered on 18 Dec 2026
+
+| ID | Description | Project / release | Historical ID |
+|---|---|---|---|
+| SIN-A01 (.01–.06) | CRM Leads Management | SINNOGRAM A089 | SIN-175 (SIN-175.01–.06) |
+| SIN-A02 | Rust/Tauri Feasibility Assessment | SINNOGRAM | — |
+| SIN-A03 (.01–.04) | WhatsApp swipe-card (carousel) campaigns – SINNOGRAM screen, JAZAPEPMIS opt-in and licence-server engine (ver011), svt.ac.tz admin page | SINNOGRAM A090 · JAZAPEPMIS 1.0.39 / server ver011 · svt.ac.tz | SIN177 (SIN177.1–.4), SIN-174 |
+| SIN-A04 | Code organised into 12 feature folders | SINNOGRAM A089 | SIN-176 |
+| ERM-A01 | ERMS Update Functionality | ERMS Reports Helper | — |
 
 ## For Claude, ChatGPT, Grok, Codex and developers
-Do not use the obsolete `XXX-A01` convention to number requests. It was an earlier misunderstanding and is superseded by `SIN###`. Do not relabel existing records without checking their historical identifiers; preserve legacy IDs as cross-references where needed.
+Use only `XXX-A01`. Put the same number in commit messages, release notes, code comments and the register row.

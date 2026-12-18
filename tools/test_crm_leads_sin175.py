@@ -1,12 +1,12 @@
 """
 File: tools/test_crm_leads_sin175.py
-Purpose: SIN-175.01–.06 (A089) – checks for the CRM Leads list.
+Purpose: SIN-A01.01–.06 (A089) – checks for the CRM Leads list.
 What it does: Mirrors the pure rules of crm/Leads.kt (topic detection in English and Swahili, interest, merge,
               status order, weekly summary) and checks them on real-looking customer messages; then checks the
               wiring: capture only for 1-to-1 chats in WaListenerService, the Leads tab in the Inbox, the follow-up
               is only typed into WhatsApp (never sent), the Sheet copy is off until a link + secret are set, and the
               Apps Script needs the secret.
-Created: 2026-12-18 (SIN-175, A089)
+Created: 2026-12-18 (SIN-A01, A089)
 """
 import pathlib, re, sys
 
@@ -79,7 +79,7 @@ ok(weekly([], now) == "0 new leads this week", "weekly summary with no leads")
 
 # ---- Kotlin wiring ----
 WL = (SRC / "engine/WaListenerService.kt").read_text()
-hook = WL.split("SIN-175.01")[1][:500] if "SIN-175.01" in WL else ""
+hook = WL.split("SIN-A01.01")[1][:500] if "SIN-A01.01" in WL else ""
 ok("if (!isGroup)" in hook and "Leads.noteIncoming" in hook, "capture runs only for 1-to-1 chats")
 ok("items.forEach" in hook, "capture uses the masked items (ID numbers never stored in leads)")
 ok("if (group || !LeadSync.capture(ctx)) return false" in LEADS, "Leads.noteIncoming refuses groups and respects the capture switch")
@@ -104,7 +104,7 @@ ok("body.token !== token" in GS and "if (!token ||" in GS, "Apps Script refuses 
 ok("deleteRow" not in GS, "Apps Script never deletes rows")
 for p in [SRC / "crm/Leads.kt", SRC / "crm/LeadSync.kt", ROOT / "tools/apps-script/LeadsSheet.gs"]:
     head = p.read_text()[:2000]
-    ok(all(k in head for k in ("File:", "Purpose:", "What it does:", "Created:")) and "SIN-175" in head, f"header with SIN-175 in {p.name}")
+    ok(all(k in head for k in ("File:", "Purpose:", "What it does:", "Created:")) and "SIN-A01" in head, f"header with SIN-A01 in {p.name}")
 
-print("FAILED: %d" % FAILED if FAILED else "all SIN-175 checks passed")
+print("FAILED: %d" % FAILED if FAILED else "all SIN-A01 checks passed")
 sys.exit(1 if FAILED else 0)
