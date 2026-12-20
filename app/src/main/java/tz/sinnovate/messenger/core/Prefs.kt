@@ -104,6 +104,12 @@ class Prefs(ctx: Context) {
         get() = bool("coexist_active", false)
         set(v) = put("coexist_active", v)
 
+    // A092: "Cloud API bot active (backup mode)" – the same saved switch as coexistActive (coexist_active,
+    // off by default), under the name used by the A092 Cloud API coexistence work
+    var cloudBotBackupMode: Boolean
+        get() = coexistActive
+        set(v) { coexistActive = v }
+
     // Which AI answers first: "openai", "claude" or "gemini"
     var provider: String
         get() = str("provider", "openai")

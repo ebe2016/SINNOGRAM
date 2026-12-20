@@ -12,7 +12,10 @@
  *               link template only to registered customers an officer marked as matched.
  *               The state and registrations live in files/customer_private/, which is left out of backups.
  * Created: 2026-12-10 (A070)
- * Changed: 2026-12-16 (A084, INT-04): with Mobile-money payments on (SnippePay), How to pay asks for any missing
+ * Changed: 2026-12-20 (A092): a registration form left unfinished expires after 20 minutes (was 24 hours);
+ *          CANCEL / STOP / ACHA / SITISHA / RESET, 0 / MENU / MENYU and PEPMIS leave an active registration or
+ *          payment form (PEPMIS clears it and SINNOGRAM does not answer, so the Cloud API bot can).
+ *          2026-12-16 (A084, INT-04): with Mobile-money payments on (SnippePay), How to pay asks for any missing
  *          name / email, shows the fee from the live course record and, after "1", sends the Snippe PIN prompt to
  *          the customer's phone; the receipt comes in the same chat (SnippePay poll). Off = the link, as before.
  */
@@ -31,7 +34,8 @@ object CustomerFlow {
     const val PRIVATE_DIR = "customer_private"
     private const val STATE_FILE = "customer_state.json"
     private const val REG_FILE = "customer_registrations.json"
-    private const val FORM_MAX_AGE_MS = 24L * 3_600_000L
+    // A092: an unfinished registration form expires after 20 minutes (was 24 hours), so it stops trapping later messages
+    private const val FORM_MAX_AGE_MS = 20L * 60_000L
     private const val COURSES_PAGE = "https://svt.ac.tz/courses"
     private val DATE_FMT = DateTimeFormatter.ofPattern("d MMMM yyyy (EEEE)", Locale.US)
 
@@ -276,11 +280,13 @@ object CustomerFlow {
     }
 
     // [A084_P003] The customer's answer while paying
-    private fun snpStep(ctx: Context, prefs: Prefs, chat: ChatStore.Chat, o: JSONObject, text: String): Reply {
+    // A092: returns null when the customer typed PEPMIS (payment form cleared, SINNOGRAM does not answer)
+    private fun snpStep(ctx: Context, prefs: Prefs, chat: ChatStore.Chat, o: JSONObject, text: String): Reply? {
         val key = chat.key
         val t = text.trim()
-        if (CustomerButtons.isCancel(t)) { saveSnp(ctx, key, null); return Reply("Payment stopped. Reply 0 or MENU for the main menu.", logLine = "payment cancelled") }
-        if (CustomerButtons.numberChoice(t) == 0 || t.equals("menu", true) || t.equals("menyu", true)) { saveSnp(ctx, key, null); return menu(ctx, prefs, chat) }
+        if (isPepmis(t)) { saveSnp(ctx, key, null); return null }
+        if (CustomerButtons.isCancel(t) || isReset(t)) { saveSnp(ctx, key, null); return Reply("Payment stopped. Reply 0 or MENU for the main menu.", logLine = "payment cancelled") }
+        if (isMenuWord(t)) { saveSnp(ctx, key, null); return menu(ctx, prefs, chat) }
         if (CustomerButtons.looksLikePin(t) && o.optString("step") != S_PHONE) {
             return Reply("Please never send your PIN here. Enter it only on your phone's payment prompt.", logLine = "PIN-like message during payment (warned; not repeated)")
         }
@@ -368,6 +374,20 @@ object CustomerFlow {
         } else text
     }
 
+    // A092: words that leave an active registration or payment form
+    private fun isReset(text: String): Boolean = CustomerButtons.normalize(text) == "reset"
+
+    private fun isMenuWord(text: String): Boolean {
+        val n = CustomerButtons.normalize(text)
+        return CustomerButtons.numberChoice(text) == 0 || n == "menu" || n == "menyu"
+    }
+
+    // "PEPMIS" or "PEPMIS ..." (any case): the customer wants the PEPMIS / Cloud API bot menu
+    private fun isPepmis(text: String): Boolean {
+        val n = CustomerButtons.normalize(text)
+        return n == "pepmis" || n.startsWith("pepmis ")
+    }
+
     // null = not a customer-button reply: the normal AI reply goes ahead
     fun handle(ctx: Context, prefs: Prefs, chat: ChatStore.Chat, text: String, firstContact: Boolean): Reply? {
         val key = chat.key
@@ -440,7 +460,8 @@ object CustomerFlow {
         return Reply("Registration (reply CANCEL any time to stop).\nWhat is your full name?", logLine = "registration started")
     }
 
-    private fun formStep(ctx: Context, prefs: Prefs, chat: ChatStore.Chat, f: JSONObject, text: String): Reply {
+    // A092: returns null when the customer typed PEPMIS (form cleared, SINNOGRAM does not answer)
+    private fun formStep(ctx: Context, prefs: Prefs, chat: ChatStore.Chat, f: JSONObject, text: String): Reply? {
         val key = chat.key
         val t = text.trim()
         fun save(next: String, msg: String, log: String = "registration: $next"): Reply {
@@ -449,10 +470,20 @@ object CustomerFlow {
             saveState(ctx, key, o.put("form", f))
             return Reply(msg, logLine = log)
         }
-        if (CustomerButtons.isCancel(t)) {
+        if (isPepmis(t)) {
+            val o = stateOf(ctx, key) ?: JSONObject()
+            o.remove("form"); saveState(ctx, key, o)
+            return null
+        }
+        if (CustomerButtons.isCancel(t) || isReset(t)) {
             val o = stateOf(ctx, key) ?: JSONObject()
             o.remove("form"); saveState(ctx, key, o)
             return Reply("Registration stopped. Reply 0 or MENU for the main menu.", logLine = "registration cancelled")
+        }
+        if (isMenuWord(t)) {
+            val o = stateOf(ctx, key) ?: JSONObject()
+            o.remove("form"); saveState(ctx, key, o)
+            return menu(ctx, prefs, chat)
         }
         val list = courses(prefs)
         fun courseQuestion(): String =

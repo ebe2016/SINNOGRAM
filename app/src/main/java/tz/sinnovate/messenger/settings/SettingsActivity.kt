@@ -483,7 +483,11 @@ class SettingsActivity : Activity() {
             "Turn this ON while coexistence is active and the Cloud API bot is answering this " +
             "number. The app then stays silent and only logs. Turn it OFF to let the app reply.",
             0.85f, false, UiKit.MUTED))
-        val coexist = UiKit.switch(this, "Cloud API bot is active on this number", prefs.coexistActive) { on -> prefs.coexistActive = on }
+        val coexist = UiKit.switch(this, "Cloud API bot active (backup mode)", prefs.cloudBotBackupMode) { on -> prefs.cloudBotBackupMode = on }
+        backup.addView(UiKit.label(this,
+            "Pause automatic replies and menus on WhatsApp Business while bot.sinnovateinstitute.ac.tz is handling that number. " +
+            "Incoming messages are still logged, leads are still tracked, and Smart Reply Studio still works when you use it yourself.",
+            0.85f, false, UiKit.MUTED))
         backup.addView(coexist)
         c.addView(backup)
         }
