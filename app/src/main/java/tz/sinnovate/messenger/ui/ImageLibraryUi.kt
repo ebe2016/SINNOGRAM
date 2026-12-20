@@ -457,7 +457,7 @@ object ImageLibraryUi {
         val deleteBtn = UiKit.button(ctx, "🗑 Delete image", primary = false) {
             val confirm = AlertDialog.Builder(ctx)
                 .setTitle("Delete image?")
-                .setMessage("Delete "${entry.title}" from the library?")
+                .setMessage("Delete \"${entry.title}\" from the library?")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Delete") { _, _ ->
                     ImageLibraryStore.delete(ctx, entry.id)

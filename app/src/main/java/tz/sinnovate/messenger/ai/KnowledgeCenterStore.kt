@@ -438,7 +438,7 @@ object KnowledgeCenterStore {
         val system = "You are an AI training advisor for Sinnovate Institute's WhatsApp assistant. " +
             "Review the current instructions and recent mistakes, and propose 1 to 4 concise, actionable, " +
             "non-duplicate instruction lines to improve reply quality. Return ONLY a JSON array of objects, " +
-            "each with keys "suggestion" (one clear rule sentence) and "reason" (short rationale)."
+            "each with keys \"suggestion\" (one clear rule sentence) and \"reason\" (short rationale)."
         val userMsg = "CURRENT INSTRUCTIONS:\n$currentRules\n\nRECENT MISTAKES:\n" +
             recentMistakes.ifBlank { "(none recorded)" }
         val (_, raw) = AiClient.askWithFallback(prefs, system, listOf(AiClient.Msg("user", userMsg)))

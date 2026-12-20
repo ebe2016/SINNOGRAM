@@ -2,7 +2,7 @@
  * File: ImagePickActivity.kt
  * Purpose: Transparent helper Activity to pick an image from the device gallery from any context
  *          (MainActivity, FloatingBubble overlay, or Smart Reply Studio dialog).
- * What it does: Opens Android's ACTION_OPEN_DOCUMENT picker for image/*, decodes the chosen bitmap
+ * What it does: Opens Android's ACTION_OPEN_DOCUMENT picker for image files, decodes the chosen bitmap
  *               using ScreenshotTeaching.read() on a background thread, and invokes the caller's callback.
  * Created: 2026-12-20
  */

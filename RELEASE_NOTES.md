@@ -1,3 +1,26 @@
+A091 – Train AI (Knowledge Center) and Images: two new bottom-bar tabs, also inside Smart Reply Studio, with cloud suggestions, screenshot teaching, and an AI image studio (Gemini and OpenAI).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirements: Train AI / Knowledge Center tab, Images tab, Smart Reply Studio tabs, multi-provider image generation and cross-AI editing (asked by Ismail on 20 Dec 2026). No tracker ID was given for this request.
+
+What is new:
+- Bottom bar: two new tabs after Audience, 🧠 Train AI and 🖼 Images. The 7-button bar scrolls sideways on narrow screens. Existing tabs and their saved names are unchanged.
+- Smart Reply Studio (the reply dialog over WhatsApp) now has three tabs at the top: Reply (unchanged), Train AI and Images. Both use the same screens as the bottom-bar tabs.
+- Train AI (Knowledge Center), split in two:
+  - Upper part, Cloud suggestions: suggestions from Reply review (daily reports and findings), the Instruction supervisor, draft rules in the Instruction register, and the "✨ Suggest improvements" button. Each one has "Send to proposals ↓" and "Dismiss".
+  - "📷 Screenshot & teach" captures the screen through SINNO accessibility (Android 11+, the overlay and dialog step aside for the capture), or "🖼 Gallery" picks a picture. Circle or mark the area, add a note, Analyze; the marked picture is saved in Images (Source) and the suggested rule goes to your proposals.
+  - Lower part, Your proposals: edit each proposal, then Accept, Save edit or Reject. Accepting adds the rule to Instructions for the AI through the existing save, so the Instruction register, the Google Sheet and the Cloud API bot stay in sync. Nothing is added without your tap. Accepted rules are listed with their INS-NNNN ID and a Retire button.
+  - Proposals are kept in a new file knowledge_center_proposals.json. No setting is renamed.
+- Images: a library in a new folder image_library/ with All · Source / Teaching · Generated · For Replies filters, saved prompt ideas, a thumbnail grid and a preview with Mark for Replies, Edit with AI, Share to WhatsApp and Delete.
+  - AI Image Studio: generate with Gemini (gemini-2.5-flash-image, default) or OpenAI (gpt-image-1), "✨ Polish prompt" with your configured AI, Generate now or Save for later.
+  - Edit with AI: edit any saved image with Gemini or OpenAI (the other provider is preselected); the edited image is saved as a new image linked to the original.
+  - Add image from the gallery or by capturing the screen.
+- New gallery picker screen ImagePickActivity (works from the app and from the floating panel).
+- New test tools/test_knowledge_center_images.py.
+
+Package id and signing key are unchanged, so this installs over A090. The release file is SINNOGRAM_A091.apk (exactly one APK).
+
 A090 – SIN-A03: WhatsApp swipe-card (carousel) campaigns – send, schedule and pause from SINNOGRAM.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
