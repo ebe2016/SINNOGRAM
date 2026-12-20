@@ -56,7 +56,7 @@ object SearchIndex {
         Place("How the AI should reply", "Settings › How the AI should reply", "✍", "settings:persona", "instructions rules persona tone"),
         Place("Which chats", "Settings › Which chats", "💬", "settings:chats", "groups ignore reply only business"),
         Place("Waiting and Officer lists", "Settings › Waiting and Officer lists", "📑", "settings:lists", "tabs lists clear confirm"),
-        Place("Backup mode (Cloud API bot)", "Settings › Backup mode", "☁", "settings:backup", "cloud api bot coexistence"),
+        Place("Backup mode (Cloud API bot)", "Settings › Backup mode", "☁", "settings:backup", "cloud api bot coexistence cloud api bot active backup mode pause automatic replies menus"),
         Place("Photos", "Settings › Photos", "📷", "settings:photos", "images pictures live photos"),
         Place("Knowledge for the AI", "Settings › Knowledge for the AI", "📚", "settings:knowledge", "website courses svt knowledge refresh"),
         Place("Floating icon over WhatsApp", "Settings › Floating icon over WhatsApp", "◉", "settings:floating", "bubble overlay icon lock screen whatsapp only"),

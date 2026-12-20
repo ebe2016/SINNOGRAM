@@ -1,3 +1,17 @@
+A092 – Cloud API bot coexistence: unfinished registration forms expire after 20 minutes, PEPMIS / MENU / RESET leave a form, and the backup-mode switch is clearer.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirements: split the shared WhatsApp number cleanly so SINNOGRAM and the Cloud API PHP bot (bot.sinnovateinstitute.ac.tz) stop stepping on each other (asked through PEPMIS on 20 Dec 2026). No tracker ID was given for this request.
+
+What is new:
+- Registration forms: an unfinished registration form now expires after 20 minutes (it was 24 hours), so an abandoned form no longer traps later messages with "That email does not look right". The payment form inside WhatsApp already expired after 30 minutes and is unchanged.
+- Leaving a form: while a registration or payment form is active, RESET now stops it (like CANCEL / STOP / ACHA / SITISHA), and 0 / MENU / MENYU clear it and show the main menu (registration did not accept these before). PEPMIS (alone or followed by more words) clears the form and SINNOGRAM does not answer, so the Cloud API bot can take that message.
+- Backup mode: Settings › Backup mode (Cloud API bot) has the switch "Cloud API bot active (backup mode)" with a short explanation. It is the same saved switch as before ("Cloud API bot is active on this number", off by default), so nothing changes until you turn it on. When it is on, SINNOGRAM sends no automatic replies and no customer menus or forms; incoming messages are still logged, leads are still tracked, and Smart Reply Studio still works when you use it yourself.
+- New test tools/test_cloud_bot_coexistence_a092.py.
+
+Package id and signing key are unchanged, so this installs over A091. The release file is SINNOGRAM_A092.apk (exactly one APK).
+
 A091 – Train AI (Knowledge Center) and Images: two new bottom-bar tabs, also inside Smart Reply Studio, with cloud suggestions, screenshot teaching, and an AI image studio (Gemini and OpenAI).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

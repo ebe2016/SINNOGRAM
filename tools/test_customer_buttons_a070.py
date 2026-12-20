@@ -203,7 +203,7 @@ ok("store.noteOfficer(chatKey, chatName, pkg, CustomerButtons.maskDigits(text), 
 # flow: no network, no SVT calls, no PIN request, ID never echoed
 for code, name in [(CF, "CustomerFlow"), (CS, "CustomerSender"), (CB, "CustomerButtons"), (CA, "CustomerButtonsActivity")]:
     ok(not re.search(r"HttpURLConnection|openConnection|URL\(|OkHttp|Socket\(", code), name + " makes no network call")
-ok(not re.search(r"pepmis|new\.svt|api\.svt|svt\.ac\.tz/api", CF + CS + CA + CB), "no SVT system endpoint")
+ok(not re.search(r"new\.svt|api\.svt|svt\.ac\.tz/api|https?://[^\" ]*pepmis", CF + CS + CA + CB), "no SVT system endpoint")  # A092: the PEPMIS breakout word in CustomerFlow is allowed
 ok("object SvtMatchHook" in CF and '"off" else "no SVT matching service is connected (nothing was sent)"' in CF, "SVT hook is a placeholder that sends nothing")
 ok(not re.search(r'\$\{?f\.optString\("idNumber"\)', CF) and "NIDA number: received" in CF and "Passport number: received" in CF, "summary never repeats the ID number")
 pin_strings = [x for x in re.findall(r'"([^"\n]*)"', CF) if re.search(r"(?i)\b(pin|password)\b", x) and "PIN-like" not in x]

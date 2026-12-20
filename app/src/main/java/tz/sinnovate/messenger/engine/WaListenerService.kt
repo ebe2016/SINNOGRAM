@@ -464,7 +464,9 @@ class WaListenerService : NotificationListenerService() {
         if (!prefs.enabled) return "auto-reply is off"
         val pauseAll = prefs.pauseAllUntil
         if (pauseAll > System.currentTimeMillis()) return "paused until " + SleepSchedule.clock(pauseAll, prefs)
-        if (prefs.coexistActive) return "backup mode: Cloud API bot is active"
+        // A092: cloudBotBackupMode is the same switch as coexistActive; it is checked here, before the customer
+        // buttons (menu, keywords, registration / payment forms) and before the delayed AI reply
+        if (prefs.cloudBotBackupMode) return "backup mode: Cloud API bot is active"
         val group = isGroup || store.chat(chatKey)?.group == true || chatGroup[chatKey] == true
         GroupGuard.skipGroupReason(
             group, prefs.groups, prefs.groupApprovalRequired,

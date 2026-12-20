@@ -216,7 +216,7 @@ object HelpTexts {
         "settings_sleep" to "Overnight silence and Sleep now until… Times use this phone's clock, in 12-hour (with AM/PM) or 24-hour form — choose with the gear beside Start and End. Incoming messages are left as Waiting, with no burst of replies when sleep ends.",
         "settings_knowledge" to "The website and timetable text the AI uses to answer, and how often it is refreshed.",
         "settings_photos" to "Whether the AI may look at photos from live or imported chats.",
-        "settings_backup" to "When the Cloud API bot is answering this number, turn this on so this app stays silent and only logs.",
+        "settings_backup" to "Cloud API bot active (backup mode): when the Cloud API bot (bot.sinnovateinstitute.ac.tz) is answering this number, turn this on so this app stays silent and only logs. It pauses automatic replies and the customer menus, including registration and payment forms. Incoming messages are still logged, leads are still tracked, and Smart Reply Studio still works when you use it yourself.",
         "header_menu" to "The three lines open the modules drawer: Quick actions, Officer list, Waiting, Sleep schedule, Group check, Auto-reply / Send mode, Knowledge / AI, Updates, Settings, Help / Info and About. Tap outside the drawer to close it.",
         "header_profile" to "Opens the profile menu: profile setup, lock with a PIN, daily stats, working hours, export and backup, plus General settings for text size, window, floating icon, sleep, AI, updates and other app-wide settings.",
         "header_more" to "Window layout (Half screen, Full screen, or the floating card) now lives in the Text size & display section of the settings panel that the title-bar gear opens.",
