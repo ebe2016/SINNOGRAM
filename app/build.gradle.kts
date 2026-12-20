@@ -8,6 +8,8 @@
  *               androidx.core (FileProvider for sharing the backup file). The Supabase
  *               URL and public (anon) key come from gradle.properties into BuildConfig.
  *               A074: FEATURE_URL / FEATURE_TOKEN (Suggest a feature) from the build environment.
+ *               Play Store: release builds (bundleRelease) use the optional upload key from
+ *               SINNOGRAM_UPLOAD_* environment variables, else the fixed debug.keystore.
  * Created: 2026-12-05
  */
 plugins {
@@ -50,6 +52,23 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // Play Store: optional upload key for the release App Bundle (bundleRelease), read only from the
+        // build environment (GitHub secrets in play-store-aab.yml), never from the source. If it is not
+        // set, the release bundle is signed with the same fixed debug.keystore as the direct APK.
+        create("playUpload") {
+            val ks = System.getenv("SINNOGRAM_UPLOAD_KEYSTORE")?.trim().orEmpty()
+            if (ks.isNotEmpty()) {
+                storeFile = file(ks)
+                storePassword = System.getenv("SINNOGRAM_UPLOAD_STORE_PASSWORD")
+                keyAlias = System.getenv("SINNOGRAM_UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("SINNOGRAM_UPLOAD_KEY_PASSWORD")
+            } else {
+                storeFile = file("debug.keystore")
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
     }
 
     buildTypes {
@@ -58,7 +77,8 @@ android {
         }
         getByName("release") {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            // Direct APK builds use assembleDebug, so this only affects bundleRelease / assembleRelease.
+            signingConfig = signingConfigs.getByName("playUpload")
         }
     }
 
