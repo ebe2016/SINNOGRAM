@@ -156,7 +156,7 @@ internal object ScreenshotTeaching {
     }
 }
 
-private class MarkedScreenshot(context: Context, private val image: Bitmap) : View(context) {
+internal class MarkedScreenshot(context: Context, private val image: Bitmap) : View(context) {
     private val frame = RectF()
     private val strokes = mutableListOf<Path>()
     private var current: Path? = null

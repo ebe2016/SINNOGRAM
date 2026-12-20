@@ -127,6 +127,14 @@
         </activity>
 
         <!-- A080: see-through, takes the focus for an instant to read text you copied (SINNO reply) -->
+        <!-- Transparent gallery picker usable from both Activity and overlay contexts -->
+        <activity
+            android:name=".ImagePickActivity"
+            android:exported="false"
+            android:theme="@style/PeekTheme"
+            android:taskAffinity=""
+            android:excludeFromRecents="true" />
+
         <activity
             android:name=".ClipPeekActivity"
             android:exported="false"

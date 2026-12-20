@@ -1468,21 +1468,26 @@ class FloatingBubble(
         barShown = NavShell.showBar(embedded, m)
         navBar = null
         if (barShown) {
-            val bar = LinearLayout(ctx).apply {
+            val navRow = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+            }
+            val bar = android.widget.HorizontalScrollView(ctx).apply {
+                isFillViewport = true
+                isHorizontalScrollBarEnabled = false
                 setBackgroundColor(Color.WHITE)
                 elevation = dp(8).toFloat()
-                setPadding(dp(6), dp(4), dp(6), dp(4))
+                setPadding(dp(4), dp(4), dp(4), dp(4))
                 // stay above Android's own navigation buttons / gesture bar
                 setOnApplyWindowInsetsListener { v, ins ->
                     @Suppress("DEPRECATION")
-                    v.setPadding(dp(6), dp(4), dp(6), dp(4) + ins.systemWindowInsetBottom)
+                    v.setPadding(dp(4), dp(4), dp(4), dp(4) + ins.systemWindowInsetBottom)
                     ins
                 }
+                addView(navRow, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             }
             InfoMode.mark(bar, "nav_bar")
-            navBar = bar
+            navBar = navRow
             root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         body = b
@@ -1664,6 +1669,16 @@ class FloatingBubble(
             NavShell.POSTS -> { CampaignWorkspace.posts(workspaceContext(), b, ::renderBody); applyInfoChrome(); return }
             NavShell.AUDIENCE -> { CampaignWorkspace.audience(workspaceContext(), b); applyInfoChrome(); return }
             NavShell.COLLECTION -> { CampaignWorkspace.collection(workspaceContext(), b, ::renderBody); applyInfoChrome(); return }
+            NavShell.TRAIN_AI -> {
+                KnowledgeCenterUi.render(workspaceContext(), b, prefs, io, ::hideOverlayForShot, ::restoreOverlayAfterShot, ::renderBody)
+                applyInfoChrome()
+                return
+            }
+            NavShell.IMAGES -> {
+                ImageLibraryUi.render(workspaceContext(), b, prefs, io, ::hideOverlayForShot, ::restoreOverlayAfterShot, ::renderBody)
+                applyInfoChrome()
+                return
+            }
         }
         // A065: the small card / half screen open on the compact Actions panel (no tab chips)
         if (!barShown && compactView == ActionsSheet.VIEW_ACTIONS) { renderCompact(b); applyInfoChrome(); return }
@@ -2886,20 +2901,44 @@ class FloatingBubble(
         sel: ReplyAssist.Sel?, quote: ReplyAssist.Quote?, copied: Boolean
     ) {
         val tones = ReplyAssist.STUDIO_TONES.toTypedArray()
-        val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
+        val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(8), dp(12), dp(8)) }
+
+        // 3-tab strip inside Smart Reply Studio: Reply · Train AI · Images
+        val studioTabs = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 0, 0, dp(8))
+        }
+        val replyPane = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val trainPane = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val trainScroll = android.widget.ScrollView(ctx).apply {
+            visibility = View.GONE
+            addView(trainPane)
+        }
+        val imagesPane = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val imagesScroll = android.widget.ScrollView(ctx).apply {
+            visibility = View.GONE
+            addView(imagesPane)
+        }
+
         val picker = android.widget.Spinner(ctx)
         picker.adapter = android.widget.ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, tones)
-        body.addView(picker)
+        replyPane.addView(picker)
         val instruction = EditText(ctx).apply { hint = "Optional custom instruction"; maxLines = 2 }
-        body.addView(instruction)
+        replyPane.addView(instruction)
         val draft = EditText(ctx).apply { hint = "Generating proposed reply…"; minLines = 3; maxLines = 7 }
-        body.addView(draft)
+        replyPane.addView(draft)
         val status = android.widget.TextView(ctx)
-        body.addView(status)
+        replyPane.addView(status)
         val regen = android.widget.Button(ctx).apply { text = "Regenerate" }
-        body.addView(regen)
+        replyPane.addView(regen)
         val undo = android.widget.Button(ctx).apply { text = "Restore original" }
-        body.addView(undo)
+        replyPane.addView(undo)
+
+        body.addView(studioTabs)
+        body.addView(replyPane)
+        body.addView(trainScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(420)))
+        body.addView(imagesScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(420)))
+
         val title = when { sel != null -> "Smart Reply Studio – polish"; copied -> "Smart Reply Studio – copied message"
             quote != null -> "Smart Reply Studio – quoted message"; else -> "Smart Reply Studio" }
         val dlg = android.app.AlertDialog.Builder(ctx).setTitle(title)
@@ -2907,6 +2946,60 @@ class FloatingBubble(
             .setNeutralButton("Insert only", null).setPositiveButton("Send", null).create()
         if (!embedded) dlg.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
         try { dlg.show() } catch (_: Exception) { toast("Could not open Smart Reply Studio"); return }
+
+        val hideStudioAndOverlay = {
+            dlg.window?.decorView?.visibility = View.INVISIBLE
+            hideOverlayForShot()
+        }
+        val restoreStudioAndOverlay = {
+            restoreOverlayAfterShot()
+            dlg.window?.decorView?.visibility = View.VISIBLE
+        }
+        var activeStudioTab = "reply"
+        fun refreshTrainPane() {
+            KnowledgeCenterUi.render(workspaceContext(), trainPane, prefs, io, hideStudioAndOverlay, restoreStudioAndOverlay) {
+                refreshTrainPane()
+            }
+        }
+        fun refreshImagesPane() {
+            ImageLibraryUi.render(workspaceContext(), imagesPane, prefs, io, hideStudioAndOverlay, restoreStudioAndOverlay) {
+                refreshImagesPane()
+            }
+        }
+        val studioTabButtons = mutableMapOf<String, TextView>()
+        fun selectStudioTab(tabKey: String) {
+            activeStudioTab = tabKey
+            replyPane.visibility = if (tabKey == "reply") View.VISIBLE else View.GONE
+            trainScroll.visibility = if (tabKey == "train") View.VISIBLE else View.GONE
+            imagesScroll.visibility = if (tabKey == "images") View.VISIBLE else View.GONE
+            dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.visibility = if (tabKey == "reply") View.VISIBLE else View.GONE
+            dlg.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)?.visibility = if (tabKey == "reply") View.VISIBLE else View.GONE
+            studioTabButtons.forEach { (k, tv) ->
+                val on = k == tabKey
+                tv.setTextColor(if (on) Color.WHITE else GREEN_DARK)
+                tv.typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                tv.background = GradientDrawable().apply {
+                    cornerRadius = dp(14).toFloat()
+                    setColor(if (on) GREEN_DARK else 0xFFE6F4F1.toInt())
+                }
+            }
+            if (tabKey == "train") refreshTrainPane()
+            if (tabKey == "images") refreshImagesPane()
+        }
+        listOf("reply" to "Reply", "train" to "Train AI", "images" to "Images").forEach { (k, label) ->
+            val tv = TextView(ctx).apply {
+                text = label
+                gravity = Gravity.CENTER
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setOnClickListener { selectStudioTab(k) }
+            }
+            studioTabButtons[k] = tv
+            studioTabs.addView(tv, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                rightMargin = dp(4)
+            })
+        }
+        selectStudioTab("reply")
         var generation = 0
         var ready = false
         var officer = false
@@ -4619,7 +4712,9 @@ class FloatingBubble(
                 gravity = Gravity.CENTER
                 maxLines = 3
                 minHeight = dp(52)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, minOf(size() - 1f, 13f))
+                minWidth = dp(56)
+                setPadding(dp(4), dp(2), dp(4), dp(2))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, minOf(size() - 2f, 11.5f))
                 typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                 setTextColor(if (raised) Color.WHITE else if (on) GREEN_DARK else MUTED)
                 contentDescription = NavShell.label(item) + (if (badge.isNotEmpty()) ", $badge waiting" else "")
@@ -4632,9 +4727,15 @@ class FloatingBubble(
                 if (raised) elevation = dp(6).toFloat()
                 setOnClickListener { navTap(item) }
             }
-            InfoMode.mark(btn, when (item) { NavShell.HOME -> "nav_home"; NavShell.INBOX -> "nav_inbox"; else -> "nav_actions" })
+            InfoMode.mark(btn, when (item) {
+                NavShell.HOME -> "nav_home"
+                NavShell.INBOX -> "nav_inbox"
+                NavShell.TRAIN_AI -> "nav_train_ai"
+                NavShell.IMAGES -> "nav_images"
+                else -> "nav_actions"
+            })
             bar.addView(btn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                setMargins(dp(4), if (raised) 0 else dp(2), dp(4), dp(2))
+                setMargins(dp(2), if (raised) 0 else dp(2), dp(2), dp(2))
             })
         }
     }
@@ -4653,6 +4754,16 @@ class FloatingBubble(
     }
 
     private fun workspaceContext(): Context = embedAct ?: ctx
+
+    private fun hideOverlayForShot() {
+        panelView?.visibility = View.INVISIBLE
+        bubbleView?.visibility = View.INVISIBLE
+    }
+
+    private fun restoreOverlayAfterShot() {
+        panelView?.visibility = View.VISIBLE
+        bubbleView?.visibility = View.VISIBLE
+    }
 
     // A076: header with ⚙ (opens the Quick actions editor), tab chips when there is more than one tab,
     // then the buttons of the chosen tab in its saved order; Close always last.

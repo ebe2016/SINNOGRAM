@@ -40,6 +40,8 @@ object SearchIndex {
         Place("Posts", "App › Posts", "📝", "tab:" + NavShell.POSTS, "create post campaign drafts"),
         Place("Select & Sender", "App › Posts › Select & Sender", "📤", "tab:" + NavShell.COLLECTION, "saved posts share send campaign"),
         Place("Audience", "App › Audience", "👥", "tab:" + NavShell.AUDIENCE, "customers pools ai rule contacts list"),
+        Place("Train AI", "App › Train AI", "🧠", "tab:" + NavShell.TRAIN_AI, "knowledge center train ai cloud suggestions proposals screenshot teach"),
+        Place("Images", "App › Images", "🖼", "tab:" + NavShell.IMAGES, "images studio gemini openai generate edit visual reply gallery"),
         Place("Customer buttons", "App › Customer buttons", "☰", "screen:customer_buttons", "menu courses next sessions how to pay register login officer numbered"),
         Place("Floating buttons", "Settings › Floating icon › Floating buttons", "🔘", "screen:floating_buttons", "extra buttons overlay long press"),
         Place("Suggest a feature", "Settings › About › Suggest a feature", "💡", "screen:feature", "idea feedback request new feature screenshot"),
