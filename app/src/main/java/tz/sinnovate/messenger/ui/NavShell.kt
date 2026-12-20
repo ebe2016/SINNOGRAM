@@ -18,6 +18,8 @@ object NavShell {
     const val POSTS = "posts"
     const val AUDIENCE = "audience"
     const val COLLECTION = "collection"
+    const val TRAIN_AI = "train_ai"
+    const val IMAGES = "images"
 
     // Stored panel_tab values (unchanged meaning; "home" added in A063)
     const val TAB_HOME = "home"
@@ -30,13 +32,15 @@ object NavShell {
     // A064: the Inbox lists, in the order shown
     val INBOX_TABS = listOf(TAB_WAITING, TAB_OFFICER, TAB_HANDLED, TAB_LEADS)
 
-    val BAR = listOf(HOME, INBOX, ACTIONS, POSTS, AUDIENCE)
+    val BAR = listOf(HOME, INBOX, ACTIONS, POSTS, AUDIENCE, TRAIN_AI, IMAGES)
 
     fun label(item: String): String = when (item) {
         HOME -> "Home"
         INBOX -> "Inbox"
         POSTS -> "Posts"
         AUDIENCE -> "Audience"
+        TRAIN_AI -> "Train AI"
+        IMAGES -> "Images"
         else -> "Actions"
     }
 
@@ -45,6 +49,8 @@ object NavShell {
         INBOX -> "📥"
         POSTS -> "▤"
         AUDIENCE -> "♟"
+        TRAIN_AI -> "🧠"
+        IMAGES -> "🖼"
         else -> "＋"
     }
 
@@ -56,6 +62,8 @@ object NavShell {
         TAB_HOME -> HOME
         POSTS -> POSTS
         AUDIENCE -> AUDIENCE
+        TRAIN_AI -> TRAIN_AI
+        IMAGES -> IMAGES
         TAB_OFFICER, TAB_WAITING, TAB_HANDLED, TAB_LEADS -> INBOX
         else -> ACTIONS
     }
@@ -65,6 +73,8 @@ object NavShell {
         HOME -> TAB_HOME
         POSTS -> POSTS
         AUDIENCE -> AUDIENCE
+        TRAIN_AI -> TRAIN_AI
+        IMAGES -> IMAGES
         INBOX -> if (lastInbox == TAB_OFFICER || lastInbox == TAB_HANDLED || lastInbox == TAB_LEADS) lastInbox else TAB_WAITING
         else -> TAB_QUICK
     }
@@ -73,6 +83,7 @@ object NavShell {
     fun tabWithoutBar(tab: String?): String = when (tab) {
         null, TAB_HOME -> TAB_QUICK
         TAB_HANDLED, TAB_LEADS -> TAB_WAITING   // the small card / half screen keep their three chips
+        TRAIN_AI, IMAGES -> TAB_QUICK
         else -> tab
     }
 
