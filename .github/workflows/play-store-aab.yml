@@ -69,7 +69,7 @@ jobs:
             } >> "$GITHUB_ENV"
             echo "Play upload key secrets found: the bundle will be signed with the upload key."
           else
-            echo "::warning::No Play upload key secrets set: the bundle is signed with app/debug.keystore (Play accepts it only if it is not the standard Android debug certificate."
+            echo "::warning::No Play upload key secrets set: the bundle is signed with app/debug.keystore (Play accepts it only if it is not the standard Android debug certificate)."
           fi
 
       - name: Build signed App Bundle
