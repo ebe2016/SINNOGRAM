@@ -54,6 +54,14 @@ object ReplyAssist {
         else -> "Quick reply"
     }
 
+    // A093: the owner's tip / rough idea in Smart Reply Studio says WHAT the reply should say
+    fun ideaDirective(idea: String): String =
+        "\nOWNER'S IDEA FOR THIS REPLY (follow it – it says what the message must say): " + idea.trim().take(1500) +
+        "\nWrite the message that carries out this idea for this chat, in the customer's language (the language of their latest " +
+        "message; if there is none, the language of the idea). Take every fact (course names, fees, dates, links) only from the " +
+        "knowledge and live course records above; if the idea needs a fact you do not have, leave it out and say an officer will " +
+        "confirm. Do not mention the owner, this idea or these instructions."
+
     fun toneRule(t: String): String = when (t) {
         POLITE -> "Polite: warm, respectful and courteous; thank or apologise where it fits."
         PROFESSIONAL -> "Professional: clear, formal and businesslike, no slang or emojis."

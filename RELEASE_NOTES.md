@@ -1,3 +1,18 @@
+A093 – SIN-A05: Smart Reply Studio drafts from your tip or rough idea, typed, spoken, scanned or handwritten.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirements: SIN-A05, SIN-A05.01–SIN-A05.04 (asked by Ismail on 21 Dec 2026 with a screenshot: the tip "toa maelezo kuhusu kozi ya tax return" was ignored; developed by Claude).
+
+What is new:
+- SIN-A05.01: the box at the top of Smart Reply Studio (Reply tab) is now "💡 Tip / idea for the AI". What you write there is WHAT the reply must say, not only its style. Before, it was treated as style only, so a tip like "explain the tax return course" was ignored.
+- SIN-A05.02: ✨ Draft (or Done on the keyboard) writes the reply from your idea, in the customer's language, with facts (course names, fees, dates, links) only from the svt.ac.tz knowledge and live course records; anything not known is left for an officer to confirm. With text typed in the message box, a tip makes a new reply that replaces it; without a tip, the box is polished as before. A tip also works in a chat where no customer message is visible.
+- SIN-A05.03: input buttons under the tip: 🎤 speak (voice to text), 📷 scan a page with the camera (printed or handwritten), ✍ write with your finger (handwriting to text), 🖼 pick a picture. The words go into the tip box and the reply is drafted at once. Pictures are only read by your connected AI and are not kept.
+- SIN-A05.04: the tone list (Recommended, Polite, …), Regenerate, Restore original, Insert only and Send work as before; nothing is sent without your tap.
+- New test tools/test_idea_draft_a093.py; nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over A092. The release file is SINNOGRAM_A093.apk (exactly one APK).
+
 A092 – Cloud API bot coexistence: unfinished registration forms expire after 20 minutes, PEPMIS / MENU / RESET leave a form, and the backup-mode switch is clearer.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

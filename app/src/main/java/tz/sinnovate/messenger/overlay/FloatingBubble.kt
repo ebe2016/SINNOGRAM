@@ -2920,11 +2920,25 @@ class FloatingBubble(
             addView(imagesPane)
         }
 
+        // A093: at the top – your tip / rough idea of WHAT to say; the AI drafts the reply from it.
+        // Type it, or use 🎤 voice, 📷 scan a page, ✍ handwriting or 🖼 a picture (IdeaInputActivity).
+        val instruction = EditText(ctx).apply {
+            hint = "💡 Tip / idea for the AI – what should the reply say? (e.g. explain the tax return course)"
+            minLines = 1; maxLines = 4
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+            setRawInputType(android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE)
+        }
+        replyPane.addView(instruction)
+        val ideaRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        val ideaButtons = listOf("🎤" to IdeaInput.MODE_VOICE, "📷" to IdeaInput.MODE_SCAN, "✍" to IdeaInput.MODE_PAD, "🖼" to IdeaInput.MODE_PICTURE)
+            .map { (icon, mode) -> android.widget.Button(ctx).apply { text = icon; tag = mode; minWidth = 0; minimumWidth = 0 } }
+        ideaButtons.forEach { ideaRow.addView(it, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)) }
+        val fromIdea = android.widget.Button(ctx).apply { text = "✨ Draft"; minWidth = 0; minimumWidth = 0 }
+        ideaRow.addView(fromIdea, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.6f))
+        replyPane.addView(ideaRow)
         val picker = android.widget.Spinner(ctx)
         picker.adapter = android.widget.ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, tones)
         replyPane.addView(picker)
-        val instruction = EditText(ctx).apply { hint = "Optional custom instruction"; maxLines = 2 }
-        replyPane.addView(instruction)
         val draft = EditText(ctx).apply { hint = "Generating proposed reply…"; minLines = 3; maxLines = 7 }
         replyPane.addView(draft)
         val status = android.widget.TextView(ctx)
@@ -3013,8 +3027,9 @@ class FloatingBubble(
             val label = tones[picker.selectedItemPosition.coerceIn(0, tones.lastIndex)]
             val tone = ReplyAssist.studioTone(label)
             val custom = instruction.text.toString().trim()
+            // A093: the tip is WHAT to say (content), not only style; facts still come only from the knowledge
             val extra = "\nTONE: " + ReplyAssist.toneRule(tone) +
-                (if (custom.isNotEmpty()) "\nOPERATOR INSTRUCTION (style only, never new facts): $custom" else "") +
+                (if (custom.isNotEmpty()) ReplyAssist.ideaDirective(custom) else "") +
                 "\nNever interpret raw minor-unit fees as shillings. If uncertain about an amount, omit it and ask to verify."
             enable(false)
             status.text = "Generating $label reply…"
@@ -3025,7 +3040,7 @@ class FloatingBubble(
                     val isOfficer: Boolean
                     val prov: String
                     var hist = chat.messages.map { AiClient.Msg(if (it.first) "assistant" else "user", it.second) }
-                    if (sel != null) {
+                    if (sel != null && custom.isEmpty()) {
                         // A081: rewrite only the selected / typed text, with the quote and recent chat as context
                         val system = ReplyAssist.polishSystem(tone, quote, chat.messages) + extra
                         val (p0, raw) = AiClient.askWithFallback(prefs, system, listOf(AiClient.Msg("user", "<text>" + sel.text + "</text>")))
@@ -3038,6 +3053,8 @@ class FloatingBubble(
                         } else hist = FollowUp.mergeVisible(hist, store.history(store.keyForName(chat.name, chat.pkg)))
                         if (quote != null && hist.lastOrNull()?.role != "user")
                             hist = hist + AiClient.Msg("user", if (quote.own) "(Write the follow-up now.)" else quote.text)
+                        // A093: with a tip, a reply can be drafted even when no customer message is visible
+                        if (hist.isEmpty() && custom.isNotEmpty()) hist = listOf(AiClient.Msg("user", "(No customer message yet – write the message described in the owner's idea.)"))
                         if (hist.isEmpty()) throw IllegalStateException("No customer message visible – scroll to the latest messages")
                         val system = AiClient.systemFor(prefs, chat.name, false, hist) +
                             FollowUp.directive(FollowUp.trailing(hist)) +
@@ -3077,6 +3094,27 @@ class FloatingBubble(
         send.setOnClickListener { finish(true) }
         insert.setOnClickListener { finish(false) }
         regen.setOnClickListener { generate() }
+        // A093: draft from the tip; voice / scan / handwriting / picture fill the tip box, then draft
+        fromIdea.setOnClickListener {
+            if (instruction.text.isNullOrBlank()) toast("Type or say your idea first") else generate()
+        }
+        instruction.setOnEditorActionListener { _, action, _ ->
+            if (action == android.view.inputmethod.EditorInfo.IME_ACTION_DONE && !instruction.text.isNullOrBlank()) { generate(); true } else false
+        }
+        ideaButtons.forEach { b ->
+            b.setOnClickListener {
+                hideStudioAndOverlay()
+                IdeaInput.start(ctx, b.tag as String) { words ->
+                    restoreStudioAndOverlay()
+                    if (!dlg.isShowing) return@start
+                    if (words == null) { status.text = "Nothing added to your idea"; return@start }
+                    val cur = instruction.text.toString().trim()
+                    instruction.setText(if (cur.isEmpty()) words else "$cur $words")
+                    instruction.setSelection(instruction.text.length)
+                    generate()
+                }
+            }
+        }
         undo.setOnClickListener { generation++; draft.setText(sel?.text ?: entry); status.text = "Original restored"; enable(draft.text.isNotBlank()) }
         picker.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) { generate() }

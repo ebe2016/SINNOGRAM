@@ -135,6 +135,14 @@
             android:taskAffinity=""
             android:excludeFromRecents="true" />
 
+        <!-- A093: voice / scan / handwriting input for the Smart Reply Studio idea box -->
+        <activity
+            android:name=".IdeaInputActivity"
+            android:exported="false"
+            android:theme="@style/PeekTheme"
+            android:taskAffinity=""
+            android:excludeFromRecents="true" />
+
         <activity
             android:name=".ClipPeekActivity"
             android:exported="false"

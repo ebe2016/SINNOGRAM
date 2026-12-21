@@ -531,7 +531,7 @@ class FeatureRequestActivity : Activity() {
     }
 
     // A076: a simple white drawing pad for the finger (black ink)
-    private class InkPad(ctx: Context) : View(ctx) {
+    class InkPad(ctx: Context) : View(ctx) {   // A093: also used by IdeaInputActivity
         private val paint = Paint().apply {
             color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 8f * ctx.resources.displayMetrics.density / 2f
             isAntiAlias = true; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
