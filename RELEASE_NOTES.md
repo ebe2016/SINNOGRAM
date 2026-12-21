@@ -1,3 +1,18 @@
+A094 – SIN-A06: command options and Archive on a reply-review "Material mistake".
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirements: SIN-A06, SIN-A06.01–SIN-A06.03 (asked by Ismail on 21 Dec 2026 with a screenshot of a Material mistake sheet; developed by Claude).
+
+What is new:
+- SIN-A06.01: a ⋮ menu beside the title (the whole finding) and beside each part – Customer wrote, SINNOGRAM replied, Why it is wrong, Better reply, Suggested instruction line. Options: Copy · Edit (Better reply and instruction line; your edited text is kept and used by the other options) · Comment (dated notes shown on the sheet) · Ask AI (ask a question about the mistake; the answer can be copied or sent to the Instructions Centre) · Send to Instructions Centre (a proposal in Train AI → Your Proposals; it gets its permanent number INS-NNNN when you accept it there) · Send to development (a row in the "11 Feature requests" sheet with the finding) · Send to chat (opens the customer's WhatsApp chat with the text typed in; you press Send yourself) · Share.
+- SIN-A06.02: Archive at the bottom of the sheet (and beside each finding in the 🔔 list). An archived finding leaves the open list and the 🔔 count but is kept; 🔔 → "Archived (N)" lists them, with Unarchive.
+- SIN-A06.03: a History at the bottom of the sheet lists what was done (edited, commented, sent where, archived).
+- Nothing is sent to a customer automatically. Dismiss, Open WhatsApp chat and Copy better reply work as before.
+- New test tools/test_finding_actions_a094.py; nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over A093. The release file is SINNOGRAM_A094.apk (exactly one APK).
+
 A093 – SIN-A05: Smart Reply Studio drafts from your tip or rough idea, typed, spoken, scanned or handwritten.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

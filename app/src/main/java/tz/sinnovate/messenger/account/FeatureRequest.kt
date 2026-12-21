@@ -201,6 +201,17 @@ object FeatureRequest {
         return r
     }
 
+    // A094 (SIN-A06): send one text straight to the feature-requests sheet ("Send to development" from a review
+    // finding) without touching the draft you may be writing in Suggest a feature. Background thread.
+    fun sendText(ctx: Context, text: String): Result {
+        if (!configured()) return Result(false, "Suggest a feature is not set up in this build of SINNOGRAM.")
+        val t = text.trim()
+        if (t.isEmpty()) return Result(false, "Nothing to send.")
+        val r = try { explain(call(url(), body(ctx, t.take(5000), "").toString())) } catch (e: Exception) { Result(false, netError(e)) }
+        if (r.ok) addSent(ctx, t, r.row)
+        return r
+    }
+
     // [P008] Test connection (background thread)
     fun test(): Result {
         if (!configured()) return Result(false, "Suggest a feature is not set up in this build of SINNOGRAM.")

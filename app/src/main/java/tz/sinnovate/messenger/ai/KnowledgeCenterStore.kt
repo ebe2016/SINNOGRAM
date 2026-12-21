@@ -357,6 +357,18 @@ object KnowledgeCenterStore {
         p
     }
 
+    // A094 (SIN-A06): a proposal sent from a reply-review finding's ⋮ menu ("Send to Instructions Centre")
+    fun addProposalFromFinding(ctx: Context, text: String, findingId: String, reason: String): Proposal = synchronized(lock) {
+        val (list, dismissed) = loadRaw(ctx)
+        val now = System.currentTimeMillis()
+        val p = Proposal(id = "prop_" + UUID.randomUUID().toString().take(8), text = text.trim(), source = SRC_REVIEW,
+            sourceRef = "finding:$findingId", reason = reason.trim(), state = ST_PROPOSAL, createdAt = now, updatedAt = now)
+        saveRaw(ctx, list + p, dismissed)
+        p
+    }
+
+    fun nextRuleNumber(ctx: Context): String = try { InstructionRegister.nextNumber(ctx) } catch (_: Exception) { "INS-…" }
+
     fun updateProposalText(ctx: Context, id: String, newText: String) = synchronized(lock) {
         val clean = newText.trim()
         if (clean.isEmpty()) return@synchronized

@@ -255,7 +255,15 @@ object ReplyReview {
     }
 
     fun findings(ctx: Context): List<Finding> = synchronized(lock) { loadFindings(ctx) }
-    fun openFindings(ctx: Context): List<Finding> = findings(ctx).filter { !it.dismissed }
+    // A094: archived findings are kept but leave the open list and the 🔔 count
+    fun openFindings(ctx: Context): List<Finding> = findings(ctx).let { l ->
+        val arch = try { FindingActions.archivedIds(ctx) } catch (_: Exception) { emptySet() }
+        l.filter { !it.dismissed && it.item.id !in arch }
+    }
+    fun archivedFindings(ctx: Context): List<Finding> = findings(ctx).let { l ->
+        val arch = try { FindingActions.archivedIds(ctx) } catch (_: Exception) { emptySet() }
+        l.filter { it.item.id in arch }
+    }
     fun finding(ctx: Context, id: String): Finding? = findings(ctx).firstOrNull { it.item.id == id }
     fun reports(ctx: Context): List<Report> = synchronized(lock) { loadReports(ctx) }
     fun report(ctx: Context, day: String): Report? = reports(ctx).firstOrNull { it.day == day }

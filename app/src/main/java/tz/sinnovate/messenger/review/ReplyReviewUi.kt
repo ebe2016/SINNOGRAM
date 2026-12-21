@@ -10,6 +10,8 @@
  *               "Instructions for the AI" ONLY when "Add to instructions" is tapped. Opening the chat never
  *               types or sends anything.
  * Created: 2026-12-09 (A060)
+ * Changed: 2026-12-21 (A094, SIN-A06): ⋮ command menus on the finding sheet (FindingActions), comments, history,
+ *          Archive / Unarchive and the Archived list.
  */
 package tz.sinnovate.messenger
 
@@ -52,7 +54,7 @@ object ReplyReviewUi {
     fun bellSection(act: Activity, box: LinearLayout, rerender: () -> Unit) {
         val findings = ReplyReview.openFindings(act)
         val reports = ReplyReview.unseenReports(act)
-        if (findings.isEmpty() && reports.isEmpty()) return
+        if (findings.isEmpty() && reports.isEmpty() && ReplyReview.archivedFindings(act).isEmpty()) return
         box.addView(UiKit.divider(act))
         box.addView(UiKit.label(act, "🔎 Reply review (Claude)", 1f, true, UiKit.INK).apply { setPadding(0, UiKit.space(act, 8), 0, 0) })
         val prefs = Prefs(act)
@@ -62,7 +64,10 @@ object ReplyReviewUi {
             box.addView(UiKit.label(act, m.chat + " · " + SleepSchedule.dateTime(m.time, prefs) + "\n" + m.why, 0.85f, false, UiKit.MUTED))
             box.addView(UiKit.button(act, "Open") { showFinding(act, m.id, rerender) })
             box.addView(UiKit.button(act, "Dismiss", primary = false) { ReplyReview.dismissFinding(act, m.id); rerender() })
+            box.addView(UiKit.button(act, "Archive", primary = false) { FindingActions.setArchived(act, m.id, true); rerender() })
         }
+        val arch = ReplyReview.archivedFindings(act).size
+        if (arch > 0) box.addView(UiKit.button(act, "Archived ($arch)", primary = false) { showArchived(act, rerender) })
         reports.forEach { r ->
             box.addView(UiKit.label(act, "📋 Daily report " + r.day, 0.95f, true, UiKit.INK))
             box.addView(UiKit.label(act, "${r.reviewed} reviewed · ${r.ok} OK · ${r.minor} minor · ${r.material} material", 0.85f, false, UiKit.MUTED))
@@ -70,34 +75,80 @@ object ReplyReviewUi {
         }
     }
 
-    // [P002] One material finding
+    // [P002] One material finding. A094 (SIN-A06): ⋮ beside the title and beside each part (Copy, Edit, Comment,
+    // Ask AI, Send to Instructions Centre, Send to development, Send to chat, Share), comments, history and Archive.
     fun showFinding(act: Activity, id: String, after: () -> Unit = {}) {
         val f = ReplyReview.finding(act, id) ?: run { Toast.makeText(act, "This finding is no longer kept.", Toast.LENGTH_LONG).show(); return }
         val m = f.item
         val prefs = Prefs(act)
-        sheet(act, "Material mistake") { b, close ->
-            b.addView(UiKit.label(act, ReplyReviewLogic.categoryLabel(m.category), 1f, true, UiKit.RED))
+        val archived = FindingActions.isArchived(act, m.id)
+        sheet(act, if (archived) "Material mistake (archived)" else "Material mistake") { b, close ->
+            val reopen = { close(); showFinding(act, id, after); after() }
+            val head = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+            head.addView(UiKit.label(act, ReplyReviewLogic.categoryLabel(m.category), 1f, true, UiKit.RED),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            head.addView(FindingActions.dots(act, m, FindingActions.P_ALL, reopen))
+            b.addView(head)
             b.addView(UiKit.label(act, m.chat + " · " + SleepSchedule.dateTime(m.time, prefs) + " · " + m.provider +
                 " (" + m.model + ") · " + m.source, 0.85f, false, UiKit.MUTED))
-            section(act, b, "Customer wrote (" + m.lang + ")", m.customer)
-            section(act, b, "SINNOGRAM replied", m.reply)
-            section(act, b, "Why it is wrong", m.why)
-            section(act, b, "Better reply", m.corrected)
-            section(act, b, "Suggested instruction line", m.suggestion)
+            partSection(act, b, m, FindingActions.P_CUSTOMER, "Customer wrote (" + m.lang + ")", reopen)
+            partSection(act, b, m, FindingActions.P_REPLY, "SINNOGRAM replied", reopen)
+            partSection(act, b, m, FindingActions.P_WHY, "Why it is wrong", reopen)
+            partSection(act, b, m, FindingActions.P_BETTER, "Better reply", reopen)
+            partSection(act, b, m, FindingActions.P_RULE, "Suggested instruction line", reopen)
+            val notes = FindingActions.comments(act, m.id)
+            if (notes.isNotEmpty()) section(act, b, "Comments", notes.joinToString("\n") { SleepSchedule.dateTime(it.at, prefs) + " – " + it.text })
             b.addView(UiKit.button(act, "Open WhatsApp chat") {
                 // opens the chat only; nothing is typed or sent
                 if (m.number != null) WaOpen.open(act, m.number, m.pkg, null) else WaOpen.openByName(act, m.chat)
             })
-            if (m.corrected.isNotBlank()) b.addView(UiKit.button(act, "Copy better reply", primary = false) {
+            val better = FindingActions.text(act, m, FindingActions.P_BETTER)
+            if (better.isNotBlank()) b.addView(UiKit.button(act, "Copy better reply", primary = false) {
                 try {
                     (act.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
-                        .setPrimaryClip(ClipData.newPlainText("Better reply", m.corrected))
+                        .setPrimaryClip(ClipData.newPlainText("Better reply", better))
                     Toast.makeText(act, "Copied", Toast.LENGTH_SHORT).show()
                 } catch (_: Exception) { }
             })
             if (!f.dismissed) b.addView(UiKit.button(act, "Dismiss", primary = false) {
                 ReplyReview.dismissFinding(act, m.id); close(); after()
             })
+            b.addView(UiKit.button(act, if (archived) "Unarchive" else "Archive", primary = false) {
+                FindingActions.setArchived(act, m.id, !archived)
+                Toast.makeText(act, if (archived) "Back in the open list" else "Archived – find it under 🔔 → Archived", Toast.LENGTH_LONG).show()
+                close(); after()
+            })
+            val hist = FindingActions.history(act, m.id)
+            if (hist.isNotEmpty()) section(act, b, "History", hist.takeLast(10).joinToString("\n") { SleepSchedule.dateTime(it.at, prefs) + " – " + it.text })
+        }
+    }
+
+    // A094: a part's heading with its ⋮ menu, then its text (the edited text when you edited it)
+    private fun partSection(act: Activity, box: LinearLayout, m: ReplyReviewLogic.Item, part: String, head: String, refresh: () -> Unit) {
+        val body = FindingActions.text(act, m, part)
+        if (body.isBlank()) return
+        val row = LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(0, UiKit.space(act, 8), 0, 0)
+        }
+        val edited = FindingActions.canEdit(part) && FindingActions.edited(act, m.id, part) != null
+        row.addView(UiKit.label(act, head + if (edited) " (edited)" else "", 0.9f, true, UiKit.INK),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(FindingActions.dots(act, m, part, refresh))
+        box.addView(row)
+        box.addView(UiKit.label(act, body, 0.95f, false, UiKit.INK).apply { setTextIsSelectable(true) })
+    }
+
+    // A094: archived findings, with Open
+    fun showArchived(act: Activity, after: () -> Unit = {}) {
+        val list = ReplyReview.archivedFindings(act).sortedByDescending { it.item.time }
+        val prefs = Prefs(act)
+        sheet(act, "Archived findings") { b, close ->
+            if (list.isEmpty()) b.addView(UiKit.label(act, "Nothing archived.", 0.9f, false, UiKit.MUTED))
+            list.forEach { f ->
+                b.addView(UiKit.button(act, ReplyReviewLogic.categoryLabel(f.item.category) + " · " + f.item.chat + " · " +
+                    SleepSchedule.dateTime(f.item.time, prefs), primary = false) { close(); showFinding(act, f.item.id, after) })
+            }
         }
     }
 

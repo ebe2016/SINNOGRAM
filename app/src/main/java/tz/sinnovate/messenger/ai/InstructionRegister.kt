@@ -148,6 +148,9 @@ object InstructionRegister {
         } catch (_: Exception) { emptyList() }
     }
 
+    // A094: the number the next accepted rule will get (shown when a finding is sent to the Instructions Centre)
+    fun nextNumber(ctx: Context): String = nextId(load(ctx), sp(ctx).getInt("issued", 0))
+
     private fun save(ctx: Context, rules: List<Rule>, issued: Int) = synchronized(lock) {
         val a = JSONArray(); rules.forEach { a.put(toJson(it)) }
         sp(ctx).edit().putString("rules", a.toString()).putInt("issued", issued).putBoolean("dirty", true).commit()

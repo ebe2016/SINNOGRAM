@@ -12,7 +12,7 @@ What it does: Checks the tip box is at the top of the Reply tab (before the tone
 Run: python3 tools/test_idea_draft_a093.py
 Created: 2026-12-21 (A093)
 """
-import os, sys
+import os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "app/src/main/java/tz/sinnovate/messenger")
 def rd(p): return open(os.path.join(SRC, p), encoding="utf-8").read()
@@ -42,8 +42,8 @@ ok("cameraFile().delete()" in IA and "NO_TEXT" in IA, "picture read by AI, file 
 ok("class InkPad(ctx: Context) : View(ctx)" in FR and "private class InkPad" not in FR, "pad shared")
 ok('android:name=".IdeaInputActivity"' in MAN and MAN.split('android:name=".IdeaInputActivity"')[1][:200].count("PeekTheme") == 1, "manifest, see-through theme")
 ok("Created: 2026-12-21 (A093)" in IA, "header")
-ok('versionName = "A093"' in GR and "versionCode = 93" in GR, "version A093")
-ok(RN.startswith("A093 – SIN-A05"), "release notes newest first")
+ok(int(re.search(r'versionCode = (\d+)', GR).group(1)) >= 93, "version A093 or later")
+ok("A093 – SIN-A05" in RN, "release notes")
 if fails:
     print("FAIL:", *fails, sep="\n  "); sys.exit(1)
 print("test_idea_draft_a093: all checks passed")
