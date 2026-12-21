@@ -1,0 +1,410 @@
+/*
+ * File: IntakeInterview.kt
+ * Purpose: SIN-A06 Phase 1 (SIN-ASG-A06-001) – Pure deterministic, rules-based bilingual
+ *          interview engine for Business Registration Intake.
+ * What it does:
+ *   - Asks ONE question at a time in English or Kiswahili (Q01–Q03 only; Q04 is ERP-only).
+ *   - Skips irrelevant questions (new Mainland business skips Q02 & Q04; Zanzibar→Mainland
+ *     asks Q02 & Q03 when unknown and defers Q04 to SVT ERP).
+ *   - Reuses clearly confirmed answers and supports interruption / resume without repeating them.
+ *   - Lets the client edit any answer on the summary screen, automatically recalculating the
+ *     route and requiring re-confirmation.
+ *   - Handles ambiguity by re-prompting ONCE, then referring to a Sinnovate Officer (no guessing).
+ *   - Detects sensitive inputs (IDs, NIDA, TIN, passport, ownership/shareholders, documents)
+ *     and blocks them WITHOUT echoing, storing, logging, or sending to AI — showing a safe
+ *     redirect to SVT ERP without promising deletion from WhatsApp.
+ * Guardrails: No final registration advice from AI; rules select every next step; fictional data only.
+ */
+package tz.sinnovate.messenger
+
+enum class InterviewStage(val code: String) {
+    IN_PROGRESS("in_progress"),
+    SUMMARY_REVIEW("summary_review"),
+    CONFIRMED("confirmed"),
+    OFFICER_REFERRAL("officer_referral")
+}
+
+data class SensitiveCheckResult(
+    val blocked: Boolean,
+    val category: String? = null
+)
+
+object SensitiveInputGuard {
+    // Matches Tanzania NIDA (20 digits, plain or hyphenated YYYYMMDD-XXXXX-XXXXX-XX)
+    private val NIDA_PATTERN = Regex("\\b\\d{8}-?\\d{5}-?\\d{5}-?\\d{2}\\b|\\b\\d{20}\\b")
+    // Matches TIN (9 digits, e.g. 123-456-789 or TIN 123456789)
+    private val TIN_PATTERN = Regex("\\b\\d{3}-\\d{3}-\\d{3}\\b|\\btin\\s*[:#]?\\s*\\d{6,12}\\b", RegexOption.IGNORE_CASE)
+    // Matches passport-like codes when preceded by passport/pasipoti or standard prefix+digits
+    private val PASSPORT_PATTERN = Regex("\\b(passport|pasipoti)\\b|\\b[A-Z]{2}\\d{6,8}\\b", RegexOption.IGNORE_CASE)
+    private val ID_KEYWORDS = listOf(
+        "nida", "national id", "kitambulisho", "nin", "id number", "namba ya kitambulisho",
+        "voter id", "driving license", "leseni ya udereva"
+    )
+    private val OWNERSHIP_KEYWORDS = listOf(
+        "shareholder", "shareholding", "beneficial owner", "ownership percentage", "wamiliki",
+        "mmiliki halisi", "hisa", "asilimia", "% share", "director list", "wakurugenzi"
+    )
+    private val DOCUMENT_KEYWORDS = listOf(
+        ".pdf", ".jpg", ".jpeg", ".png", ".docx", "attached", "attachment", "nimeambatanisha",
+        "cheti cha usajili", "certificate of incorporation", "memorandum", "articles of association",
+        "upload my id", "sending my id", "tuma cheti"
+    )
+
+    fun check(rawInput: String): SensitiveCheckResult {
+        val text = rawInput.trim()
+        if (text.isEmpty()) return SensitiveCheckResult(false)
+        val lower = text.lowercase()
+        if (NIDA_PATTERN.containsMatchIn(text)) return SensitiveCheckResult(true, "id_number")
+        if (TIN_PATTERN.containsMatchIn(text)) return SensitiveCheckResult(true, "tax_id")
+        if (PASSPORT_PATTERN.containsMatchIn(text)) return SensitiveCheckResult(true, "passport")
+        if (ID_KEYWORDS.any { lower.contains(it) }) return SensitiveCheckResult(true, "id_reference")
+        if (OWNERSHIP_KEYWORDS.any { lower.contains(it) }) return SensitiveCheckResult(true, "ownership_details")
+        if (DOCUMENT_KEYWORDS.any { lower.contains(it) }) return SensitiveCheckResult(true, "document_upload")
+        return SensitiveCheckResult(false)
+    }
+
+    fun redirectMessage(lang: IntakeLang): String =
+        if (lang == IntakeLang.KS) {
+            "Tafadhali usitume namba za vitambulisho (NIDA/TIN/Pasipoti), taarifa za umiliki/hisa, au nyaraka kupitia WhatsApp au SINNOGRAM. Taarifa hizo hazijahifadhiwa hapa. Zitawasilishwa kwa usalama ndani ya SVT ERP pekee itakapowashwa. Kumbuka: SINNOGRAM haiwezi kufuta ujumbe uliokwisha kutumwa kwenye WhatsApp."
+        } else {
+            "Please do not share IDs (NIDA/TIN/Passport), ownership/shareholding details, or documents in WhatsApp or SINNOGRAM. That input was not stored or echoed here. Submit sensitive details only inside SVT ERP once enabled. Note: SINNOGRAM cannot delete messages already sent in WhatsApp."
+        }
+}
+
+data class InterviewState(
+    val sessionId: String,
+    val lang: IntakeLang = IntakeLang.EN,
+    val answers: Map<String, String> = emptyMap(),
+    val ambiguousRetries: Map<String, Int> = emptyMap(),
+    val stage: InterviewStage = InterviewStage.IN_PROGRESS,
+    val routeCode: String? = null,
+    val interrupted: Boolean = false,
+    val pausedAtQuestionId: String? = null,
+    val officerReferralReason: String? = null,
+    val lastNotice: String? = null,
+    val sensitiveBlockedCount: Int = 0,
+    val confirmedCaseRef: String? = null
+)
+
+object IntakeInterview {
+
+    fun start(
+        sessionId: String,
+        lang: IntakeLang = IntakeLang.EN,
+        preConfirmedAnswers: Map<String, String> = emptyMap()
+    ): InterviewState {
+        // Only allowlisted SINNOGRAM questions (Q01–Q03) may ever enter answers.
+        val clean = LinkedHashMap<String, String>()
+        for ((k, v) in preConfirmedAnswers) {
+            val q = IntakeQuestionBank.findSinnogramQuestion(k) ?: continue
+            if (q.options.any { it.code == v }) {
+                clean[k] = v
+            }
+        }
+        // If new_business is already confirmed, Q02 is irrelevant and must be skipped/removed.
+        if (clean[IntakeQuestionBank.Q01_ID] == "new_business") {
+            clean.remove(IntakeQuestionBank.Q02_ID)
+        }
+        val base = InterviewState(sessionId = sessionId, lang = lang, answers = clean)
+        return evaluateState(base)
+    }
+
+    fun switchLanguage(state: InterviewState, lang: IntakeLang): InterviewState =
+        state.copy(lang = lang, lastNotice = null)
+
+    /**
+     * Pure rule selector: returns the single next unanswered SINNOGRAM question, or null when
+     * the interview is at SUMMARY_REVIEW, CONFIRMED, or OFFICER_REFERRAL.
+     * Strictly NEVER returns Q04 (SVT ERP only).
+     */
+    fun nextQuestion(state: InterviewState): IntakeQuestion? {
+        if (state.stage != InterviewStage.IN_PROGRESS) return null
+        val q1 = state.answers[IntakeQuestionBank.Q01_ID]
+            ?: return IntakeQuestionBank.Q01
+
+        if (q1 == "expanding_existing") {
+            val q2 = state.answers[IntakeQuestionBank.Q02_ID]
+                ?: return IntakeQuestionBank.Q02
+            if (q2 == "outside_tanzania") return null
+        }
+
+        if (state.answers[IntakeQuestionBank.Q03_ID] == null) {
+            return IntakeQuestionBank.Q03
+        }
+        return null
+    }
+
+    fun pause(state: InterviewState): InterviewState {
+        if (state.stage != InterviewStage.IN_PROGRESS) return state
+        val q = nextQuestion(state)
+        val msg = if (state.lang == IntakeLang.KS) {
+            "Mahojiano yamesimamishwa kwa muda. Majibu yaliyothibitishwa yamehifadhiwa na hayataulizwa tena ukirejea."
+        } else {
+            "Interview paused. Confirmed answers are kept and will not be asked again when you resume."
+        }
+        return state.copy(interrupted = true, pausedAtQuestionId = q?.id, lastNotice = msg)
+    }
+
+    fun resume(state: InterviewState): InterviewState {
+        if (!state.interrupted) return state
+        val q = nextQuestion(state)
+        val msg = if (state.lang == IntakeLang.KS) {
+            if (q != null) "Tunaendelea pale tulipoishia (${q.id}) bila kurudia majibu yaliyothibitishwa."
+            else "Tunaendelea na muhtasari wako."
+        } else {
+            if (q != null) "Resuming where we left off (${q.id}) without repeating confirmed answers."
+            else "Resuming at your summary."
+        }
+        return state.copy(interrupted = false, pausedAtQuestionId = null, lastNotice = msg)
+    }
+
+    /**
+     * Parses a client's answer to a single question. Returns the matched option code,
+     * or null if ambiguous / mixed / uncertain (never guesses).
+     */
+    fun parseOption(question: IntakeQuestion, rawInput: String): String? {
+        val text = rawInput.trim().lowercase()
+        if (text.isEmpty()) return null
+
+        // Explicit uncertainty phrases are always treated as ambiguous (never guessed).
+        val unsurePhrases = listOf(
+            "not sure", "unsure", "maybe", "don't know", "dont know", "either",
+            "sina uhakika", "labda", "sijui", "vyovyote"
+        )
+        if (unsurePhrases.any { text.contains(it) }) return null
+
+        // Exact option code or 1-based option index.
+        question.options.firstOrNull { it.code == text }?.let { return it.code }
+        val asNumber = text.toIntOrNull()
+        if (asNumber != null && asNumber in 1..question.options.size) {
+            return question.options[asNumber - 1].code
+        }
+
+        // Keyword match: if MORE than one option matches (e.g., "new or expanding"), treat as ambiguous!
+        val matched = question.options.filter { opt ->
+            opt.enLabel.lowercase() == text ||
+                opt.ksLabel.lowercase() == text ||
+                opt.keywords.any { kw -> text.contains(kw) }
+        }
+        // Special handling for Q03: "both" / "mainland and zanzibar" matches both_mainland_zanzibar
+        if (question.id == IntakeQuestionBank.Q03_ID && matched.any { it.code == "both_mainland_zanzibar" }) {
+            return "both_mainland_zanzibar"
+        }
+        return if (matched.size == 1) matched.first().code else null
+    }
+
+    fun submitAnswer(state: InterviewState, rawInput: String): InterviewState {
+        // 1. Sensitive input guard FIRST — never echo, store, log, or send to AI.
+        val sensitive = SensitiveInputGuard.check(rawInput)
+        if (sensitive.blocked) {
+            return state.copy(
+                lastNotice = SensitiveInputGuard.redirectMessage(state.lang),
+                sensitiveBlockedCount = state.sensitiveBlockedCount + 1
+            )
+        }
+
+        val active = if (state.interrupted) state.copy(interrupted = false, pausedAtQuestionId = null) else state
+        val q = nextQuestion(active) ?: return active
+
+        val parsed = parseOption(q, rawInput)
+        if (parsed == null) {
+            val prevRetries = active.ambiguousRetries[q.id] ?: 0
+            return if (prevRetries == 0) {
+                val opts = q.options.mapIndexed { idx, o -> "${idx + 1}) ${o.label(active.lang)}" }.joinToString("  ·  ")
+                val reprompt = if (active.lang == IntakeLang.KS) {
+                    "Sijaelewa jibu lako vizuri. Tafadhali chagua moja kati ya haya: $opts"
+                } else {
+                    "I want to be sure I understood correctly. Please choose one option: $opts"
+                }
+                active.copy(
+                    ambiguousRetries = active.ambiguousRetries + (q.id to 1),
+                    lastNotice = reprompt
+                )
+            } else {
+                referToOfficer(
+                    active.copy(ambiguousRetries = active.ambiguousRetries + (q.id to prevRetries + 1)),
+                    reason = "Ambiguous answer on ${q.id} after re-prompt"
+                )
+            }
+        }
+
+        val updatedAnswers = LinkedHashMap(active.answers)
+        updatedAnswers[q.id] = parsed
+        if (q.id == IntakeQuestionBank.Q01_ID && parsed == "new_business") {
+            updatedAnswers.remove(IntakeQuestionBank.Q02_ID)
+        }
+        val next = active.copy(
+            answers = updatedAnswers,
+            ambiguousRetries = active.ambiguousRetries - q.id,
+            lastNotice = null
+        )
+        return evaluateState(next)
+    }
+
+    /**
+     * Allows correcting any previously confirmed answer (Q01, Q02, or Q03) and recalculates
+     * the route and required follow-up questions cleanly.
+     */
+    fun correctAnswer(state: InterviewState, questionId: String, newRawInput: String): InterviewState {
+        // Guard sensitive inputs even during edits.
+        val sensitive = SensitiveInputGuard.check(newRawInput)
+        if (sensitive.blocked) {
+            return state.copy(
+                lastNotice = SensitiveInputGuard.redirectMessage(state.lang),
+                sensitiveBlockedCount = state.sensitiveBlockedCount + 1
+            )
+        }
+        val q = IntakeQuestionBank.findSinnogramQuestion(questionId)
+            ?: return state // Strictly rejects Q04 or unknown IDs
+
+        val parsed = parseOption(q, newRawInput)
+        if (parsed == null) {
+            val msg = if (state.lang == IntakeLang.KS) {
+                "Marekebisho hayakueleweka. Tafadhali chagua jibu sahihi la ${q.id}."
+            } else {
+                "Could not match that correction. Please pick an approved option for ${q.id}."
+            }
+            return state.copy(lastNotice = msg)
+        }
+
+        val updated = LinkedHashMap(state.answers)
+        updated[questionId] = parsed
+        // Recalculate dependencies: switching Q01 to new_business drops irrelevant Q02.
+        if (questionId == IntakeQuestionBank.Q01_ID && parsed == "new_business") {
+            updated.remove(IntakeQuestionBank.Q02_ID)
+        }
+        val reset = state.copy(
+            answers = updated,
+            stage = InterviewStage.IN_PROGRESS,
+            routeCode = null,
+            officerReferralReason = null,
+            confirmedCaseRef = null,
+            lastNotice = if (state.lang == IntakeLang.KS) {
+                "Jibu la $questionId limesasishwa na njia imekokotolewa upya."
+            } else {
+                "Updated $questionId and recalculated the intake route."
+            }
+        )
+        return evaluateState(reset)
+    }
+
+    fun confirmSummary(state: InterviewState, store: IntakeCaseStore): Pair<InterviewState, IntakeCaseRecord?> {
+        if (state.stage != InterviewStage.SUMMARY_REVIEW && state.stage != InterviewStage.CONFIRMED) {
+            return state to null
+        }
+        val route = state.routeCode ?: return state to null
+        if (route != IntakeHandoff.ROUTE_NEW_MAINLAND && route != IntakeHandoff.ROUTE_ZANZIBAR_TO_MAINLAND) {
+            return state to null
+        }
+        val idempotencyKey = "${state.sessionId}:$route:${state.answers[IntakeQuestionBank.Q01_ID]}:${state.answers[IntakeQuestionBank.Q02_ID].orEmpty()}:${state.answers[IntakeQuestionBank.Q03_ID]}"
+        val record = store.createOrGetCase(
+            idempotencyKey = idempotencyKey,
+            routeCode = route,
+            language = state.lang,
+            confirmedAnswers = state.answers
+        )
+        val confirmed = state.copy(
+            stage = InterviewStage.CONFIRMED,
+            confirmedCaseRef = record.caseRef,
+            lastNotice = if (state.lang == IntakeLang.KS) {
+                "Muhtasari umethibitishwa. Rejea ya kesi ya mfano: ${record.caseRef}."
+            } else {
+                "Summary confirmed. Mock case reference: ${record.caseRef}."
+            }
+        )
+        return confirmed to record
+    }
+
+    fun referToOfficer(state: InterviewState, reason: String): InterviewState {
+        val msg = if (state.lang == IntakeLang.KS) {
+            "Kesi hii inahitaji mwongozo wa Afisa wa Sinnovate kabla ya kuendelea. Hakuna ubashiri uliofanywa na hakuna ushauri wa mwisho wa usajili uliotolewa."
+        } else {
+            "This case is referred to a Sinnovate Officer for review rather than guessing. No final registration advice or automatic filing has been issued."
+        }
+        return state.copy(
+            stage = InterviewStage.OFFICER_REFERRAL,
+            routeCode = IntakeHandoff.ROUTE_OFFICER_REVIEW,
+            officerReferralReason = reason,
+            lastNotice = msg
+        )
+    }
+
+    private fun evaluateState(state: InterviewState): InterviewState {
+        val q1 = state.answers[IntakeQuestionBank.Q01_ID]
+        val q2 = state.answers[IntakeQuestionBank.Q02_ID]
+        val q3 = state.answers[IntakeQuestionBank.Q03_ID]
+
+        if (q1 == "expanding_existing" && q2 == "outside_tanzania") {
+            return referToOfficer(state, "Expansion from outside Tanzania requires Sinnovate Officer review")
+        }
+        if (q1 == null) return state.copy(stage = InterviewStage.IN_PROGRESS)
+        if (q1 == "expanding_existing" && q2 == null) return state.copy(stage = InterviewStage.IN_PROGRESS)
+        if (q3 == null) return state.copy(stage = InterviewStage.IN_PROGRESS)
+
+        // All required SINNOGRAM questions answered — compute route deterministically.
+        return when {
+            q1 == "new_business" && q3 == "mainland" ->
+                state.copy(
+                    stage = InterviewStage.SUMMARY_REVIEW,
+                    routeCode = IntakeHandoff.ROUTE_NEW_MAINLAND
+                )
+            q1 == "expanding_existing" && q2 == "zanzibar" && q3 == "mainland" ->
+                state.copy(
+                    stage = InterviewStage.SUMMARY_REVIEW,
+                    routeCode = IntakeHandoff.ROUTE_ZANZIBAR_TO_MAINLAND
+                )
+            else ->
+                referToOfficer(
+                    state,
+                    "Route ($q1 / ${q2 ?: "n/a"} -> $q3) is outside the Phase 1 pilot routes and requires Sinnovate Officer review"
+                )
+        }
+    }
+
+    fun routeLabel(routeCode: String?, lang: IntakeLang): String = when (routeCode) {
+        IntakeHandoff.ROUTE_NEW_MAINLAND ->
+            if (lang == IntakeLang.KS) "Biashara mpya Tanzania Bara (Q02 & Q04 zimerukwa)"
+            else "New Tanzania Mainland business (Q02 & Q04 skipped)"
+        IntakeHandoff.ROUTE_ZANZIBAR_TO_MAINLAND ->
+            if (lang == IntakeLang.KS) "Upanuzi wa kampuni ya Zanzibar kwenda Tanzania Bara (Q04 ya umiliki itaulizwa ndani ya SVT ERP pekee)"
+            else "Zanzibar company expanding to Tanzania Mainland (Q04 ownership deferred to SVT ERP only)"
+        IntakeHandoff.ROUTE_OFFICER_REVIEW ->
+            if (lang == IntakeLang.KS) "Rufaa kwa Afisa wa Sinnovate"
+            else "Sinnovate Officer referral"
+        else -> if (lang == IntakeLang.KS) "Inaendelea…" else "In progress…"
+    }
+
+    fun optionLabel(questionId: String, optionCode: String, lang: IntakeLang): String {
+        val q = IntakeQuestionBank.findSinnogramQuestion(questionId) ?: return optionCode
+        return q.options.firstOrNull { it.code == optionCode }?.label(lang) ?: optionCode
+    }
+
+    fun buildSummaryLines(state: InterviewState): List<String> {
+        val lines = ArrayList<String>()
+        val lang = state.lang
+        for (q in IntakeQuestionBank.SINNOGRAM_QUESTIONS) {
+            val ans = state.answers[q.id] ?: continue
+            val label = optionLabel(q.id, ans, lang)
+            lines.add("${q.id}: ${q.prompt(lang)} → $label")
+        }
+        lines.add(
+            (if (lang == IntakeLang.KS) "Njia iliyokokotolewa: " else "Computed route: ") +
+                routeLabel(state.routeCode, lang)
+        )
+        if (state.routeCode == IntakeHandoff.ROUTE_ZANZIBAR_TO_MAINLAND) {
+            lines.add(
+                if (lang == IntakeLang.KS)
+                    "Mpaka wa faragha: Swali la umiliki (Q04), vitambulisho, na nyaraka vitaombwa ndani ya SVT ERP pekee."
+                else
+                    "Privacy boundary: Ownership (Q04), IDs, and documents are collected inside SVT ERP only — never in SINNOGRAM or WhatsApp."
+            )
+        }
+        lines.add(
+            if (lang == IntakeLang.KS)
+                "Kumbuka: Afisa wa Sinnovate hukagua njia na orodha ya mahitaji; hakuna usajili wa moja kwa moja."
+            else
+                "Note: A Sinnovate Officer reviews the route and checklist; no automatic advice or filing is issued."
+        )
+        return lines
+    }
+}

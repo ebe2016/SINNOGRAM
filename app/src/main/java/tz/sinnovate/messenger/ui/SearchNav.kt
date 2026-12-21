@@ -68,6 +68,7 @@ object SearchNav {
                 "import" -> start(c, Intent(c, ImportActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 "mistake_alerts" -> MistakeAlertsActivity.open(c)
                 "inspector" -> ActivityInspectorActivity.open(c)
+                "business_intake" -> BusinessIntakeActivity.open(c)
             }
             "chat" -> openChat(c, arg)
             "url" -> start(c, Intent(Intent.ACTION_VIEW, Uri.parse(arg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

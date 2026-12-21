@@ -50,6 +50,8 @@ object SearchIndex {
             "trace steps where failed history audit gemini knowledge draft validation review sent failed reply log"),
         Place("Mistake alerts", "Settings › AI jobs › Mistake alerts", "🔔", "screen:mistake_alerts",
             "sound vibration pop up heads-up notification reminder quiet hours test alert material mistake"),
+        Place("Business registration intake (preview)", "Settings › AI jobs › Business registration intake", "🏢", "screen:business_intake",
+            "sin-a06 business registration intake zanzibar mainland interview mock handoff erp kiswahili english"),
         Place("Import chats", "App › Import WhatsApp chats", "📂", "screen:import", "export chat txt history import"),
         Place("App updates", "Settings › App updates", "⬆", "settings:updates", "update version install check"),
         Place("Profile & security", "Settings › Profile & security", "👤", "settings:profile", "pin lock backup restore"),
