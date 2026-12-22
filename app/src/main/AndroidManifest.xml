@@ -267,6 +267,11 @@
 
         <!-- Receives WhatsApp "Export chat" when shared to SINNO MESSENGER -->
         <activity
+            android:name=".BusinessIntakeActivity"
+            android:exported="false"
+            android:label="SINNOGRAM – Business intake preview" />
+
+        <activity
             android:name=".ImportActivity"
             android:exported="true"
             android:label="SINNOGRAM – import chat">

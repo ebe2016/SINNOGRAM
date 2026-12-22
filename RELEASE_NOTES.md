@@ -1,3 +1,11 @@
+A095 – Business Registration Intake (SIN-ASG-A06-001), Phase 1 preview.
+
+- Open Settings → AI jobs → Business registration intake (preview), or search for Business registration intake.
+- Approved English and Kiswahili question bank, adaptive interview, confirmed summary, and mock case handoff.
+- Corrected negative-answer routing and case resubmission transitions. Independent source-level review passed; handset verification remains pending.
+- Fictional test data only. Do not enter real IDs, ownership details or client documents. Live WhatsApp sends and SVT ERP handoff are disabled in this preview.
+- Existing WhatsApp messaging flows are unchanged. The package ID and signing configuration remain unchanged. The APK is SINNOGRAM_A095.apk.
+
 A094 – SIN-A06: command options and Archive on a reply-review "Material mistake".
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

@@ -74,11 +74,24 @@ jobs:
           name: SINNOGRAM_${{ steps.ver.outputs.v }}
           path: SINNOGRAM_*.apk
 
+      # Publish only this version's release notes; the cumulative history stays in the source.
+      - name: Extract current release notes
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          notes = pathlib.Path("RELEASE_NOTES.md").read_text(encoding="utf-8")
+          headings = list(re.finditer(r"(?m)^[A-Z]\\d{3} – ", notes))
+          if not headings:
+              raise SystemExit("No version heading in RELEASE_NOTES.md")
+          current = notes[headings[0].start():headings[1].start() if len(headings) > 1 else len(notes)]
+          pathlib.Path("CURRENT_RELEASE_NOTES.md").write_text(current, encoding="utf-8")
+          PY
+
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.v }}
           name: SINNOGRAM ${{ steps.ver.outputs.v }}
-          body_path: RELEASE_NOTES.md
+          body_path: CURRENT_RELEASE_NOTES.md
           files: SINNOGRAM_*.apk
           overwrite_files: true
 
@@ -97,6 +110,6 @@ jobs:
           token: ${{ secrets.RELEASES_TOKEN }}
           tag_name: ${{ steps.ver.outputs.v }}
           name: SINNOGRAM ${{ steps.ver.outputs.v }}
-          body_path: RELEASE_NOTES.md
+          body_path: CURRENT_RELEASE_NOTES.md
           files: SINNOGRAM_*.apk
           overwrite_files: true

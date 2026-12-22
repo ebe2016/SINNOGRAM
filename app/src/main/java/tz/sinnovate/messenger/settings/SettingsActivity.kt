@@ -1397,6 +1397,12 @@ class SettingsActivity : Activity() {
         }
         InfoMode.mark(register, "ir_open")
         card.addView(register)
+        // SIN-A06 Phase 1 (SIN-ASG-A06-001): Business registration intake preview (fictional/mock only)
+        val bizIntake = UiKit.button(this, "🏢  Business registration intake (preview)…", primary = false) {
+            BusinessIntakeActivity.open(this)
+        }
+        InfoMode.mark(bizIntake, "biz_intake_open")
+        card.addView(bizIntake)
         c.addView(card)
     }
 
