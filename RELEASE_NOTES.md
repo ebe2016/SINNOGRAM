@@ -1,3 +1,15 @@
+A096 – AI polish icon on the text you write, and Smart Reply Studio polish fixes.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new:
+- A small AI sparkle icon at the right end of the text fields you write in. Tap it to polish that field's text into clear wording, keeping the meaning and the language (English or Kiswahili). Long-press it to undo.
+- The icon is on the Ask AI, Edit, Comment and Send to development dialogs, the AI rule boxes, Train AI / Knowledge Center inputs, image title, tags and prompt boxes, the intake answer boxes, settings notes, and the Smart Reply Studio boxes. It is left off passwords, keys, PINs, number, phone and time fields, search boxes, links, emails and IDs.
+- Smart Reply Studio polish: Insert only and Send now put the polished text back into WhatsApp. They now check WhatsApp after the Studio closes, and tell you if a tap cannot be applied.
+- Smart Reply Studio: a new Copy button under Restore original copies the draft, including your edits.
+
+Package id and signing key are unchanged, so this installs over A095. The release file is SINNOGRAM_A096.apk.
+
 A095 – Business Registration Intake (SIN-ASG-A06-001), Phase 1 preview.
 
 - Open Settings → AI jobs → Business registration intake (preview), or search for Business registration intake.
