@@ -5353,6 +5353,11 @@ class FloatingBubble(
         box.addView(menuItem("👥  Group check", "drawer_group") { openGear("group") })
         box.addView(menuItem("🤖  Auto-reply / Send mode", "drawer_send") { openGear("send") })
         box.addView(menuItem("📚  Knowledge / courses", "drawer_knowledge") { openGear("knowledge") })
+        // Business registration intake preview as its own module in the ☰ modules menu (still preview only)
+        box.addView(menuItem("🏢  Business registration intake (preview)", "drawer_biz_intake",
+            sub = "Practice interview with fictional data; not connected to live chats") {
+            openApp { BusinessIntakeActivity.open(host) }
+        })
         box.addView(menuItem("👤  Profile (app-wide settings)", "header_profile") { openProfileMenu() })
         box.addView(menuItem("⚙  App settings", "drawer_settings") { openApp { SettingsActivity.open(host) } })
         box.addView(menuItem("🛠  Check setup", "drawer_check_setup",
