@@ -1,3 +1,13 @@
+A097 – Business registration intake in the ☰ menu.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new:
+- The ☰ menu at the top left now has its own item, "🏢 Business registration intake (preview)", just below Knowledge / courses. It opens the same preview screen as Settings › AI jobs.
+- The intake stays preview only, with fictional data. It is not connected to live WhatsApp chats, and the handoff to the SVT ERP stays off.
+
+Package id and signing key are unchanged, so this installs over A096. The release file is SINNOGRAM_A097.apk.
+
 A096 – AI polish icon on the text you write, and Smart Reply Studio polish fixes.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
