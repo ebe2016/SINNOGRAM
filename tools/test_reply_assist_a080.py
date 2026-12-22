@@ -108,7 +108,7 @@ ok("FloatButtons.A_REPLY -> withOpenChat { screenReply(courseOnly = false, sendO
 ok('QuickActionTabs.REPLY' in FB and "withOpenChat { screenReply(courseOnly = false) }" in FB, "main panel Draft reply uses it too")
 st = FB.split("private fun smartReplyStudio(", 1)[1].split("private fun runScreenReply(", 1)[0]
 ok(".setNegativeButton(\"Cancel\", null)" in st, "Cancel leaves the box untouched")
-ok("a11y.entryState()?.text.orEmpty() != entry" in st, "box checked again before replacing")
+ok("box.text != entry && box.text.isNotBlank()" in st, "box checked again before replacing (changed to other text = left alone)")
 ok('setPositiveButton("Send", null)' in st and 'setNeutralButton("Insert only", null)' in st, "nothing sent without explicit approval")
 ok("AiClient.askWithFallback(prefs, system" in st, "same provider and key as replies")
 ok("prefs.apiKey" not in st, "key never shown")
