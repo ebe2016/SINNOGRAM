@@ -80,7 +80,7 @@ jobs:
           python3 - <<'PY'
           import pathlib, re
           notes = pathlib.Path("RELEASE_NOTES.md").read_text(encoding="utf-8")
-          headings = list(re.finditer(r"(?m)^[A-Z]\\d{3} – ", notes))
+          headings = list(re.finditer(r"(?m)^[A-Z][0-9]{3} – ", notes))
           if not headings:
               raise SystemExit("No version heading in RELEASE_NOTES.md")
           current = notes[headings[0].start():headings[1].start() if len(headings) > 1 else len(notes)]
