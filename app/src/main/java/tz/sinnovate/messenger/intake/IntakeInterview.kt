@@ -186,6 +186,68 @@ object IntakeInterview {
         return Regex("(?<![a-z0-9])" + parts.joinToString("[\\s\\-]+") + "(?![a-z0-9])")
     }
 
+    // Swahili negative verb forms: negative subject prefix (si-/hatu-/ha-/hawa-/hu-/ham-/haku-)
+    // attached to the verb, with the final vowel changing to -i, e.g. "si-panu-i" = "I am not expanding".
+    // They are single tokens, so the standalone negation cues above never see them.
+    private val KS_NEG_EXPANSION_VERB = Regex("^(si|hatu|ha|hawa|hu|ham|haku|hawaku|hatuku|siku)panu[ai]$")
+    private val KS_NEG_START_VERB = Regex("^(si|hatu|ha|hawa|hu|ham|haku|hawaku|hatuku|siku)anzish[ai]$")
+    private val KS_NEG_OTHER_VERB = Regex("^(si|hatu|ha|hawa|hu|ham|haku|hawaku|hatuku|siku)(jisajili|badilishi|rekebishi)$")
+
+    private data class KsNegVerbs(val deniesExpansion: Boolean, val deniesStart: Boolean, val otherNegativeVerb: Boolean)
+
+    private fun clauseStartBefore(text: String, start: Int): Int {
+        var clauseStart = 0
+        for (sep in listOf(',', '.', ';', '!', '?')) {
+            val idx = text.lastIndexOf(sep, start - 1)
+            if (idx + 1 > clauseStart) clauseStart = idx + 1
+        }
+        return clauseStart
+    }
+
+    private fun clauseEndAfter(text: String, start: Int): Int {
+        var end = text.length
+        for (sep in listOf(',', '.', ';', '!', '?')) {
+            val idx = text.indexOf(sep, start)
+            if (idx in 0 until end) end = idx
+        }
+        return end
+    }
+
+    /** Swahili negative verb forms in the clause containing [start] (contrast words cancel them). */
+    private fun ksNegativeVerbsInClause(text: String, start: Int): KsNegVerbs {
+        val clause = text.substring(clauseStartBefore(text, start), clauseEndAfter(text, start))
+        return scanKsNegativeVerbs(clause)
+    }
+
+    private fun scanKsNegativeVerbs(clause: String): KsNegVerbs {
+        var expansion = false
+        var start = false
+        var other = false
+        val toks = tokenize(clause)
+        for ((i, tok) in toks.withIndex()) {
+            // "sipanui lakini ..." – a contrast after the negative verb ends its scope.
+            if (toks.drop(i + 1).any { it in CONTRAST_TOKENS }) continue
+            if (KS_NEG_EXPANSION_VERB.matches(tok)) expansion = true
+            else if (KS_NEG_START_VERB.matches(tok)) start = true
+            else if (KS_NEG_OTHER_VERB.matches(tok)) other = true
+        }
+        return KsNegVerbs(expansion, start, other)
+    }
+
+    /** Detects Swahili negative verb forms anywhere in the reply (each clause scanned separately). */
+    private fun detectKsNegativeVerbs(text: String): KsNegVerbs {
+        var expansion = false
+        var start = false
+        var other = false
+        for (clause in text.split(',', '.', ';', '!', '?')) {
+            val r = scanKsNegativeVerbs(clause)
+            expansion = expansion || r.deniesExpansion
+            start = start || r.deniesStart
+            other = other || r.otherNegativeVerb
+        }
+        return KsNegVerbs(expansion, start, other)
+    }
+
     private data class KeywordHit(val optionCode: String, val negated: Boolean)
 
     /**
@@ -245,11 +307,37 @@ object IntakeInterview {
         for (opt in question.options) {
             for (kw in opt.keywords) {
                 for (m in keywordRegex(kw).findAll(text)) {
-                    hits.add(KeywordHit(opt.code, isNegatedAt(text, m.range.first)))
+                    val clauseNeg = ksNegativeVerbsInClause(text, m.range.first)
+                    val deniedByVerb = (opt.code == "expanding_existing" && clauseNeg.deniesExpansion) ||
+                        (opt.code == "new_business" && clauseNeg.deniesStart)
+                    hits.add(KeywordHit(opt.code, isNegatedAt(text, m.range.first) || deniedByVerb))
                 }
             }
         }
-        val positive = hits.filter { !it.negated }.map { it.optionCode }.toSet()
+        val positive = hits.filter { !it.negated }.map { it.optionCode }.toMutableSet()
+        val negated = hits.filter { it.negated }.map { it.optionCode }.toMutableSet()
+
+        // Swahili negative verb forms (review correction): "Sipanui biashara iliyopo" = "I am not
+        // expanding an existing business". The negative prefix lives inside the verb token, and
+        // "iliyopo"/"biashara iliyopo" otherwise looks like an expansion keyword, so without this
+        // the reply was routed to expansion. A negated expansion verb denies expansion (and its
+        // object "iliyopo"); a negated starting verb denies new business.
+        val ksNeg = detectKsNegativeVerbs(text)
+        // (Keyword hits inside a clause with such a verb were already marked negated above, so a
+        // positive mention in another clause, e.g. "sipanui, lakini tunapanua ...", still counts.)
+        if (ksNeg.deniesExpansion && "expanding_existing" !in positive) negated.add("expanding_existing")
+        if (ksNeg.deniesStart && "new_business" !in positive) negated.add("new_business")
+        if (ksNeg.otherNegativeVerb && positive.isEmpty()) return null
+        if (question.id == IntakeQuestionBank.Q01_ID && positive.isEmpty()) {
+            // Q01 is binary: denying one option uniquely determines the other (non-expansion) path.
+            if (ksNeg.deniesExpansion && "new_business" !in negated) return "new_business"
+            // "sianzishi" (not starting) could mean expansion, but negated answers are never routed
+            // to expansion (review rule), so it falls through to focused clarification.
+        }
+        if (ksNeg.deniesExpansion || ksNeg.deniesStart) {
+            // Q02/Q03 (multiple remaining options) or both options denied: focused clarification.
+            if (positive.isEmpty()) return null
+        }
 
         // Only negated mentions (e.g. "no, not expanding", "not a new business", "si kupanua"): ambiguous.
         if (positive.isEmpty()) return null

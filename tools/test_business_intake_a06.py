@@ -236,6 +236,41 @@ def is_negated_at(text, start):
     return False
 
 
+KS_NEG_PREFIX = r"(si|hatu|ha|hawa|hu|ham|haku|hawaku|hatuku|siku)"
+KS_NEG_EXPANSION_VERB = re.compile("^" + KS_NEG_PREFIX + r"panu[ai]$")
+KS_NEG_START_VERB = re.compile("^" + KS_NEG_PREFIX + r"anzish[ai]$")
+KS_NEG_OTHER_VERB = re.compile("^" + KS_NEG_PREFIX + r"(jisajili|badilishi|rekebishi)$")
+
+
+def scan_ks_negative_verbs(clause):
+    expansion = start = other = False
+    if True:
+        toks = tokenize(clause)
+        for i, tok in enumerate(toks):
+            if any(t in CONTRAST_TOKENS for t in toks[i + 1:]):
+                continue
+            if KS_NEG_EXPANSION_VERB.match(tok):
+                expansion = True
+            elif KS_NEG_START_VERB.match(tok):
+                start = True
+            elif KS_NEG_OTHER_VERB.match(tok):
+                other = True
+    return expansion, start, other
+
+
+def detect_ks_negative_verbs(text):
+    res = [scan_ks_negative_verbs(c) for c in re.split(r"[,.;!?]", text)]
+    return any(r[0] for r in res), any(r[1] for r in res), any(r[2] for r in res)
+
+
+def ks_negative_verbs_in_clause(text, start):
+    cs = max([text.rfind(sep, 0, start) + 1 for sep in ",.;!?"] + [0])
+    ends = [text.find(sep, start) for sep in ",.;!?"]
+    ce = min([e for e in ends if e >= 0] + [len(text)])
+    return scan_ks_negative_verbs(text[cs:ce])
+
+
+
 LABELS = {
     "Q01": {"new_business": ["starting a new business", "kuanzisha biashara mpya"], "expanding_existing": ["expanding an existing business", "kupanua biashara iliyopo"]},
     "Q02": {"zanzibar": ["zanzibar"], "mainland": ["tanzania mainland", "tanzania bara"], "outside_tanzania": ["outside tanzania", "nje ya tanzania"]},
@@ -263,8 +298,23 @@ def parse_opt(qid, raw):
     for code, kws in QUESTIONS[qid]["options"].items():
         for kw in kws:
             for m in keyword_re(kw).finditer(t):
-                hits.append((code, is_negated_at(t, m.start())))
+                cn = ks_negative_verbs_in_clause(t, m.start())
+                denied = (code == "expanding_existing" and cn[0]) or (code == "new_business" and cn[1])
+                hits.append((code, is_negated_at(t, m.start()) or denied))
     positive = {c for c, neg in hits if not neg}
+    negated = {c for c, neg in hits if neg}
+    denies_expansion, denies_start, other_neg_verb = detect_ks_negative_verbs(t)
+    if denies_expansion and "expanding_existing" not in positive:
+        negated.add("expanding_existing")
+    if denies_start and "new_business" not in positive:
+        negated.add("new_business")
+    if other_neg_verb and not positive:
+        return None
+    if qid == "Q01" and not positive:
+        if denies_expansion and "new_business" not in negated:
+            return "new_business"
+    if (denies_expansion or denies_start) and not positive:
+        return None
     if not positive:
         return None
     if qid == "Q03" and "both_mainland_zanzibar" in positive:
@@ -691,6 +741,61 @@ ok("val revision: Int = 1" in CS and "stale_revision_ignored" in CS and "correct
    "Case store tracks ERP revision and supports correction transition")
 ok("revision = rec.revision + 1" in UI and "rec.revision" in UI, "Preview UI simulates newer-revision correction and shows revision")
 ok("const val LIVE_HANDOFF_ENABLED: Boolean = false" in HO, "Live handoff remains disabled after review fixes")
+
+
+# ==============================================================================
+# PART 4: Review correction – Swahili negative verb forms (e.g. "Sipanui biashara iliyopo")
+# ==============================================================================
+KS_NEG_EXPANSION_PHRASES = [
+    "Sipanui biashara iliyopo", "sipanui biashara iliyopo", "hatupanui biashara iliyopo",
+    "Hapana, sipanui biashara iliyopo", "sipanui", "hapanui biashara iliyopo", "hawapanui biashara iliyopo",
+]
+for phrase in KS_NEG_EXPANSION_PHRASES:
+    got = parse_opt("Q01", phrase)
+    ok(got == "new_business", f"Q01 {phrase!r} is a negative answer -> non-expansion (new_business), got {got!r}")
+    ok(got != "expanding_existing", f"Q01 {phrase!r} never routes to expansion")
+
+for phrase in ["sianzishi", "hatuanzishi", "sianzishi biashara mpya", "sijisajili", "hatujisajili",
+               "sibadilishi", "hatubadilishi", "sirekebishi", "haturekebishi"]:
+    got = parse_opt("Q01", phrase)
+    ok(got is None, f"Q01 {phrase!r} does not uniquely pick a path -> focused clarification, got {got!r}")
+
+for qid in ["Q02", "Q03"]:
+    for phrase in KS_NEG_EXPANSION_PHRASES + ["sianzishi", "hatuanzishi", "sijisajili", "sibadilishi", "sirekebishi"]:
+        got = parse_opt(qid, phrase)
+        ok(got is None, f"{qid} {phrase!r} is not a location answer -> focused clarification, got {got!r}")
+
+# Positive Swahili expansion still routes to expansion
+for phrase in ["Ninapanua biashara iliyopo", "Tunapanua biashara iliyopo", "Kupanua biashara iliyopo", "sipanui, lakini tunapanua biashara iliyopo"]:
+    got = parse_opt("Q01", phrase)
+    ok(got == "expanding_existing", f"Q01 positive expansion {phrase!r} -> expanding_existing, got {got!r}")
+ok(parse_opt("Q01", "sipanui, ninaanzisha biashara mpya") == "new_business", "'sipanui, ninaanzisha biashara mpya' -> new_business")
+
+# Interview flow: "Sipanui biashara iliyopo" on Q01 goes to the new-business path (Q03 next, Q02 skipped)
+for phrase in KS_NEG_EXPANSION_PHRASES:
+    sK = SimInterview("FICTIONAL-KS-NEG", "ks")
+    sK.submit(phrase)
+    ok(sK.answers.get("Q01") == "new_business" and sK.next_q() == "Q03" and "Q02" not in sK.answers,
+       f"Interview: Q01 {phrase!r} -> new_business, skips Q02, asks Q03 (got {sK.answers}, next {sK.next_q()})")
+sK = SimInterview("FICTIONAL-KS-NEG-FULL", "ks")
+sK.submit("Sipanui biashara iliyopo"); sK.submit("Tanzania Bara")
+ok(sK.stage == "summary_review" and sK.route == "new_mainland_business", "'Sipanui biashara iliyopo' + 'Tanzania Bara' -> new_mainland_business summary")
+
+# "sianzishi" on Q01: one focused re-prompt, then officer referral; never expansion
+sK = SimInterview("FICTIONAL-KS-SIANZISHI", "ks")
+sK.submit("sianzishi")
+ok(not sK.answers and sK.retries.get("Q01") == 1 and sK.next_q() == "Q01", "'sianzishi' on Q01 re-prompts once (focused clarification)")
+
+# Summary correction: "Sipanui biashara iliyopo" as a correction of Q01 moves to new_business, not expansion
+sK = SimInterview("FICTIONAL-KS-CORR", "ks")
+sK.submit("expanding_existing"); sK.submit("zanzibar"); sK.submit("mainland")
+sK.correct("Q01", "Sipanui biashara iliyopo")
+ok(sK.answers.get("Q01") == "new_business" and "Q02" not in sK.answers and sK.route == "new_mainland_business",
+   "Correction 'Sipanui biashara iliyopo' -> new_business and route recalculated")
+
+# Static: Kotlin recognises Swahili negative verb prefixes; earlier fixes intact
+ok("KS_NEG_EXPANSION_VERB" in IV and "detectKsNegativeVerbs" in IV, "Kotlin detects Swahili negative verb forms")
+ok("val revision: Int = 1" in CS and "correction_revision_applied" in CS, "ERP revision correction fix remains intact")
 
 
 print(f"test_business_intake_a06: {passed} passed, {failed} failed")
