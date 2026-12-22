@@ -2949,6 +2949,9 @@ class FloatingBubble(
         replyPane.addView(regen)
         val undo = android.widget.Button(ctx).apply { text = "Restore original" }
         replyPane.addView(undo)
+        // Copy the draft / polished text (as edited) to the clipboard
+        val copyDraft = android.widget.Button(ctx).apply { text = "📋 Copy" }
+        replyPane.addView(copyDraft)
 
         body.addView(studioTabs)
         body.addView(replyPane)
@@ -3077,25 +3080,46 @@ class FloatingBubble(
             }
         }
         fun finish(press: Boolean) {
-            if (!ready || draft.text.isNullOrBlank()) return
-            val current = a11y.readOpenChat()
-            if (current == null || current.name != chat.name || current.pkg != chat.pkg || a11y.entryState()?.text.orEmpty() != entry) {
-                toast("Chat or draft changed – reopen Smart Reply Studio"); return
-            }
+            if (draft.text.isNullOrBlank()) return toast("Nothing to insert yet")
+            if (!ready) return toast("Still generating – wait a moment")
             val value = draft.text.toString()
+            // Polish: the polished text goes back in place of the selection (or the whole box), as before
             val full = if (sel != null) ReplyAssist.applyPolish(entry, sel, value) else value
             dlg.dismiss()
-            main.postDelayed({
+            // Check WhatsApp only after the Studio has closed, and retry briefly while WhatsApp's window
+            // cannot be read yet (before, an unreadable box counted as "" and stopped polish mode, where the box
+            // holds the typed text).
+            fun apply(tries: Int) {
                 val now = a11y.readOpenChat()
-                if (now == null || now.name != chat.name || now.pkg != chat.pkg || a11y.entryState()?.text.orEmpty() != entry) {
-                    toast("Chat or draft changed – nothing sent")
-                } else if (sel != null) sendTextHere(full, press, "Smart reply")
+                val box = a11y.entryState()
+                if ((now == null || box == null) && tries < 4) {
+                    main.postDelayed({ apply(tries + 1) }, 250L); return
+                }
+                if (now != null && (now.name != chat.name || now.pkg != chat.pkg)) {
+                    toast("Chat changed – nothing inserted"); return
+                }
+                // Same chat: a box that is unchanged, or emptied since the Studio opened, gets the text.
+                // A box the user changed to other text is left alone.
+                if (box != null && box.text != entry && box.text.isNotBlank()) {
+                    toast("The message box changed – nothing inserted"); return
+                }
+                if (sel != null) sendTextHere(full, press, "Smart reply")
                 else studioSend(a11y, chat, full, press, quote, copied, officer, usedProv, usedHist)
-            }, 350L)
+            }
+            main.postDelayed({ apply(0) }, 350L)
         }
         send.setOnClickListener { finish(true) }
         insert.setOnClickListener { finish(false) }
         regen.setOnClickListener { generate() }
+        copyDraft.setOnClickListener {
+            val t = draft.text?.toString().orEmpty()
+            if (t.isBlank()) toast("Nothing to copy yet")
+            else {
+                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("reply", t))
+                toast("Copied – paste it in the chat")
+            }
+        }
         // A093: draft from the tip; voice / scan / handwriting / picture fill the tip box, then draft
         fromIdea.setOnClickListener {
             if (instruction.text.isNullOrBlank()) toast("Type or say your idea first") else generate()
