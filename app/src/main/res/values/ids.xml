@@ -6,4 +6,6 @@
     <item name="dropdown_value" type="id" />
     <!-- A038: true while a SectionSave button has unsaved changes (✔ Done uses this, not isEnabled) -->
     <item name="section_save_dirty" type="id" />
+    <!-- AI polish icon: marks an EditText that already has the icon -->
+    <item name="ai_polish_attached" type="id" />
 </resources>

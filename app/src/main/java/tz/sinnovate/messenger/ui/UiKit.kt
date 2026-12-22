@@ -596,5 +596,7 @@ object UiKit {
             } else {
                 maxLines = 1
             }
+            // AI polish icon: ✨ at the end of prose fields (never secrets, numbers, search, links…)
+            if (AiPolish.eligible(hint, inputType, secret, number)) AiPolishIcon.attach(this)
         }
 }

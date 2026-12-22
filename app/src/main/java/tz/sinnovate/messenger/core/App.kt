@@ -20,6 +20,7 @@ class App : Application() {
         // A031: before anything writes settings: fresh install, restored by Auto Backup, or upgrade?
         FirstRun.detect(this)
         AiAlerts.init(this)   // A034: AI failures for the 🔔 bell
+        AiPolishIcon.install(this)   // ✨ AI polish icon on the text fields the user writes in
         ReplyReview.schedule(this)   // A060: hourly reply review + daily report (WorkManager; nothing if off)
         // A087 (LRN-01): migrate the instructions into the register, sync with the Google Sheet every 30 min
         try { InstructionRegister.migrateIfNeeded(this); InstructionRegister.schedule(this); InstructionRegister.syncSoon(this) } catch (_: Exception) { }

@@ -144,10 +144,12 @@ object CampaignWorkspace {
         val title = EditText(ctx).apply {
             hint = "Title"; isSingleLine = true; setText(item?.optString("title") ?: initialTitle)
         }
+        AiPolishIcon.attach(title)   // ✨ AI polish icon
         val caption = EditText(ctx).apply {
             hint = "Post text or link"; minLines = 3; maxLines = 6
             setText(item?.optString("text") ?: initialText)
         }
+        AiPolishIcon.attach(caption)   // ✨ AI polish icon
         content.addView(title)
         content.addView(caption)
         val d = dialog(ctx, if (name == DRAFTS) "Post draft" else "Save to Select & Sender")
