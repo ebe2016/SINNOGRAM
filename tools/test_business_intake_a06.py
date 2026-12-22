@@ -197,6 +197,52 @@ STATUS_RANKS = {"link_ready": 1, "form_submitted": 2, "under_review": 3, "action
 ALLOWLISTED_KEYS = {"case_ref", "route_code", "language", "business_intent", "existing_jurisdiction", "target_location", "status", "rule_version", "erp_next_step"}
 
 
+NEGATION_TOKENS = {
+    "no", "not", "nope", "never", "neither", "nor", "without", "dont", "don't", "doesnt", "doesn't",
+    "isnt", "isn't", "cannot", "cant", "can't", "wont", "won't",
+    "hapana", "si", "sio", "siyo", "sivyo", "bila", "wala", "la",
+}
+CONTRAST_TOKENS = {"but", "however", "rather", "instead", "lakini", "bali", "ila", "badala"}
+BARE_NEGATIVE_TOKENS = {"no", "nope", "nah", "not", "hapana", "la", "siyo", "sio", "sivyo", "none", "neither"}
+FILLER_TOKENS = {"thanks", "thank", "you", "please", "tafadhali", "asante", "it", "is", "that"}
+TOKEN_RE = re.compile(r"[a-z0-9']+")
+
+
+def tokenize(text):
+    return TOKEN_RE.findall(text.lower().replace("\u2019", "'"))
+
+
+def is_bare_negative(raw):
+    toks = [t for t in tokenize(raw) if t not in FILLER_TOKENS]
+    return bool(toks) and all(t in BARE_NEGATIVE_TOKENS for t in toks)
+
+
+def keyword_re(kw):
+    parts = [re.escape(p) for p in tokenize(kw)]
+    return re.compile(r"(?<![a-z0-9])" + r"[\s\-]+".join(parts) + r"(?![a-z0-9])")
+
+
+def is_negated_at(text, start):
+    clause_start = 0
+    for sep in ",.;!?":
+        idx = text.rfind(sep, 0, start)
+        if idx + 1 > clause_start:
+            clause_start = idx + 1
+    for tok in reversed(tokenize(text[clause_start:start])):
+        if tok in CONTRAST_TOKENS:
+            return False
+        if tok in NEGATION_TOKENS:
+            return True
+    return False
+
+
+LABELS = {
+    "Q01": {"new_business": ["starting a new business", "kuanzisha biashara mpya"], "expanding_existing": ["expanding an existing business", "kupanua biashara iliyopo"]},
+    "Q02": {"zanzibar": ["zanzibar"], "mainland": ["tanzania mainland", "tanzania bara"], "outside_tanzania": ["outside tanzania", "nje ya tanzania"]},
+    "Q03": {"mainland": ["tanzania mainland", "tanzania bara"], "zanzibar": ["zanzibar"], "both_mainland_zanzibar": ["both mainland and zanzibar", "tanzania bara na zanzibar zote"]},
+}
+
+
 def parse_opt(qid, raw):
     t = raw.strip().lower()
     if not t:
@@ -208,10 +254,22 @@ def parse_opt(qid, raw):
         return t
     if t.isdigit() and 1 <= int(t) <= len(opts):
         return opts[int(t) - 1]
-    matched = [code for code, kws in QUESTIONS[qid]["options"].items() if any(kw in t for kw in kws)]
-    if qid == "Q03" and "both_mainland_zanzibar" in matched:
+    if is_bare_negative(t):
+        return None
+    for code, labels in LABELS[qid].items():
+        if t in labels:
+            return code
+    hits = []
+    for code, kws in QUESTIONS[qid]["options"].items():
+        for kw in kws:
+            for m in keyword_re(kw).finditer(t):
+                hits.append((code, is_negated_at(t, m.start())))
+    positive = {c for c, neg in hits if not neg}
+    if not positive:
+        return None
+    if qid == "Q03" and "both_mainland_zanzibar" in positive:
         return "both_mainland_zanzibar"
-    return matched[0] if len(matched) == 1 else None
+    return next(iter(positive)) if len(positive) == 1 else None
 
 
 class SimInterview:
@@ -332,19 +390,35 @@ class SimStore:
         self.seq += 1
         ref = f"SIN-CASE-MOCK-{self.seq:04d}"
         safe_ans = {k: v for k, v in iv.answers.items() if k in SINNOGRAM_Q_IDS}
-        rec = {"case_ref": ref, "route_code": iv.route, "answers": safe_ans, "status": "link_ready", "events": set(), "confirms": 1}
+        rec = {"case_ref": ref, "route_code": iv.route, "answers": safe_ans, "status": "link_ready", "events": set(), "confirms": 1, "revision": 1}
         self.by_ref[ref] = rec
         self.by_key[key] = ref
         return rec
 
-    def apply_event(self, ref, event_id, status_code, extra=None):
+    def apply_event(self, ref, event_id, status_code, extra=None, revision=None):
         rec = self.by_ref.get(ref)
         if not rec:
             return (False, "case_not_found")
+        if not event_id.strip():
+            return (False, "missing_event_id")
         if event_id in rec["events"]:
             return (False, "duplicate_event")
         if status_code not in STATUS_RANKS:
             return (False, "unrecognised_status")
+        rev = rec["revision"] if revision is None else revision
+        if rev < 1:
+            return (False, "invalid_revision")
+        if rev < rec["revision"]:
+            rec["events"].add(event_id)
+            return (False, "stale_revision_ignored")
+        if rev > rec["revision"]:
+            if rec["status"] == "action_needed" and status_code == "form_submitted":
+                rec["status"] = status_code
+                rec["revision"] = rev
+                rec["events"].add(event_id)
+                return (True, "correction_revision_applied")
+            rec["events"].add(event_id)
+            return (False, "newer_revision_not_applicable")
         if STATUS_RANKS[status_code] < STATUS_RANKS[rec["status"]]:
             rec["events"].add(event_id)
             return (False, "out_of_order_ignored")
@@ -447,6 +521,177 @@ ok(store.apply_event(rec1["case_ref"], "e3", "leaked_nida_status") == (False, "u
 ok(store.apply_event(rec1["case_ref"], "e4", "under_review") == (True, "applied"), "Forward transition to under_review")
 ok(store.apply_event(rec1["case_ref"], "e5", "action_needed") == (True, "applied"), "Forward transition to action_needed")
 ok(store.apply_event(rec1["case_ref"], "e6", "under_review") == (False, "out_of_order_ignored"), "Cannot move backward from action_needed")
+
+# ==============================================================================
+# PART 3: Review fixes (Dot, SIN-A06 Phase 1 review) – regression tests
+# ==============================================================================
+SUMMARY_YES = {"yes", "yeah", "yep", "y", "correct", "confirm", "confirmed", "ok", "okay", "right", "ndiyo", "ndio", "sawa", "sahihi", "thibitisha", "naam"}
+SUMMARY_NO = {"no", "nope", "nah", "wrong", "incorrect", "change", "edit", "hapana", "la", "siyo", "sio", "sivyo", "badili", "rekebisha", "marekebisho"}
+
+
+def respond_summary(iv, raw, store):
+    """Mirror of IntakeInterview.respondToSummary."""
+    if iv.stage != "summary_review":
+        return None
+    if is_sensitive(raw):
+        iv.sensitive_blocked += 1
+        return None
+    toks = tokenize(raw)
+    says_no = any(t in SUMMARY_NO for t in toks) or any(t in NEGATION_TOKENS for t in toks)
+    says_yes = (not says_no) and any(t in SUMMARY_YES for t in toks)
+    if says_no:
+        iv.last_notice = "SUMMARY_NOT_CONFIRMED_PLEASE_CORRECT"
+        return None
+    if says_yes:
+        rec = store.create_or_get(iv)
+        iv.stage = "confirmed"
+        iv.case_ref = rec["case_ref"]
+        return rec
+    iv.last_notice = "SUMMARY_ASK_YES_OR_NO"
+    return None
+
+
+# 3.1 Parser: bare negatives and negated phrases never select the negated branch
+for qid, phrase in [
+    ("Q01", "no"), ("Q01", "No."), ("Q01", "hapana"), ("Q01", "Hapana!"), ("Q01", "nope"),
+    ("Q01", "no, not expanding"), ("Q01", "not expanding"), ("Q01", "not a new business"), ("Q01", "not new"),
+    ("Q01", "no, not new"), ("Q01", "si mpya"), ("Q01", "si kupanua"), ("Q01", "hapana, si kupanua"),
+    ("Q01", "Hapana, si mpya"), ("Q01", "I am not starting a new business"),
+    ("Q02", "no"), ("Q02", "hapana"), ("Q02", "not zanzibar"), ("Q02", "si zanzibar"), ("Q02", "not mainland"),
+    ("Q02", "hapana, si Zanzibar"), ("Q02", "unknown"), ("Q02", "Nairobi"),
+    ("Q03", "no"), ("Q03", "hapana"), ("Q03", "not mainland"), ("Q03", "si bara"), ("Q03", "not zanzibar"),
+    ("Q03", "not both"), ("Q03", "si Zanzibar"),
+]:
+    got = parse_opt(qid, phrase)
+    ok(got is None, f"Review fix 1: {qid} reply {phrase!r} is ambiguous, got {got!r}")
+
+# Positive answers still parse (whole-word matching must not break normal replies)
+for qid, phrase, want in [
+    ("Q01", "Starting a new business", "new_business"), ("Q01", "new", "new_business"), ("Q01", "Ninaanzisha biashara mpya", "new_business"),
+    ("Q01", "Kupanua biashara iliyopo", "expanding_existing"), ("Q01", "expanding", "expanding_existing"),
+    ("Q01", "not expanding, starting a new business", "new_business"),
+    ("Q01", "si mpya, lakini ninapanua biashara iliyopo", "expanding_existing"),
+    ("Q02", "Zanzibar", "zanzibar"), ("Q02", "Tanzania Mainland", "mainland"), ("Q02", "Kenya", "outside_tanzania"),
+    ("Q02", "not mainland, Zanzibar", "zanzibar"),
+    ("Q03", "Tanzania Mainland", "mainland"), ("Q03", "bara", "mainland"), ("Q03", "both", "both_mainland_zanzibar"),
+    ("Q03", "mainland and zanzibar", "both_mainland_zanzibar"), ("Q03", "Zanzibar", "zanzibar"),
+    ("Q01", "1", "new_business"), ("Q01", "expanding_existing", "expanding_existing"),
+]:
+    got = parse_opt(qid, phrase)
+    ok(got == want, f"Positive reply still parses: {qid} {phrase!r} -> {want}, got {got!r}")
+
+# 3.2 Interview flow: bare "no"/"hapana" -> 1 re-prompt, then Sinnovate Officer (never a branch)
+for lang, first, second in [("en", "no", "hapana"), ("ks", "hapana", "no")]:
+    sN = SimInterview(f"FICTIONAL-NO-{lang}", lang)
+    sN.submit(first)
+    ok(sN.stage == "in_progress" and sN.retries.get("Q01") == 1 and sN.next_q() == "Q01" and not sN.answers,
+       f"Bare {first!r} on Q01 re-prompts once and records no answer ({lang})")
+    sN.submit(second)
+    ok(sN.stage == "officer_referral" and sN.route == "officer_review_required",
+       f"Second bare negative on Q01 refers to Sinnovate Officer ({lang})")
+
+# 3.3 Negated Q01 answers never jump into the negated branch
+for phrase in ["no, not expanding", "not a new business", "si mpya", "hapana, si kupanua", "not new", "no, not new"]:
+    sN = SimInterview("FICTIONAL-NEG", "en")
+    sN.submit(phrase)
+    ok(not sN.answers and sN.next_q() == "Q01" and sN.retries.get("Q01") == 1,
+       f"Negated Q01 reply {phrase!r} does not jump branch; re-prompts on Q01")
+    sN.submit("expanding_existing")
+    ok(sN.answers.get("Q01") == "expanding_existing" and sN.next_q() == "Q02",
+       f"After {phrase!r}, a clear answer is still accepted")
+
+# 3.4 Q02 / Q03 bare and negated negatives
+sN = SimInterview("FICTIONAL-Q02-NO", "en")
+sN.submit("expanding_existing")
+sN.submit("not zanzibar")
+ok(sN.next_q() == "Q02" and "Q02" not in sN.answers and sN.retries.get("Q02") == 1, "'not zanzibar' on Q02 does not select Zanzibar")
+sN.submit("hapana")
+ok(sN.stage == "officer_referral", "Bare 'hapana' after re-prompt on Q02 refers to Sinnovate Officer")
+
+sN = SimInterview("FICTIONAL-Q03-NO", "en")
+sN.submit("new_business")
+sN.submit("si bara")
+ok(sN.stage == "in_progress" and sN.next_q() == "Q03" and "Q03" not in sN.answers, "'si bara' on Q03 does not select Mainland")
+sN.submit("no")
+ok(sN.stage == "officer_referral" and sN.route == "officer_review_required", "Bare 'no' after re-prompt on Q03 refers to Sinnovate Officer")
+
+# 3.5 Corrections with negated text never change the answer to the negated branch
+sN = SimInterview("FICTIONAL-CORR-NEG", "en")
+sN.submit("new_business"); sN.submit("mainland")
+sN.correct("Q01", "not a new business")
+ok(sN.answers.get("Q01") == "new_business" and sN.stage == "summary_review", "Correction 'not a new business' is rejected as ambiguous; answer unchanged")
+
+# 3.6 Summary confirmation: "no"/"hapana" lets the client correct; never confirms or submits
+store3 = SimStore()
+for phrase in ["no", "No.", "hapana", "Hapana", "not correct", "si sahihi", "no, change Q01"]:
+    sS = SimInterview("FICTIONAL-SUM", "en")
+    sS.submit("new_business"); sS.submit("mainland")
+    before = dict(sS.answers)
+    res = respond_summary(sS, phrase, store3)
+    ok(res is None and sS.stage == "summary_review" and sS.case_ref is None and sS.answers == before and len(store3.by_ref) == 0,
+       f"Summary reply {phrase!r} does not confirm/submit and keeps summary open for correction")
+sS.correct("Q03", "zanzibar")
+ok(sS.stage == "officer_referral", "Client can still correct answers after saying no (route recalculated)")
+sY = SimInterview("FICTIONAL-SUM-YES", "en")
+sY.submit("expanding_existing"); sY.submit("zanzibar"); sY.submit("mainland")
+ok(respond_summary(sY, "maybe", store3) is None and sY.stage == "summary_review", "Unclear summary reply does not confirm")
+recY = respond_summary(sY, "Ndiyo", store3)
+ok(recY is not None and sY.stage == "confirmed", "Clear 'Ndiyo' confirms the summary")
+
+# 3.7 Status revisions: action_needed -> form_submitted -> under_review on a newer ERP revision
+def apply_rev(store, ref, eid, status, rev):
+    return store.apply_event(ref, eid, status, revision=rev)
+
+storeR = SimStore()
+sR = SimInterview("FICTIONAL-REV", "en")
+sR.submit("new_business"); sR.submit("mainland")
+recR = storeR.create_or_get(sR)
+refR = recR["case_ref"]
+ok(recR["revision"] == 1, "New case starts at ERP revision 1")
+ok(apply_rev(storeR, refR, "r1-e1", "form_submitted", 1) == (True, "applied"), "rev1 form_submitted")
+ok(apply_rev(storeR, refR, "r1-e2", "under_review", 1) == (True, "applied"), "rev1 under_review")
+ok(apply_rev(storeR, refR, "r1-e3", "action_needed", 1) == (True, "applied"), "rev1 action_needed")
+ok(apply_rev(storeR, refR, "r1-e4", "form_submitted", 1) == (False, "out_of_order_ignored"), "Same-revision backward action_needed -> form_submitted rejected")
+ok(recR["status"] == "action_needed" and recR["revision"] == 1, "Status stays action_needed within same revision")
+ok(apply_rev(storeR, refR, "r2-e1", "form_submitted", 2) == (True, "correction_revision_applied"), "Newer revision 2 moves action_needed -> form_submitted after correction")
+ok(recR["status"] == "form_submitted" and recR["revision"] == 2 and recR["case_ref"] == refR, "Correction keeps the same case_ref and records revision 2")
+ok(apply_rev(storeR, refR, "r1-e3", "action_needed", 1) == (False, "duplicate_event"), "Duplicate event id from old revision rejected")
+ok(apply_rev(storeR, refR, "r1-late", "action_needed", 1) == (False, "stale_revision_ignored"), "Stale older-revision action_needed ignored")
+ok(apply_rev(storeR, refR, "r1-late2", "under_review", 1) == (False, "stale_revision_ignored"), "Stale older-revision under_review ignored")
+ok(recR["status"] == "form_submitted" and recR["revision"] == 2, "Stale events cannot displace corrected status")
+ok(apply_rev(storeR, refR, "r2-e1", "form_submitted", 2) == (False, "duplicate_event"), "Duplicate correction event rejected")
+ok(apply_rev(storeR, refR, "r2-e2", "under_review", 2) == (True, "applied"), "rev2 form_submitted -> under_review")
+ok(apply_rev(storeR, refR, "r2-e3", "form_submitted", 2) == (False, "out_of_order_ignored"), "rev2 backward under_review -> form_submitted rejected")
+ok(apply_rev(storeR, refR, "r3-e0", "under_review", 3) == (False, "newer_revision_not_applicable"), "Newer revision cannot skip ahead unless case is action_needed")
+ok(apply_rev(storeR, refR, "r2-e4", "action_needed", 2) == (True, "applied"), "rev2 under_review -> action_needed")
+ok(apply_rev(storeR, refR, "r3-e1", "form_submitted", 3) == (True, "correction_revision_applied"), "Second correction cycle (revision 3) allowed")
+ok(recR["case_ref"] == refR and len(storeR.by_ref) == 1, "Correction cycles never duplicate the case")
+ok(apply_rev(storeR, refR, "r0-e1", "under_review", 0) == (False, "invalid_revision"), "Invalid revision 0 rejected")
+
+# Newer revision arriving before action_needed must not reset progress
+storeR2 = SimStore()
+sR2 = SimInterview("FICTIONAL-REV2", "en")
+sR2.submit("new_business"); sR2.submit("mainland")
+recR2 = storeR2.create_or_get(sR2)
+apply_rev(storeR2, recR2["case_ref"], "a", "form_submitted", 1)
+apply_rev(storeR2, recR2["case_ref"], "b", "under_review", 1)
+ok(apply_rev(storeR2, recR2["case_ref"], "c", "form_submitted", 2) == (False, "newer_revision_not_applicable"), "Newer revision ignored while under_review (only action_needed can be corrected)")
+ok(recR2["status"] == "under_review" and recR2["revision"] == 1, "Under_review not displaced by premature newer revision")
+
+# Legacy calls without revision keep previous monotonic behaviour
+ok(storeR2.apply_event(recR2["case_ref"], "d", "action_needed") == (True, "applied"), "Legacy event without revision still applies forward")
+ok(storeR2.apply_event(recR2["case_ref"], "e", "form_submitted") == (False, "out_of_order_ignored"), "Legacy event without revision still cannot move backward")
+
+# 3.8 Static checks for the review fixes in Kotlin sources
+ok("isBareNegative" in IV and "isNegatedAt" in IV, "Kotlin parser implements bare-negative and negation-scope checks")
+ok("text.contains(kw)" not in IV, "Kotlin parser no longer uses raw substring keyword matching")
+ok("fun respondToSummary" in IV, "Kotlin interview handles typed summary confirmation replies")
+ok("respondToSummary" in UI, "Preview UI exposes typed summary reply (No = correct)")
+ok("val revision: Int = 1" in CS and "stale_revision_ignored" in CS and "correction_revision_applied" in CS,
+   "Case store tracks ERP revision and supports correction transition")
+ok("revision = rec.revision + 1" in UI and "rec.revision" in UI, "Preview UI simulates newer-revision correction and shows revision")
+ok("const val LIVE_HANDOFF_ENABLED: Boolean = false" in HO, "Live handoff remains disabled after review fixes")
+
 
 print(f"test_business_intake_a06: {passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

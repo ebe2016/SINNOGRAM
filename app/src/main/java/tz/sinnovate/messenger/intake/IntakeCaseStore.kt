@@ -5,7 +5,9 @@
  *          replay/out-of-order event protection.
  * What it does: Ensures repeat clicks/confirmations return the same opaque case_ref without
  *               creating duplicates, rejects unrecognised status codes or extra fields,
- *               and prevents replayed or out-of-order events from moving status backward.
+ *               and prevents replayed or out-of-order events from moving status backward,
+ *               while letting a valid newer ERP revision move action_needed -> form_submitted
+ *               after a correction (same case_ref).
  * Guardrails:   Fictional sandbox only — zero network calls, zero live WhatsApp/ERP writes,
  *               and never stores Q04 or any sensitive client fields.
  */
@@ -20,7 +22,8 @@ data class IntakeCaseRecord(
     val status: SafeCaseStatus,
     val ruleVersion: String,
     val processedEventIds: Set<String> = emptySet(),
-    val confirmationCount: Int = 1
+    val confirmationCount: Int = 1,
+    val revision: Int = 1
 )
 
 data class StatusEventResult(
@@ -83,15 +86,25 @@ class IntakeCaseStore {
     fun allCases(): List<IntakeCaseRecord> = byRef.values.toList()
 
     /**
-     * Applies an allowlisted status event with deduplication and monotonic ordering.
-     * Unrecognised status codes are rejected; unrecognised extra fields are ignored;
-     * replayed or out-of-order events never duplicate cases or move status backward.
+     * Applies an allowlisted status event with deduplication, per-revision monotonic ordering,
+     * and ERP revision tracking (SIN-A06.05).
+     * - Within the same revision, statuses are strictly monotonic
+     *   (link_ready -> form_submitted -> under_review -> action_needed); backward, repeated,
+     *   or out-of-order events are rejected.
+     * - A valid NEWER ERP revision (revision > current) received while the case is in
+     *   action_needed may move action_needed -> form_submitted after a correction; that newer
+     *   revision then continues monotonically (form_submitted -> under_review). The case_ref
+     *   never changes.
+     * - Events from an OLDER revision, duplicate event IDs, and same-revision backward
+     *   transitions never displace the current status or duplicate the case.
+     * - revision == null means "same revision as the case" (legacy callers).
      */
     fun applyStatusEvent(
         caseRef: String,
         eventId: String,
         rawStatusCode: String,
-        ignoredExtraFields: Map<String, String> = emptyMap()
+        ignoredExtraFields: Map<String, String> = emptyMap(),
+        revision: Int? = null
     ): StatusEventResult {
         val current = byRef[caseRef]
             ?: return StatusEventResult(false, "case_not_found", null)
@@ -103,6 +116,36 @@ class IntakeCaseStore {
         }
         val target = SafeCaseStatus.fromCode(rawStatusCode.trim().lowercase())
             ?: return StatusEventResult(false, "unrecognised_status", current)
+        val eventRevision = revision ?: current.revision
+        if (eventRevision < 1) {
+            return StatusEventResult(false, "invalid_revision", current)
+        }
+        if (eventRevision < current.revision) {
+            // Stale event from an older ERP revision: record the id, never change status/revision.
+            val updated = current.copy(processedEventIds = current.processedEventIds + eventId)
+            byRef[caseRef] = updated
+            return StatusEventResult(false, "stale_revision_ignored", updated)
+        }
+        if (eventRevision > current.revision) {
+            // Correction cycle: only action_needed -> form_submitted opens a newer revision.
+            if (current.status == SafeCaseStatus.ACTION_NEEDED && target == SafeCaseStatus.FORM_SUBMITTED) {
+                val _ignoredCount = ignoredExtraFields.size
+                val next = current.copy(
+                    status = target,
+                    revision = eventRevision,
+                    processedEventIds = current.processedEventIds + eventId
+                )
+                byRef[caseRef] = next
+                return StatusEventResult(
+                    true,
+                    if (_ignoredCount > 0) "correction_revision_applied_extra_fields_ignored" else "correction_revision_applied",
+                    next
+                )
+            }
+            val updated = current.copy(processedEventIds = current.processedEventIds + eventId)
+            byRef[caseRef] = updated
+            return StatusEventResult(false, "newer_revision_not_applicable", updated)
+        }
         if (target.rank < current.status.rank) {
             // Record eventId so repeated stale replays are also ignored, without moving backward.
             val updated = current.copy(processedEventIds = current.processedEventIds + eventId)

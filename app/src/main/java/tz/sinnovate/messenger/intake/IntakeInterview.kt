@@ -158,9 +158,62 @@ object IntakeInterview {
         return state.copy(interrupted = false, pausedAtQuestionId = null, lastNotice = msg)
     }
 
+    // Whole-word negation cues (EN + KS), compared as whole tokens, never as substrings.
+    private val NEGATION_TOKENS = setOf(
+        "no", "not", "nope", "never", "neither", "nor", "without", "dont", "don't", "doesnt", "doesn't",
+        "isnt", "isn't", "cannot", "cant", "can't", "wont", "won't",
+        "hapana", "si", "sio", "siyo", "sivyo", "bila", "wala", "la"
+    )
+    // Contrast words end the scope of an earlier negation ("not expanding, but starting new").
+    private val CONTRAST_TOKENS = setOf("but", "however", "rather", "instead", "lakini", "bali", "ila", "badala")
+    private val BARE_NEGATIVE_TOKENS = setOf(
+        "no", "nope", "nah", "not", "hapana", "la", "siyo", "sio", "sivyo", "none", "neither"
+    )
+    private val FILLER_TOKENS = setOf("thanks", "thank", "you", "please", "tafadhali", "asante", "it", "is", "that")
+    private val TOKEN_RE = Regex("[a-z0-9']+")
+
+    private fun tokenize(text: String): List<String> =
+        TOKEN_RE.findAll(text.lowercase().replace('\u2019', '\'')).map { it.value }.toList()
+
+    /** True when the reply is only a bare negative such as "no", "No.", "hapana", "nope" or "la". */
+    fun isBareNegative(rawInput: String): Boolean {
+        val tokens = tokenize(rawInput).filter { it !in FILLER_TOKENS }
+        return tokens.isNotEmpty() && tokens.all { it in BARE_NEGATIVE_TOKENS }
+    }
+
+    private fun keywordRegex(keyword: String): Regex {
+        val parts = tokenize(keyword).map { Regex.escape(it) }
+        return Regex("(?<![a-z0-9])" + parts.joinToString("[\\s\\-]+") + "(?![a-z0-9])")
+    }
+
+    private data class KeywordHit(val optionCode: String, val negated: Boolean)
+
+    /**
+     * A keyword hit is negated when a negation cue appears earlier in the same clause
+     * (clauses split on , . ; ! ?) without a contrast word in between.
+     */
+    private fun isNegatedAt(text: String, start: Int): Boolean {
+        var clauseStart = 0
+        for (sep in listOf(',', '.', ';', '!', '?')) {
+            val idx = text.lastIndexOf(sep, start - 1)
+            if (idx + 1 > clauseStart) clauseStart = idx + 1
+        }
+        val before = tokenize(text.substring(clauseStart, start))
+        for (tok in before.reversed()) {
+            if (tok in CONTRAST_TOKENS) return false
+            if (tok in NEGATION_TOKENS) return true
+        }
+        return false
+    }
+
     /**
      * Parses a client's answer to a single question. Returns the matched option code,
-     * or null if ambiguous / mixed / uncertain (never guesses).
+     * or null if ambiguous / mixed / uncertain / negated (never guesses).
+     * Review fix (Dot, SIN-A06 Phase 1): keywords match on whole words only, a bare
+     * "no" / "hapana" is always ambiguous, and a negated keyword ("not expanding",
+     * "not a new business", "si mpya", "si kupanua") never selects the option it negates.
+     * When only negated mentions remain, the answer is ambiguous (one re-prompt, then
+     * Sinnovate Officer referral) rather than guessed as the opposite branch.
      */
     fun parseOption(question: IntakeQuestion, rawInput: String): String? {
         val text = rawInput.trim().lowercase()
@@ -173,24 +226,40 @@ object IntakeInterview {
         )
         if (unsurePhrases.any { text.contains(it) }) return null
 
-        // Exact option code or 1-based option index.
+        // Exact option code or 1-based option index (explicit choices).
         question.options.firstOrNull { it.code == text }?.let { return it.code }
         val asNumber = text.toIntOrNull()
         if (asNumber != null && asNumber in 1..question.options.size) {
             return question.options[asNumber - 1].code
         }
 
-        // Keyword match: if MORE than one option matches (e.g., "new or expanding"), treat as ambiguous!
-        val matched = question.options.filter { opt ->
-            opt.enLabel.lowercase() == text ||
-                opt.ksLabel.lowercase() == text ||
-                opt.keywords.any { kw -> text.contains(kw) }
+        // A bare "no" / "hapana" never selects a branch.
+        if (isBareNegative(text)) return null
+
+        val exactLabel = question.options.firstOrNull {
+            it.enLabel.lowercase() == text || it.ksLabel.lowercase() == text
         }
-        // Special handling for Q03: "both" / "mainland and zanzibar" matches both_mainland_zanzibar
-        if (question.id == IntakeQuestionBank.Q03_ID && matched.any { it.code == "both_mainland_zanzibar" }) {
+        if (exactLabel != null) return exactLabel.code
+
+        val hits = ArrayList<KeywordHit>()
+        for (opt in question.options) {
+            for (kw in opt.keywords) {
+                for (m in keywordRegex(kw).findAll(text)) {
+                    hits.add(KeywordHit(opt.code, isNegatedAt(text, m.range.first)))
+                }
+            }
+        }
+        val positive = hits.filter { !it.negated }.map { it.optionCode }.toSet()
+
+        // Only negated mentions (e.g. "no, not expanding", "not a new business", "si kupanua"): ambiguous.
+        if (positive.isEmpty()) return null
+
+        // Special handling for Q03: a non-negated "both" / "mainland and zanzibar" means both.
+        if (question.id == IntakeQuestionBank.Q03_ID && "both_mainland_zanzibar" in positive) {
             return "both_mainland_zanzibar"
         }
-        return if (matched.size == 1) matched.first().code else null
+        // e.g. "not expanding, starting new": exactly one non-negated option remains.
+        return if (positive.size == 1) positive.first() else null
     }
 
     fun submitAnswer(state: InterviewState, rawInput: String): InterviewState {
@@ -313,6 +382,57 @@ object IntakeInterview {
             }
         )
         return confirmed to record
+    }
+
+    private val SUMMARY_YES_TOKENS = setOf(
+        "yes", "yeah", "yep", "y", "correct", "confirm", "confirmed", "ok", "okay", "right",
+        "ndiyo", "ndio", "sawa", "sahihi", "thibitisha", "naam"
+    )
+    private val SUMMARY_NO_TOKENS = setOf(
+        "no", "nope", "nah", "wrong", "incorrect", "change", "edit",         "hapana", "la", "siyo", "sio", "sivyo", "badili", "rekebisha", "marekebisho"
+    )
+
+    /**
+     * Handles a typed reply to the summary confirmation question.
+     * Review fix (Dot, SIN-A06 Phase 1): "no" / "hapana" (or any negated confirmation such as
+     * "not correct" / "si sahihi") NEVER confirms or submits. It keeps the summary open so the
+     * client can correct answers. Only a clear affirmative confirms; anything else asks again.
+     */
+    fun respondToSummary(
+        state: InterviewState,
+        rawInput: String,
+        store: IntakeCaseStore
+    ): Pair<InterviewState, IntakeCaseRecord?> {
+        if (state.stage != InterviewStage.SUMMARY_REVIEW) return state to null
+        val sensitive = SensitiveInputGuard.check(rawInput)
+        if (sensitive.blocked) {
+            return state.copy(
+                lastNotice = SensitiveInputGuard.redirectMessage(state.lang),
+                sensitiveBlockedCount = state.sensitiveBlockedCount + 1
+            ) to null
+        }
+        val ks = state.lang == IntakeLang.KS
+        val tokens = tokenize(rawInput)
+        val hasNegation = tokens.any { it in NEGATION_TOKENS }
+        val saysNo = tokens.any { it in SUMMARY_NO_TOKENS } || hasNegation ||
+            rawInput.lowercase().contains("not correct") || rawInput.lowercase().contains("si sahihi")
+        val saysYes = !saysNo && tokens.any { it in SUMMARY_YES_TOKENS }
+        if (saysNo) {
+            return state.copy(
+                stage = InterviewStage.SUMMARY_REVIEW,
+                lastNotice = if (ks)
+                    "Sawa, hakuna kilichothibitishwa wala kuwasilishwa. Tafadhali chagua jibu unalotaka kurekebisha, kisha thibitisha muhtasari tena."
+                else
+                    "Okay, nothing was confirmed or submitted. Please choose the answer you want to correct, then confirm the summary again."
+            ) to null
+        }
+        if (saysYes) return confirmSummary(state, store)
+        return state.copy(
+            lastNotice = if (ks)
+                "Tafadhali jibu \"Ndiyo\" kuthibitisha au \"Hapana\" kurekebisha majibu."
+            else
+                "Please answer \"Yes\" to confirm or \"No\" to correct your answers."
+        ) to null
     }
 
     fun referToOfficer(state: InterviewState, reason: String): InterviewState {

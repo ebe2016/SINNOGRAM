@@ -205,6 +205,15 @@ object BusinessIntakeUi {
                     }
                 }
                 card.addView(UiKit.divider(act))
+                card.addView(UiKit.label(act, if (lang == IntakeLang.KS) "Je, muhtasari huu ni sahihi? (Ndiyo / Hapana)" else "Is this summary correct? (Yes / No)", 0.85f, true, UiKit.MUTED))
+                val summaryReply = UiKit.input(act, if (lang == IntakeLang.KS) "Andika Ndiyo au Hapana (Hapana = rekebisha)…" else "Type Yes or No (No = correct answers)…", "")
+                card.addView(summaryReply)
+                card.addView(UiKit.button(act, if (lang == IntakeLang.KS) "Tuma jibu la muhtasari" else "Submit summary reply", primary = false) {
+                    val (nextState, rec) = IntakeInterview.respondToSummary(state, summaryReply.text.toString(), store)
+                    state = nextState
+                    if (rec != null) activeCase = rec
+                    render()
+                })
                 card.addView(UiKit.button(act, if (lang == IntakeLang.KS) "Thibitisha muhtasari (Mfano)" else "Confirm summary (Mock handoff)", primary = true) {
                     val (nextState, rec) = IntakeInterview.confirmSummary(state, store)
                     state = nextState
@@ -238,6 +247,7 @@ object BusinessIntakeUi {
             val card = UiKit.card(act, if (lang == IntakeLang.KS) "Uhamisho wa Kesi (Mfano)" else "Case Handoff (Mock)", "🔒")
             card.addView(UiKit.label(act, "case_ref: ${mock.caseRef}", 1.0f, true))
             card.addView(UiKit.label(act, "${if (lang == IntakeLang.KS) "Hali" else "Status"}: ${mock.statusLabel}", 0.95f, true, UiKit.GREEN_DARK))
+            card.addView(UiKit.label(act, "${if (lang == IntakeLang.KS) "Toleo la ERP (mfano)" else "ERP revision (mock)"}: ${rec.revision}", 0.82f, false, UiKit.MUTED))
             card.addView(UiKit.label(act, mock.fallbackNotice, 0.82f, false, UiKit.MUTED))
 
             // Mock "Continue securely" button — explicitly disabled while LIVE_HANDOFF_ENABLED == false
@@ -262,16 +272,31 @@ object BusinessIntakeUi {
 
             // Sandbox status event tester (monotonic + dedup)
             card.addView(UiKit.divider(act))
-            card.addView(UiKit.label(act, "Simulate safe status events (dedup & out-of-order test):", 0.82f, true, UiKit.MUTED))
+            card.addView(UiKit.label(act, "Simulate safe status events (dedup & out-of-order test, revision ${rec.revision}):", 0.82f, true, UiKit.MUTED))
             lastEventNote?.let { card.addView(UiKit.label(act, it, 0.8f, false, UiKit.GREEN_DARK)) }
             for (st in listOf(SafeCaseStatus.FORM_SUBMITTED, SafeCaseStatus.UNDER_REVIEW, SafeCaseStatus.ACTION_NEEDED, SafeCaseStatus.LINK_READY)) {
                 card.addView(UiKit.button(act, "Event → ${st.code}", primary = false) {
-                    val res = store.applyStatusEvent(rec.caseRef, "evt-${st.code}", st.code)
+                    // Event ids are unique per revision so a corrected re-submission is not a duplicate.
+                    val res = store.applyStatusEvent(rec.caseRef, "evt-r${rec.revision}-${st.code}", st.code, revision = rec.revision)
                     activeCase = res.record ?: rec
                     lastEventNote = "applyStatusEvent(${st.code}): applied=${res.applied}, reason=${res.reason}"
                     render()
                 })
             }
+            // SIN-A06.05: after correction, a newer ERP revision returns action_needed -> form_submitted (same case_ref).
+            card.addView(UiKit.button(act, "Corrected re-submission (newer ERP revision ${rec.revision + 1} → form_submitted)", primary = false) {
+                val res = store.applyStatusEvent(rec.caseRef, "evt-r${rec.revision + 1}-corrected-form_submitted", SafeCaseStatus.FORM_SUBMITTED.code, revision = rec.revision + 1)
+                activeCase = res.record ?: rec
+                lastEventNote = "applyStatusEvent(form_submitted, revision=${rec.revision + 1}): applied=${res.applied}, reason=${res.reason}, case_ref=${(res.record ?: rec).caseRef}"
+                render()
+            })
+            card.addView(UiKit.button(act, "Stale event from older revision ${maxOf(rec.revision - 1, 0)} (must be ignored)", primary = false) {
+                val oldRev = rec.revision - 1
+                val res = store.applyStatusEvent(rec.caseRef, "evt-stale-r$oldRev-${rec.processedEventIds.size}", SafeCaseStatus.UNDER_REVIEW.code, revision = oldRev)
+                activeCase = res.record ?: rec
+                lastEventNote = "applyStatusEvent(under_review, revision=$oldRev): applied=${res.applied}, reason=${res.reason}"
+                render()
+            })
             card.addView(UiKit.button(act, "Repeat Confirm (test dedup)", primary = false) {
                 val (nextState, sameRec) = IntakeInterview.confirmSummary(state, store)
                 state = nextState
