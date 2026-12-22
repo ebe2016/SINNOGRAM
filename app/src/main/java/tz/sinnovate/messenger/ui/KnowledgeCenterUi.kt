@@ -209,6 +209,7 @@ object KnowledgeCenterUi {
                     setTextColor(UiKit.INK)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, UiKit.textSize(ctx) * 0.95f)
                 }
+                AiPolishIcon.attach(editor)   // ✨ AI polish icon
                 box.addView(editor)
                 val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
                 row.addView(

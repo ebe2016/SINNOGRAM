@@ -2928,6 +2928,7 @@ class FloatingBubble(
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
             setRawInputType(android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE)
         }
+        AiPolishIcon.attach(instruction)   // ✨ AI polish icon
         replyPane.addView(instruction)
         val ideaRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         val ideaButtons = listOf("🎤" to IdeaInput.MODE_VOICE, "📷" to IdeaInput.MODE_SCAN, "✍" to IdeaInput.MODE_PAD, "🖼" to IdeaInput.MODE_PICTURE)
@@ -2940,6 +2941,7 @@ class FloatingBubble(
         picker.adapter = android.widget.ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, tones)
         replyPane.addView(picker)
         val draft = EditText(ctx).apply { hint = "Generating proposed reply…"; minLines = 3; maxLines = 7 }
+        AiPolishIcon.attach(draft)   // ✨ AI polish icon
         replyPane.addView(draft)
         val status = android.widget.TextView(ctx)
         replyPane.addView(status)
@@ -4402,6 +4404,7 @@ class FloatingBubble(
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
             minLines = 2
         }
+        AiPolishIcon.attach(tpl)   // ✨ AI polish icon
         box.addView(tpl)
         box.addView(text(InvitePreview.HEADING, size() - 2f, MUTED, false).apply { setPadding(0, dp(6), 0, 0) })
         box.addView(InvitePreview.view(ctx, tpl, { GroupList.selected(prefs.inviteGroups) }, link, { prefs.inviteGroups }))
