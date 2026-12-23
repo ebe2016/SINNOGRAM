@@ -26,6 +26,7 @@ Rules
 | `tools/test_ai_rule_a071.py` | A071 – Audience gear → AI rule: polish options, receiver AI (prompt / instruction) or Customers (pools). |
 | `tools/test_auth.py` | A031: Supabase sign-up — email OTP requests and errors, resend cooldown, optional phone + E.164, |
 | `tools/test_auto_greeting.py` | A044: a WhatsApp Business auto-greeting is not a reply, and quiet hours queue instead of drop.""" |
+| `tools/test_google_backup_restore.py` | Google-account restore on first launch, encrypted AI keys, older backup files still restore. |
 | `tools/test_backup_restore.py` | A031: data survives reinstall — backup rules (secrets excluded), secrets moved to sinno_secure, |
 | `tools/test_bubble_cycle.py` |  |
 | `tools/test_bubble_tap.py` | points = [(t_ms, dx, dy)] after DOWN at t=0; last point is the release (UP).""" |

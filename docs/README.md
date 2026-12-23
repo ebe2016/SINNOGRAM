@@ -15,6 +15,7 @@ Start with `../CLAUDE.md` (governance, build, release, conventions).
 | `audit-2026-12-15.md` | Audit of A081 against the Revision 0.2 directive (areas A–K), dependencies, conflicts | Repo |
 | `architecture.md` | Main flows and every source file with its purpose | Repo |
 | `acceptance-tests.md` | All automated checks and how to run them | Repo |
+| `google-backup.md` | Google-account backup location, key protection, owner Cloud setup | Repo |
 | `history.md` | One line per release (ver002 … A081) | Repo |
 | `numbering-standard.md` | DOC-01 reference numbering standard (mirror of tracker rows DOC-01.01–.07) | Tracker master, mirrored 2026-12-16 |
 | `instruction-register-setup.md` | LRN-01 Apps Script deployment and secrets (one-time owner steps) | Repo |

@@ -126,6 +126,42 @@ class Prefs(ctx: Context) {
     // A024: true once the key passed a "list models" test (never holds the key itself)
     fun keyVerified(p: String): Boolean = bool("keyok_$p", false)
     fun setKeyVerified(p: String, v: Boolean) = put("keyok_$p", v)
+
+    // AI keys only (never PIN / lock). Used by the Google-account backup; values are not logged.
+    fun exportAiKeys(): org.json.JSONObject {
+        val out = org.json.JSONObject()
+        for ((k, v) in secure.all) {
+            if (v == null) continue
+            if (!(k.startsWith("key_") || k.startsWith("keyok_"))) continue
+            val o = org.json.JSONObject()
+            when (v) {
+                is Boolean -> o.put("t", "b").put("v", v)
+                is String -> if (v.isNotBlank()) o.put("t", "s").put("v", v) else continue
+                else -> continue
+            }
+            out.put(k, o)
+        }
+        return out
+    }
+
+    fun importAiKeys(j: org.json.JSONObject): Int {
+        val e = secure.edit()
+        var n = 0
+        val keys = j.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            if (!(k.startsWith("key_") || k.startsWith("keyok_"))) continue
+            val o = j.optJSONObject(k) ?: continue
+            when (o.optString("t")) {
+                "b" -> e.putBoolean(k, o.optBoolean("v"))
+                "s" -> e.putString(k, o.optString("v"))
+                else -> continue
+            }
+            n++
+        }
+        e.commit()
+        return n
+    }
     fun model(p: String): String = str("model_$p", defaultModel(p))
     fun setModel(p: String, v: String) = put("model_$p", v.trim().ifEmpty { defaultModel(p) })
 
@@ -1050,6 +1086,13 @@ class Prefs(ctx: Context) {
     var autoBackupLast: Long
         get() = long("auto_backup_last", 0L)
         set(v) = put("auto_backup_last", v)
+    // Google-account backup bookkeeping (per install; the Drive file itself holds the data)
+    var googleBackupLast: Long
+        get() = long("google_backup_last", 0L)
+        set(v) = put("google_backup_last", v)
+    var googleBackupAccount: String
+        get() = str("google_backup_account", "")
+        set(v) = put("google_backup_account", v)
     // A031: written on every launch; if it is here on a fresh install, Auto Backup restored data
     var backupMarker: Long
         get() = long("backup_marker", 0L)
@@ -1120,6 +1163,7 @@ class Prefs(ctx: Context) {
             k == "update_phase" || k == "update_target" || k == "update_error" || k == "update_apk_url" ||
             k.startsWith("resume_install") || k == "last_seen_vcode" || k == "auto_backup_last" ||
             k == "backup_marker" ||
+            k == "google_backup_last" || k == "google_backup_account" ||
             // A045: log-backup bookkeeping is per install
             k == "log_restored" || k == "log_migrated_a045" || k == "log_device_id" || k == "log_sync_status" || k == "log_cleared_at"
 

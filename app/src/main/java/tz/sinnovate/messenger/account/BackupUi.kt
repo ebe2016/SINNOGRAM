@@ -102,17 +102,26 @@ object BackupUi {
     }
 
     private fun confirm(act: Activity, j: org.json.JSONObject, preview: String, onDone: (() -> Unit)?) {
+        confirmInternal(act, j, preview, null, onDone)
+    }
+
+    // Google restore: same preview / Merge / Replace, then unlock AI keys with the Google account id.
+    fun confirmGoogle(act: Activity, j: org.json.JSONObject, preview: String, accountId: String, onDone: (() -> Unit)?) {
+        confirmInternal(act, j, preview, accountId, onDone)
+    }
+
+    private fun confirmInternal(act: Activity, j: org.json.JSONObject, preview: String, accountId: String?, onDone: (() -> Unit)?) {
         val settingsOnly = j.optString("kind") == FullBackup.KIND_SETTINGS
         val b = AlertDialog.Builder(act).setTitle("Restore this backup?").setMessage(preview)
         if (settingsOnly) {
-            b.setPositiveButton("Restore") { _, _ -> applyNow(act, j, true, onDone) }
+            b.setPositiveButton("Restore") { _, _ -> applyNow(act, j, true, accountId, onDone) }
         } else {
-            b.setPositiveButton("Merge") { _, _ -> applyNow(act, j, false, onDone) }
+            b.setPositiveButton("Merge") { _, _ -> applyNow(act, j, false, accountId, onDone) }
             b.setNeutralButton("Replace") { _, _ ->
                 AlertDialog.Builder(act)
                     .setTitle("Replace everything here?")
-                    .setMessage("Settings, chats, Waiting / answered, logs, the queue and stats on this phone are replaced by the backup. AI keys, the PIN and your sign-in stay as they are.")
-                    .setPositiveButton("Replace") { _, _ -> applyNow(act, j, true, onDone) }
+                    .setMessage(replaceWarning(j, accountId))
+                    .setPositiveButton("Replace") { _, _ -> applyNow(act, j, true, accountId, onDone) }
                     .setNegativeButton("Cancel") { _, _ -> onDone?.invoke() }
                     .show()
             }
@@ -122,10 +131,21 @@ object BackupUi {
         b.show()
     }
 
-    private fun applyNow(act: Activity, j: org.json.JSONObject, replace: Boolean, onDone: (() -> Unit)?) {
+    private fun replaceWarning(j: org.json.JSONObject, accountId: String?): String {
+        val keys = if (!accountId.isNullOrBlank() && (j.optBoolean("aiKeysPresent") || j.has(GoogleBackupCrypto.FIELD)))
+            "AI keys from the Google backup are restored and stay hidden. The PIN and your sign-in stay as they are."
+        else
+            "AI keys, the PIN and your sign-in stay as they are."
+        return "Settings, chats, Waiting / answered, logs, the queue and stats on this phone are replaced by the backup. $keys"
+    }
+
+    private fun applyNow(act: Activity, j: org.json.JSONObject, replace: Boolean, accountId: String?, onDone: (() -> Unit)?) {
         io.execute {
-            val msg = try { FullBackup.apply(act, j, replace) + " Add your AI keys again in Settings if they are missing." }
-                catch (e: Exception) { "Restore failed: ${e.message}" }
+            val msg = try {
+                val summary = FullBackup.apply(act, j, replace, accountId)
+                if (summary.contains("AI keys were restored")) summary
+                else summary + " Add your AI keys again in Settings if they are missing."
+            } catch (e: Exception) { "Restore failed: ${e.message}" }
             act.runOnUiThread {
                 Toast.makeText(act, msg, Toast.LENGTH_LONG).show()
                 WaListenerService.instance?.ensureBubble()

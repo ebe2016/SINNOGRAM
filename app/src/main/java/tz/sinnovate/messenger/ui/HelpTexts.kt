@@ -296,7 +296,7 @@ object HelpTexts {
         "profile_stats" to "Replies sent today, messages received, chats answered, and how many are waiting now. Counted on this phone only.",
         "profile_hours" to "A summary of when SINNO answers and when it sleeps, from your sleep schedule, reply delay and pause settings.",
         "profile_export" to "Saves the Officer, Waiting and answered lists as a CSV spreadsheet in Downloads/SINNO. It contains customer details, so keep it safe.",
-        "profile_backup" to "One full backup file in Downloads/SINNO: settings, chats, Waiting / answered, logs, the reply queue and stats. Share it to Drive or WhatsApp, and restore it with Merge or Replace. AI keys, the PIN and your sign-in are never included.",
+        "profile_backup" to "One full backup file in Downloads/SINNO: settings, chats, Waiting / answered, logs, the reply queue and stats. Share it to Drive or WhatsApp, and restore it with Merge or Replace. AI keys, the PIN and your sign-in are never included in that file. Save backup to Google stores a copy in your Google account with AI keys hidden; Restore backup from Google brings them back without showing them.",
         "profile_auto_backup" to "Saves a full backup to Downloads/SINNO automatically (Off, Daily or Weekly; Weekly is the default) and keeps the newest 3.",
         "profile_restore" to "Loads settings from a backup file you pick. You will need to enter your AI keys again.",
         "profile_soon" to "Planned, not built yet.",

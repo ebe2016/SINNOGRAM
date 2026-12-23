@@ -7,6 +7,8 @@
  *               (chats.json = Waiting/answered, log.jsonl, auto_reply_log.json, reply_queue.json,
  *               officer.json, group files, group_add_after_reply.json, profile.jpg …).
  *               Never contains AI keys, the PIN / lock state or the sign-in session.
+ *               The Google-account backup (buildForGoogle) adds an encrypted AI-keys blob so
+ *               a reinstall can restore the keys; PIN, lock state and sign-in stay out.
  *               Reads a file back with validation, gives a preview of counts, and applies it as
  *               Merge (keep what is here, add what is missing) or Replace (use the file's data).
  *               Old settings-only backups still restore through Exports.restoreBackup.
@@ -137,6 +139,17 @@ object FullBackup {
         return j
     }
 
+    // Google-account backup: same full backup plus AES-GCM AI keys. Never includes PIN / lock / sign-in.
+    fun buildForGoogle(ctx: Context, accountId: String): JSONObject {
+        val j = build(ctx)
+        val keys = Prefs(ctx).exportAiKeys()
+        val present = keys.length() > 0
+        j.put("googleBackup", true)
+        j.put("aiKeysPresent", present)
+        if (present) j.put(GoogleBackupCrypto.FIELD, GoogleBackupCrypto.encrypt(keys.toString(), accountId))
+        return j
+    }
+
     private fun collectFiles(dir: File, base: String, out: JSONObject) {
         val list = dir.listFiles() ?: return
         for (f in list.sortedBy { it.name }) {
@@ -213,8 +226,14 @@ object FullBackup {
             "• Reply queue: ${c.optInt("queue")}\n" +
             "• Stats entries: ${c.optInt("stats")}\n" +
             "• Files: ${c.optInt("files")}\n" +
-            "AI keys, the PIN and your sign-in are not in backups."
+            keysPreviewLine(j)
     }
+
+    fun keysPreviewLine(j: JSONObject): String =
+        if (j.optBoolean("aiKeysPresent") || j.has(GoogleBackupCrypto.FIELD))
+            "• AI keys: included (hidden)\nPIN and sign-in are not in this backup."
+        else
+            "AI keys, the PIN and your sign-in are not in backups."
 
     // ---------- parse / validate ----------
 
@@ -233,6 +252,7 @@ object FullBackup {
                 if (j.has("files") && j.optJSONObject("files") == null) throw IOException("The backup is damaged (files)")
                 val pf = j.optJSONObject("prefs")
                 if (pf != null) SECRET_PREF_FILES.forEach { pf.remove(it) } // never import secrets
+                j.remove("aiKeys") // plaintext keys are never accepted
             }
             KIND_SETTINGS -> {
                 if (j.optJSONObject("settings") == null) throw IOException("The backup has no settings section")
@@ -245,7 +265,7 @@ object FullBackup {
     // ---------- apply ----------
 
     // Returns a short summary. Old settings-only files keep their old behaviour.
-    fun apply(ctx: Context, j: JSONObject, replace: Boolean): String {
+    fun apply(ctx: Context, j: JSONObject, replace: Boolean, googleAccountId: String? = null): String {
         val app = ctx.applicationContext
         if (j.optString("kind") == KIND_SETTINGS) {
             val n = Exports.restoreBackup(app, j.toString())
@@ -282,7 +302,22 @@ object FullBackup {
                 nFiles++
             } catch (_: Exception) { }
         }
-        return (if (replace) "Replaced with the backup: " else "Merged: ") + "$nSet settings, $nFiles files."
+        val keysNote = restoreGoogleKeys(app, j, googleAccountId)
+        return (if (replace) "Replaced with the backup: " else "Merged: ") + "$nSet settings, $nFiles files." + keysNote
+    }
+
+    // Decrypts AI keys from a Google backup. Never returns or logs the key values.
+    fun restoreGoogleKeys(ctx: Context, j: JSONObject, googleAccountId: String?): String {
+        val blob = j.optJSONObject(GoogleBackupCrypto.FIELD) ?: return ""
+        val id = googleAccountId?.trim().orEmpty()
+        if (id.isEmpty()) return " AI keys stayed locked; add them in Settings if they are missing."
+        return try {
+            val plain = GoogleBackupCrypto.decrypt(blob, id)
+            val n = Prefs(ctx).importAiKeys(org.json.JSONObject(plain))
+            if (n > 0) " AI keys were restored." else " No AI keys were in the Google backup."
+        } catch (_: Exception) {
+            " AI keys could not be unlocked; add them in Settings if they are missing."
+        }
     }
 
     private fun deleteBackedUpFiles(root: File, dir: File) {
@@ -367,6 +402,7 @@ object FullBackup {
                 saveToDownloads(app, auto = true)
                 prefs.autoBackupLast = System.currentTimeMillis()
                 prune(app, KEEP_AUTO)
+                try { GoogleDriveBackup.autoPushIfPossible(app) } catch (_: Exception) { }
             } catch (_: Exception) {
                 // storage full or not available: try again next launch
             } finally {

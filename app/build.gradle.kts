@@ -81,4 +81,6 @@ dependencies {
     implementation("androidx.security:security-crypto:1.0.0")
     // A060: hourly reply review and the daily report (runs late when offline = catches up)
     implementation("androidx.work:work-runtime:2.9.1")
+    // Google-account backup: Sign-In + Drive appDataFolder (AI keys encrypted)
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
 }

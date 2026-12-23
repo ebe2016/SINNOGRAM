@@ -25,7 +25,7 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `overlay/` | the floating icon (MFB), the extra floating buttons and the lock-screen controls | 10 |
 | `ui/` | app shell and shared screen parts: main screen, navigation, Actions sheet, UiKit, Info mode, search | 14 |
 | `settings/` | the Settings screens, setup check and notification prompt | 7 |
-| `account/` | sign-in, profile and PIN, full backup, Suggest a feature | 9 |
+| `account/` | sign-in, profile and PIN, full backup, Google-account backup, Suggest a feature | 13 |
 | `update/` | in-app updates: check, download, install progress, pull-down update panel | 10 |
 
 ## Main flows
@@ -40,7 +40,7 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 - **Alerts**: `AiAlerts` (provider failures, key problems), `IssueLog` (Needs attention), the 🔔 bell UI.
 - **Knowledge**: `CourseData` refreshes every 30 min (site text from the public releases repo `knowledge/`,
   extra.txt, live Supabase `courses` / `sessions_public`); `ScreenshotTeaching` and `AiRule` add instruction lines.
-- **Backup / sync**: `FullBackup`, `LogDb` + `LogSync` (Supabase), Android Auto Backup.
+- **Backup / sync**: `FullBackup`, `LogDb` + `LogSync` (Supabase), Android Auto Backup, Google Drive appDataFolder (`GoogleDriveBackup`, encrypted AI keys).
 - **Update**: `UpdateCheck` / `Updater` / `UpdateProgress` (PackageInstaller) from the public releases repo.
 
 ## Files
@@ -60,6 +60,10 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `engine/AutoGreeting.kt` | 82 | Tell WhatsApp Business's automatic greeting / away messages apart from a real reply (A044). |
 | `engine/AutoReplyLog.kt` | 101 | Visible auto-reply status and a short attempt history (A023). |
 | `account/BackupUi.kt` | 137 | Screens for the SINNOGRAM full backup (A031): save, share, choose a file, preview, merge or replace. |
+| `account/GoogleAccounts.kt` | — | Detects whether this phone can use a Google account for backup restore. |
+| `account/GoogleBackupCrypto.kt` | — | AES-GCM lock for AI keys inside the Google-account backup. |
+| `account/GoogleDriveBackup.kt` | — | Saves and pulls sinnogram-google-backup.json in Drive appDataFolder. |
+| `account/GoogleBackupUi.kt` | — | From Google / Save backup to Google screens; keys stay hidden. |
 | `overlay/BubbleCycle.kt` | 44 | Decide what a tap on the floating icon should do (A026). |
 | `overlay/BubbleTap.kt` | 38 | Decide whether a floating-icon touch is a tap, a drag, or a long press (A023, A024). |
 | `campaigns/CampaignWorkspace.kt` | 198 | A068 – the Posts, Select & Sender and Audience pages of the five-button bar, plus the |
