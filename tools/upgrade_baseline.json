@@ -9,12 +9,17 @@
   "crm_leads_sync.json",
   "customer_registrations.json",
   "customer_state.json",
+  "finding_extras.json",
   "group_add_after_reply.json",
   "group_check_report.txt",
   "group_invited.json",
   "group_joined.json",
   "idea_camera.jpg",
+  "idea_scan.jpg",
+  "index.json",
+  "knowledge_center_proposals.json",
   "log.jsonl",
+  "minutes_inbox_sample.json",
   "officer.json",
   "profile.jpg",
   "reply_queue.json",
@@ -160,6 +165,8 @@
   "enabled",
   "fallback",
   "fb_buttons",
+  "google_backup_account",
+  "google_backup_last",
   "group_approval_required",
   "group_auto_allow",
   "group_check_name",
@@ -313,5 +320,5 @@
   "work_days_only"
  ],
  "signing_block_sha256": "5e2fab3b90cc978746eaca9b35c3c3f29bedc5cdc7dc6df24873c9c8dbbc6cdf",
- "version_code": 90
+ "version_code": 98
 }

@@ -233,10 +233,12 @@ class ProfileActivity : Activity() {
         bk.tag = "backup"
         InfoMode.mark(bk, "profile_backup")
         bk.addView(UiKit.label(this,
-            "One file with your settings, chats, Waiting / answered, logs, the reply queue and stats, saved to Downloads/SINNO. Restore it after a reinstall or on another phone. AI keys, the PIN and your sign-in are never put in the file.",
+            "One file with your settings, chats, Waiting / answered, logs, the reply queue and stats, saved to Downloads/SINNO. Restore it after a reinstall or on another phone. AI keys, the PIN and your sign-in are never put in the file. Save backup to Google keeps an extra copy in your Google account, with AI keys hidden inside.",
             0.85f, false, UiKit.MUTED))
         bk.addView(UiKit.button(this, "Save full backup to Downloads/SINNO") { BackupUi.exportNow(this) })
         bk.addView(UiKit.button(this, "Share full backup (Drive, WhatsApp…)", primary = false) { BackupUi.share(this) })
+        bk.addView(UiKit.button(this, "Save backup to Google (includes AI keys)", primary = false) { GoogleBackupUi.startSave(this) { if (!isFinishing) build() } })
+        bk.addView(UiKit.button(this, "Restore backup from Google…", primary = false) { GoogleBackupUi.startRestore(this, onDone = { if (!isFinishing) build() }) })
         bk.addView(UiKit.button(this, "Restore from a backup file…", primary = false) { BackupUi.pick(this, REQ_RESTORE) })
         bk.addView(UiKit.label(this, "Old settings-only backup files can still be restored here.", 0.8f, false, UiKit.MUTED))
         bk.addView(UiKit.label(this, "Automatic backup to Downloads/SINNO (keeps the last ${FullBackup.KEEP_AUTO})", 0.9f, true, UiKit.INK))
@@ -321,6 +323,7 @@ class ProfileActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (GoogleBackupUi.onActivityResult(this, requestCode, resultCode, data)) return
         val uri: Uri = data?.data ?: return
         if (resultCode != RESULT_OK) return
         when (requestCode) {

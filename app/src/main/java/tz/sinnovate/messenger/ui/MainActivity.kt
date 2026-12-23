@@ -91,33 +91,75 @@ class MainActivity : Activity() {
             FirstRun.State.RESTORED -> {
                 FirstRun.done(this)
                 firstRunShowing = true
-                android.app.AlertDialog.Builder(this)
+                val google = GoogleAccounts.available(this)
+                val b = android.app.AlertDialog.Builder(this)
                     .setTitle(FirstRun.RESTORED_TITLE)
-                    .setMessage("Your settings, chats, Waiting / answered list and stats came back from your Android backup. AI keys and the PIN are never backed up, so add your AI keys again in Settings and sign in again.")
+                    .setMessage(
+                        "Your settings, chats, Waiting / answered list and stats came back from your Android backup. " +
+                            "The PIN is never backed up. " +
+                            if (google) "If you saved a Google backup, restore it to bring back AI keys. Otherwise add your AI keys again in Settings and sign in again."
+                            else "AI keys and the PIN are never in the Android backup, so add your AI keys again in Settings and sign in again."
+                    )
                     .setPositiveButton("OK") { _, _ -> firstRunShowing = false; afterFirstRun() }
                     .setOnCancelListener { firstRunShowing = false; afterFirstRun() }
-                    .show()
+                if (google) {
+                    b.setNeutralButton("From Google") { _, _ ->
+                        firstRunShowing = false
+                        backupBusy = true
+                        GoogleBackupUi.startRestore(this,
+                            onDone = { backupBusy = false; afterFirstRun() },
+                            onFail = { backupBusy = false; afterFirstRun() })
+                    }
+                }
+                b.show()
             }
             FirstRun.State.FRESH -> {
                 firstRunShowing = true
-                android.app.AlertDialog.Builder(this)
-                    .setTitle(FirstRun.CARD_TITLE)
-                    .setMessage("If you saved a SINNOGRAM backup file (usually in Downloads/SINNO), choose it to bring back your settings, chats and lists. Or start fresh.")
-                    .setPositiveButton("Choose file") { _, _ ->
-                        FirstRun.done(this)
-                        firstRunShowing = false
-                        BackupUi.pick(this, BackupUi.REQ_IMPORT)
-                    }
-                    .setNegativeButton("Start fresh") { _, _ ->
-                        FirstRun.done(this)
-                        firstRunShowing = false
-                        afterFirstRun()
-                    }
-                    .setOnCancelListener { FirstRun.done(this); firstRunShowing = false; afterFirstRun() }
-                    .show()
+                showFreshRestoreCard()
             }
             else -> afterFirstRun()
         }
+    }
+
+    // Fresh install: Choose file / Start fresh, plus From Google when a Google account can be used.
+    private fun showFreshRestoreCard() {
+        val google = GoogleAccounts.available(this)
+        val msg = if (google)
+            "If you saved a SINNOGRAM backup file (usually in Downloads/SINNO), choose it to bring back your settings, chats and lists. If this phone already has a Google account, you can pull the Google backup, including AI keys. Or start fresh."
+        else
+            "If you saved a SINNOGRAM backup file (usually in Downloads/SINNO), choose it to bring back your settings, chats and lists. Or start fresh."
+        val b = android.app.AlertDialog.Builder(this)
+            .setTitle(FirstRun.CARD_TITLE)
+            .setMessage(msg)
+            .setPositiveButton("Choose file") { _, _ ->
+                FirstRun.done(this)
+                firstRunShowing = false
+                BackupUi.pick(this, BackupUi.REQ_IMPORT)
+            }
+            .setNegativeButton("Start fresh") { _, _ ->
+                FirstRun.done(this)
+                firstRunShowing = false
+                afterFirstRun()
+            }
+            .setOnCancelListener { FirstRun.done(this); firstRunShowing = false; afterFirstRun() }
+        if (google) {
+            b.setNeutralButton("From Google") { _, _ ->
+                firstRunShowing = false
+                backupBusy = true
+                GoogleBackupUi.startRestore(this,
+                    onDone = {
+                        FirstRun.done(this)
+                        backupBusy = false
+                        afterFirstRun()
+                    },
+                    onFail = {
+                        backupBusy = false
+                        firstRunShowing = true
+                        if (!isFinishing) showFreshRestoreCard()
+                    })
+            }
+        }
+        b.show()
     }
 
     // A033: after the restore card and the once-only sign-up offer (so dialogs never stack), run the
@@ -142,6 +184,7 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (GoogleBackupUi.onActivityResult(this, requestCode, resultCode, data)) return
         if (requestCode != BackupUi.REQ_IMPORT) return
         val uri = data?.data
         if (resultCode != RESULT_OK || uri == null) { afterFirstRun(); return }
