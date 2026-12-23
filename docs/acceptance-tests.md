@@ -42,6 +42,7 @@ Rules
 | `tools/test_header_min.py` | A028: minimize on the full-screen (embedded) title bar goes to icon-only.""" |
 | `tools/test_help_texts.py` |  |
 | `tools/test_inbox_a064.py` | A064 – redesign phase 1, step 2: the Inbox (Waiting · Officer · Handled) built from the existing records. |
+| `tools/test_minutes_inbox.py` | IN-002 – Ismail's minutes inbox beside the WhatsApp Inbox: sample threads, reply as a new minute, close, notification tap-through, live connection off. |
 | `tools/test_install_prompts.py` | A030: in-app 'Allow SINNOGRAM to install its updates?' card, Play Protect guidance and |
 | `tools/test_invite_a050.py` | A050: WhatsApp's "Couldn't add ... invite them privately" dialog -> our invite message; manual Send group invite now.""" |
 | `tools/test_invite_a055.py` | A055: no invite to someone already in the group, none to saved contacts (setting, default ON), none when unsure, |

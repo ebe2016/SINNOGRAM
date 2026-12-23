@@ -5060,6 +5060,18 @@ class FloatingBubble(
         val offN = store.officerList().size
         homeCard(NavShell.officerLine(offN), if (offN > 0) "Open the Officer list" else "Open Officer",
             if (offN > 0) INK else MUTED, "home_officer") { goTab(NavShell.TAB_OFFICER); prefs.inboxTab = NavShell.TAB_OFFICER }
+        // IN-002: minutes that need Ismail, kept beside the WhatsApp Inbox cards
+        val minutesNeed = try {
+            MinutesInboxSources.current().load(ctx).threads.count { MinutesInbox.needsIsmail(it) }
+        } catch (_: Exception) { 0 }
+        homeCard(
+            if (minutesNeed == 0) "No minute thread needs you"
+            else if (minutesNeed == 1) "1 minute thread needs you"
+            else "$minutesNeed minute threads need you",
+            "Open the minutes inbox",
+            if (minutesNeed > 0) INK else MUTED, "home_minutes",
+            tone = if (minutesNeed > 0) 2 else 0
+        ) { openApp { MinutesInboxActivity.open(host) } }
         // 3. Needs attention (amber = can be fixed; each with its cause, date and ONE next action)
         b.addView(section("Needs attention", AMBER_TEXT).apply { setPadding(dp(2), dp(6), 0, dp(2)) })
         var issues = 0
@@ -5452,6 +5464,11 @@ class FloatingBubble(
         box.addView(menuItem("🏢  Business registration intake (preview)", "drawer_biz_intake",
             sub = "Practice interview with fictional data; not connected to live chats") {
             openApp { BusinessIntakeActivity.open(host) }
+        })
+        // IN-002: Ismail's minutes inbox sits beside the WhatsApp Inbox, not inside Waiting / Officer / Handled / Leads
+        box.addView(menuItem("📝  Minutes inbox", "drawer_minutes_inbox",
+            sub = "AI minute threads that need you to reply or close") {
+            openApp { MinutesInboxActivity.open(host) }
         })
         box.addView(menuItem("👤  Profile (app-wide settings)", "header_profile") { openProfileMenu() })
         box.addView(menuItem("⚙  App settings", "drawer_settings") { openApp { SettingsActivity.open(host) } })

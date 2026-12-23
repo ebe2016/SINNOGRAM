@@ -52,6 +52,8 @@ object SearchIndex {
             "sound vibration pop up heads-up notification reminder quiet hours test alert material mistake"),
         Place("Business registration intake (preview)", "Settings › AI jobs › Business registration intake", "🏢", "screen:business_intake",
             "sin-a06 business registration intake zanzibar mainland interview mock handoff erp kiswahili english"),
+        Place("Minutes inbox", "App › Minutes inbox", "📝", "screen:minutes_inbox",
+            "minutes inbox ai thread minute reply close awaiting ismail grok claude"),
         Place("Import chats", "App › Import WhatsApp chats", "📂", "screen:import", "export chat txt history import"),
         Place("App updates", "Settings › App updates", "⬆", "settings:updates", "update version install check"),
         Place("Profile & security", "Settings › Profile & security", "👤", "settings:profile", "pin lock backup restore"),
