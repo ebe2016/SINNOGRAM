@@ -1,3 +1,16 @@
+A098 – Voice language choice, reply option arrows, Reply stays on the chat, and your minutes inbox.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new:
+- Voice typing has a language choice: Swahili, English, or Automatic. It starts on Automatic, and the choice is shown as "Voice: Automatic ▾" next to the Studio microphone and under Speak to text in Suggest a feature.
+- In Smart Reply Studio, < and > buttons beside the "Recommended" dropdown move back and forth through the reply options.
+- Reply no longer leaves the open WhatsApp chat and comes back. It stays on the chat and opens the reply.
+- New "Minutes inbox" screen for your AI Inbox minutes, opened from Home, the ☰ menu, Search, or a notification. Threads waiting for you are highlighted. You can reply by adding a new minute, and close a thread as Approved or Rejected.
+- The minutes inbox uses fictional sample threads for now. The live connection to the AI Inbox sheet is switched off until it is set up.
+
+Package id and signing key are unchanged, so this installs over A097. The release file is SINNOGRAM_A098.apk.
+
 A097 – Business registration intake in the ☰ menu.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
