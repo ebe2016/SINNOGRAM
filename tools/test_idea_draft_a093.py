@@ -37,7 +37,7 @@ ok('fromIdea.setOnClickListener' in studio and "IME_ACTION_DONE" in studio, "Dra
 for m in ("MODE_VOICE", "MODE_SCAN", "MODE_PAD", "MODE_PICTURE"):
     ok("IdeaInput." + m in studio and "const val " + m in IA, "input " + m)
 ok("IdeaInput.start(ctx, b.tag as String)" in studio and "instruction.setText(" in studio and "hideStudioAndOverlay()" in studio and "restoreStudioAndOverlay()" in studio, "inputs fill the tip; studio hidden meanwhile")
-ok("RecognizerIntent.ACTION_RECOGNIZE_SPEECH" in IA and "MediaStore.ACTION_IMAGE_CAPTURE" in IA and "ACTION_GET_CONTENT" in IA and "FeatureRequestActivity.InkPad(this)" in IA, "voice, camera, picture, pad")
+ok(("RecognizerIntent.ACTION_RECOGNIZE_SPEECH" in IA or "VoiceLang.intent" in IA) and "MediaStore.ACTION_IMAGE_CAPTURE" in IA and "ACTION_GET_CONTENT" in IA and "FeatureRequestActivity.InkPad(this)" in IA, "voice, camera, picture, pad")
 ok("cameraFile().delete()" in IA and "NO_TEXT" in IA, "picture read by AI, file deleted")
 ok("class InkPad(ctx: Context) : View(ctx)" in FR and "private class InkPad" not in FR, "pad shared")
 ok('android:name=".IdeaInputActivity"' in MAN and MAN.split('android:name=".IdeaInputActivity"')[1][:200].count("PeekTheme") == 1, "manifest, see-through theme")

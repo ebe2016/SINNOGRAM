@@ -776,6 +776,13 @@ class FloatingBubble(
             then()
             return
         }
+        // WhatsApp is in front but the chat was not readable yet: wait a moment instead of
+        // launching WhatsApp (that leaves the chat and comes back).
+        val a11yNow = WaAccessibilityService.instance
+        if (a11yNow != null && a11yNow.whatsAppInFront()) {
+            retryOpenChatThen(0, then)
+            return
+        }
         // A041: no chat in front (for example SINNOGRAM is full screen). Bring back the chat
         // that was last open in WhatsApp, wait until it is in front, then run the action.
         val rem = WaAccessibilityService.rememberedChat()
@@ -823,6 +830,30 @@ class FloatingBubble(
             }
         }
         main.postDelayed(tick, 500)
+    }
+
+    // Reply tapped while WhatsApp is already in front: re-read the chat a few times before
+    // treating it as missing (which would leave the chat and reopen it by number).
+    private fun retryOpenChatThen(tries: Int, then: () -> Unit) {
+        val chat = WaAccessibilityService.instance?.readOpenChat()
+        if (chat != null) {
+            lastOpenChatName = chat.name
+            then()
+            return
+        }
+        if (tries < 6) {
+            main.postDelayed({ retryOpenChatThen(tries + 1, then) }, 150L)
+            return
+        }
+        val rem = WaAccessibilityService.rememberedChat()
+        if (rem == null) {
+            toast("Open a WhatsApp chat first, then tap again")
+            return
+        }
+        bringBackChat(rem.first, rem.second) { ok ->
+            if (ok) then()
+            else toast("Could not reopen ${rem.first}. Open a WhatsApp chat first, then tap again")
+        }
     }
 
     // Hint under the reply buttons when no chat is in front
@@ -2937,9 +2968,46 @@ class FloatingBubble(
         val fromIdea = android.widget.Button(ctx).apply { text = "✨ Draft"; minWidth = 0; minimumWidth = 0 }
         ideaRow.addView(fromIdea, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.6f))
         replyPane.addView(ideaRow)
+        val voiceLangChip = TextView(ctx).apply {
+            setPadding(dp(4), dp(4), dp(4), dp(6))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(GREEN_DARK)
+        }
+        fun refreshVoiceLangChip() {
+            val lang = prefs.voiceInputLang
+            voiceLangChip.text = "Voice: ${VoiceLang.label(lang)}  ▾"
+            ideaButtons.firstOrNull()?.contentDescription = "Voice input, ${VoiceLang.label(lang)}"
+        }
+        refreshVoiceLangChip()
+        voiceLangChip.setOnClickListener {
+            val keys = VoiceLang.CHOICES
+            val labels = keys.map { VoiceLang.label(it) }.toTypedArray()
+            val cur = keys.indexOf(prefs.voiceInputLang).coerceAtLeast(0)
+            val pick = android.app.AlertDialog.Builder(ctx).setTitle("Voice input language")
+                .setSingleChoiceItems(labels, cur) { d, i ->
+                    prefs.voiceInputLang = keys[i]
+                    refreshVoiceLangChip()
+                    d.dismiss()
+                }
+                .setNegativeButton("Cancel", null)
+                .create()
+            if (!embedded) pick.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+            try { pick.show() } catch (_: Exception) { toast("Could not open the language list") }
+        }
+        InfoMode.mark(voiceLangChip, "voice_input_lang")
+        replyPane.addView(voiceLangChip)
         val picker = android.widget.Spinner(ctx)
         picker.adapter = android.widget.ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, tones)
-        replyPane.addView(picker)
+        val toneRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val prevTone = android.widget.Button(ctx).apply { text = "<"; minWidth = 0; minimumWidth = 0; contentDescription = "Previous reply option" }
+        val nextTone = android.widget.Button(ctx).apply { text = ">"; minWidth = 0; minimumWidth = 0; contentDescription = "Next reply option" }
+        toneRow.addView(prevTone, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        toneRow.addView(picker, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        toneRow.addView(nextTone, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        replyPane.addView(toneRow)
         val draft = EditText(ctx).apply { hint = "Generating proposed reply…"; minLines = 3; maxLines = 7 }
         AiPolishIcon.attach(draft)   // ✨ AI polish icon
         replyPane.addView(draft)
@@ -3024,10 +3092,26 @@ class FloatingBubble(
         var officer = false
         var usedProv = ""
         var usedHist: List<AiClient.Msg> = emptyList()
+        val toneCache = mutableMapOf<Int, String>()
         val send = dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
         val insert = dlg.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)
         fun enable(on: Boolean) { ready = on; send.isEnabled = on; insert.isEnabled = on }
-        fun generate() {
+        fun rememberToneDraft() {
+            val i = picker.selectedItemPosition.coerceIn(0, tones.lastIndex)
+            val t = draft.text?.toString().orEmpty()
+            if (t.isNotBlank()) toneCache[i] = t
+        }
+        fun showCachedTone(position: Int): Boolean {
+            val cached = toneCache[position] ?: return false
+            if (cached.isBlank()) return false
+            generation++
+            draft.setText(cached)
+            status.text = "Review or edit before sending"
+            enable(true)
+            return true
+        }
+        fun generate(clearCache: Boolean = false) {
+            if (clearCache) toneCache.clear()
             val request = ++generation
             val label = tones[picker.selectedItemPosition.coerceIn(0, tones.lastIndex)]
             val tone = ReplyAssist.studioTone(label)
@@ -3071,6 +3155,7 @@ class FloatingBubble(
                     main.post {
                         if (!dlg.isShowing || request != generation) return@post
                         draft.setText(result); officer = isOfficer; usedProv = prov; usedHist = hist
+                        if (result.isNotBlank()) toneCache[picker.selectedItemPosition.coerceIn(0, tones.lastIndex)] = result
                         status.text = if (result.isBlank()) "No reply generated" else "Review or edit before sending"
                         enable(result.isNotBlank())
                     }
@@ -3111,6 +3196,14 @@ class FloatingBubble(
         send.setOnClickListener { finish(true) }
         insert.setOnClickListener { finish(false) }
         regen.setOnClickListener { generate() }
+        fun stepTone(delta: Int) {
+            rememberToneDraft()
+            val n = tones.size
+            val next = ((picker.selectedItemPosition + delta) % n + n) % n
+            picker.setSelection(next)
+        }
+        prevTone.setOnClickListener { stepTone(-1) }
+        nextTone.setOnClickListener { stepTone(1) }
         copyDraft.setOnClickListener {
             val t = draft.text?.toString().orEmpty()
             if (t.isBlank()) toast("Nothing to copy yet")
@@ -3122,10 +3215,10 @@ class FloatingBubble(
         }
         // A093: draft from the tip; voice / scan / handwriting / picture fill the tip box, then draft
         fromIdea.setOnClickListener {
-            if (instruction.text.isNullOrBlank()) toast("Type or say your idea first") else generate()
+            if (instruction.text.isNullOrBlank()) toast("Type or say your idea first") else generate(clearCache = true)
         }
         instruction.setOnEditorActionListener { _, action, _ ->
-            if (action == android.view.inputmethod.EditorInfo.IME_ACTION_DONE && !instruction.text.isNullOrBlank()) { generate(); true } else false
+            if (action == android.view.inputmethod.EditorInfo.IME_ACTION_DONE && !instruction.text.isNullOrBlank()) { generate(clearCache = true); true } else false
         }
         ideaButtons.forEach { b ->
             b.setOnClickListener {
@@ -3137,13 +3230,15 @@ class FloatingBubble(
                     val cur = instruction.text.toString().trim()
                     instruction.setText(if (cur.isEmpty()) words else "$cur $words")
                     instruction.setSelection(instruction.text.length)
-                    generate()
+                    generate(clearCache = true)
                 }
             }
         }
         undo.setOnClickListener { generation++; draft.setText(sel?.text ?: entry); status.text = "Original restored"; enable(draft.text.isNotBlank()) }
         picker.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) { generate() }
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (!showCachedTone(position)) generate()
+            }
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
         }
         enable(false)
@@ -4965,6 +5060,18 @@ class FloatingBubble(
         val offN = store.officerList().size
         homeCard(NavShell.officerLine(offN), if (offN > 0) "Open the Officer list" else "Open Officer",
             if (offN > 0) INK else MUTED, "home_officer") { goTab(NavShell.TAB_OFFICER); prefs.inboxTab = NavShell.TAB_OFFICER }
+        // IN-002: minutes that need Ismail, kept beside the WhatsApp Inbox cards
+        val minutesNeed = try {
+            MinutesInboxSources.current().load(ctx).threads.count { MinutesInbox.needsIsmail(it) }
+        } catch (_: Exception) { 0 }
+        homeCard(
+            if (minutesNeed == 0) "No minute thread needs you"
+            else if (minutesNeed == 1) "1 minute thread needs you"
+            else "$minutesNeed minute threads need you",
+            "Open the minutes inbox",
+            if (minutesNeed > 0) INK else MUTED, "home_minutes",
+            tone = if (minutesNeed > 0) 2 else 0
+        ) { openApp { MinutesInboxActivity.open(host) } }
         // 3. Needs attention (amber = can be fixed; each with its cause, date and ONE next action)
         b.addView(section("Needs attention", AMBER_TEXT).apply { setPadding(dp(2), dp(6), 0, dp(2)) })
         var issues = 0
@@ -5357,6 +5464,11 @@ class FloatingBubble(
         box.addView(menuItem("🏢  Business registration intake (preview)", "drawer_biz_intake",
             sub = "Practice interview with fictional data; not connected to live chats") {
             openApp { BusinessIntakeActivity.open(host) }
+        })
+        // IN-002: Ismail's minutes inbox sits beside the WhatsApp Inbox, not inside Waiting / Officer / Handled / Leads
+        box.addView(menuItem("📝  Minutes inbox", "drawer_minutes_inbox",
+            sub = "AI minute threads that need you to reply or close") {
+            openApp { MinutesInboxActivity.open(host) }
         })
         box.addView(menuItem("👤  Profile (app-wide settings)", "header_profile") { openProfileMenu() })
         box.addView(menuItem("⚙  App settings", "drawer_settings") { openApp { SettingsActivity.open(host) } })

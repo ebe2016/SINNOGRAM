@@ -4,7 +4,8 @@
  *          The Studio is a floating window over WhatsApp and cannot open the microphone or the camera itself,
  *          so it opens this see-through screen, which returns plain text and closes.
  * What it does:
- *   - MODE_VOICE:   Android's speech typing (English or Swahili – whatever the phone's voice typing supports).
+ *   - MODE_VOICE:   Android's speech typing in the language chosen next to the Studio microphone
+ *                   (Swahili, English, or Automatic).
  *   - MODE_SCAN:    the camera takes a picture of a page (printed or handwritten); the AI reads out the words.
  *   - MODE_PICTURE: pick a picture from the phone; the AI reads out the words.
  *   - MODE_PAD:     write with your finger on a white pad; the AI reads the handwriting.
@@ -92,10 +93,10 @@ class IdeaInputActivity : Activity() {
 
     private fun speak() {
         try {
-            startActivityForResult(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "Say your idea for the reply")
-            }, REQ_SPEAK)
+            startActivityForResult(
+                VoiceLang.intent(Prefs(this).voiceInputLang, "Say your idea for the reply"),
+                REQ_SPEAK
+            )
         } catch (_: Exception) {
             Toast.makeText(this, "Speech typing is not available on this phone. Use the keyboard microphone instead.", Toast.LENGTH_LONG).show()
             finishWith(null)

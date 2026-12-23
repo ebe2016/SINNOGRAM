@@ -662,6 +662,11 @@ class Prefs(ctx: Context) {
         get() = bool("reply_assist", true)
         set(v) = put("reply_assist", v)
 
+    // Voice input language: sw (Swahili), en (English), auto (either). Default Automatic.
+    var voiceInputLang: String
+        get() = VoiceLang.clean(str("voice_input_lang", VoiceLang.AUTO))
+        set(v) = put("voice_input_lang", VoiceLang.clean(v))
+
     // A045: activity-log backup to Supabase (sinno_logs)
     var logBackupOn: Boolean
         get() = bool("log_backup_on", true)

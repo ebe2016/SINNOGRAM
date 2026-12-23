@@ -19,6 +19,7 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `ai/` | AI providers, the system prompt, course and timetable knowledge, AI rules and the instruction register | 11 |
 | `review/` | quality and alerts: Claude's reply review, the 🔔 bell, Needs attention, mistake alerts, activity inspector | 11 |
 | `crm/` | CRM – customers and leads: the Inbox (Waiting, Officer, Handled, Leads), scans, customer buttons, registration, payments, chat import | 16 |
+| `minutes/` | IN-002 – Ismail's minutes inbox (AI threads), beside the WhatsApp Inbox; sample data until live sheet access exists | 7 |
 | `campaigns/` | campaigns: Posts, Select & Sender, Audience pools | 2 |
 | `groups/` | WhatsApp groups: group check, add after reply, invites | 11 |
 | `overlay/` | the floating icon (MFB), the extra floating buttons and the lock-screen controls | 10 |

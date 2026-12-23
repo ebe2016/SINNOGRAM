@@ -4,7 +4,9 @@
  * What it does: Android 10+ only lets the app that has the screen focus read the clipboard. So: (1) look at when the
  *               clipboard was last set (allowed from anywhere); (2) if it is under 2 minutes old, try to read it;
  *               (3) if Android refuses, open a see-through screen for an instant to take the focus, read the text and
- *               close it at once, which returns you to WhatsApp. Nothing is stored; the text is only used for that reply.
+ *               close it at once, which returns you to WhatsApp. When a WhatsApp chat is already on screen the
+ *               see-through screen is skipped, so Reply stays on that chat. Nothing is stored; the text is only used
+ *               for that reply.
  *               Android 12+ may show its own "SINNOGRAM pasted from your clipboard" note.
  * Created: 2026-12-14 (A080)
  */
@@ -43,6 +45,9 @@ object ClipPeek {
         val direct = readNow(ctx)
         if (direct.isNotEmpty()) return done(direct)
         if (!hasFreshText(ctx)) return done("")
+        // ClipPeekActivity takes the screen away from WhatsApp (the chat number disappears, then comes back).
+        // If the chat is already open, stay there and skip the clipboard rather than leaving the chat.
+        if (WaAccessibilityService.instance?.readOpenChat() != null) return done("")
         pending = done
         try {
             ctx.startActivity(Intent(ctx, ClipPeekActivity::class.java)
