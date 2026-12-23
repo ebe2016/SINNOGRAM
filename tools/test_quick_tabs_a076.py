@@ -77,7 +77,7 @@ ok("UiKit.gear(this, \"Choose how to give your idea\")" in FA and "chooseInputs(
 for k in ["IN_VOICE", "IN_SPEAK", "IN_PHOTO", "IN_BROWSE"]:
     ok("FeatureRequest.%s ->" % k in FA, "button handler for " + k)
 ok("else -> chooseHandwriting()" in FA, "button handler for handwriting")
-ok("RecognizerIntent.ACTION_RECOGNIZE_SPEECH" in FA, "speak to text")
+ok("RecognizerIntent.ACTION_RECOGNIZE_SPEECH" in FA or "VoiceLang.intent" in FA, "speak to text")
 ok("MediaStore.ACTION_IMAGE_CAPTURE" in FA and '"$packageName.files"' in FA, "camera through the file provider")
 ok("AiClient.askWithFallback" in FA, "handwriting read by the AI")
 ok('android.permission.RECORD_AUDIO' in MF, "microphone permission declared")

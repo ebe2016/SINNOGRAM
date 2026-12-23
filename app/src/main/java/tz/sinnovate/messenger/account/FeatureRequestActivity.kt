@@ -332,6 +332,13 @@ class FeatureRequestActivity : Activity() {
                 if (recorder != null) b.text = "⏹  Stop recording"
             }
             card.addView(b)
+            if (id == FeatureRequest.IN_SPEAK) {
+                val lang = Prefs(this).voiceInputLang
+                val chip = muted("Voice language: ${VoiceLang.label(lang)}  (tap to change)")
+                chip.setOnClickListener { pickVoiceLang() }
+                InfoMode.mark(chip, "voice_input_lang")
+                card.addView(chip)
+            }
         }
         if (FeatureRequest.inputOn(this, FeatureRequest.IN_HAND)) handStatus = muted("").also { card.addView(it) }
         // the recorded voice note (shown even if the Voice note button was unticked later)
@@ -355,13 +362,28 @@ class FeatureRequestActivity : Activity() {
         FeatureRequest.setDraftText(this, next)
     }
 
+    // Voice language for Speak to text: Swahili, English, or Automatic
+    private fun pickVoiceLang() {
+        val keys = VoiceLang.CHOICES
+        val labels = keys.map { VoiceLang.label(it) }.toTypedArray()
+        val cur = keys.indexOf(Prefs(this).voiceInputLang).coerceAtLeast(0)
+        AlertDialog.Builder(this).setTitle("Voice input language")
+            .setSingleChoiceItems(labels, cur) { d, i ->
+                Prefs(this).voiceInputLang = keys[i]
+                d.dismiss()
+                build()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     // [P006] A076: Speak to text – Android's own speech typing
     private fun speak() {
         try {
-            startActivityForResult(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "Say your idea")
-            }, REQ_SPEAK)
+            startActivityForResult(
+                VoiceLang.intent(Prefs(this).voiceInputLang, "Say your idea"),
+                REQ_SPEAK
+            )
         } catch (_: Exception) {
             Toast.makeText(this, "Speech typing is not available on this phone. Use the microphone on the keyboard instead.", Toast.LENGTH_LONG).show()
         }
