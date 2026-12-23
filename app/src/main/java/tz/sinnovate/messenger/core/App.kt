@@ -22,6 +22,7 @@ class App : Application() {
         AiAlerts.init(this)   // A034: AI failures for the 🔔 bell
         AiPolishIcon.install(this)   // ✨ AI polish icon on the text fields the user writes in
         ReplyReview.schedule(this)   // A060: hourly reply review + daily report (WorkManager; nothing if off)
+        MinutesInboxNotify.schedule(this)   // IN-002: notify when a minute needs Ismail
         // A087 (LRN-01): migrate the instructions into the register, sync with the Google Sheet every 30 min
         try { InstructionRegister.migrateIfNeeded(this); InstructionRegister.schedule(this); InstructionRegister.syncSoon(this) } catch (_: Exception) { }
         GroupGuardUpgrade.purgeIfNeeded(this)

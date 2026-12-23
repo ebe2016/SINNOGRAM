@@ -37,6 +37,10 @@ android {
         // A087 (LRN-01.09/.11): AI Instruction Register web app – GitHub secrets SINNOGRAM_INSTRUCTION_URL / _TOKEN
         buildConfigField("String", "INSTRUCTION_URL", "\"" + cfg("SINNOGRAM_INSTRUCTION_URL") + "\"")
         buildConfigField("String", "INSTRUCTION_TOKEN", "\"" + cfg("SINNOGRAM_INSTRUCTION_TOKEN") + "\"")
+        // IN-002: minutes inbox live sheet – GitHub secrets SINNOGRAM_MINUTES_URL / _TOKEN. Empty = sample only.
+        // LiveMinutesSource stays unused while MinutesInboxSources.LIVE_CONNECTION_ENABLED is false.
+        buildConfigField("String", "MINUTES_URL", "\"" + cfg("SINNOGRAM_MINUTES_URL") + "\"")
+        buildConfigField("String", "MINUTES_TOKEN", "\"" + cfg("SINNOGRAM_MINUTES_TOKEN") + "\"")
     }
 
     buildFeatures {
