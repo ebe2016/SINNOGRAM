@@ -1,0 +1,100 @@
+# File: .github/workflows/play-store-aab.yml
+# Purpose: Builds a signed Google Play Store App Bundle (.aab) for SINNOGRAM, ready to upload
+#          to the Play Console once the Play developer account is active.
+# What it does: When run by hand (workflow_dispatch) on any branch, or on a pull request that
+#               changes the build files, it checks the version numbering, builds
+#               ./gradlew bundleRelease, names the file SINNOGRAM_<version>.aab and saves it
+#               as a build artifact. It NEVER creates or changes a GitHub Release and never
+#               touches ebe2016/sinno-messenger-releases, so the direct APK release and the
+#               in-app "Check for update" feed stay exactly as they are (build-apk.yml).
+# Signing: bundleRelease uses the release build type. If the Play upload key secrets
+#          SINNOGRAM_UPLOAD_KEYSTORE_BASE64, SINNOGRAM_UPLOAD_STORE_PASSWORD,
+#          SINNOGRAM_UPLOAD_KEY_ALIAS and SINNOGRAM_UPLOAD_KEY_PASSWORD are set, the bundle is
+#          signed with that upload key. Otherwise it is signed with the fixed app/debug.keystore,
+#          the same key the direct APK uses. Google Play rejects apps signed with the standard
+#          Android debug certificate, so a real upload key is needed before uploading.
+# Created: 2026-12-20
+name: Build Play Store AAB
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/play-store-aab.yml"
+      - "app/build.gradle.kts"
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Same numbering rule as build-apk.yml: versionCode must only ever grow (Play requires that too)
+      - name: Check the version numbering
+        run: |
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          C=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
+          echo "$V" | grep -Eq '^[A-Z][0-9]{3}$' || { echo "versionName $V must look like A018 (A017-A999, B001-Z999)"; exit 1; }
+          L=$(printf '%d' "'${V:0:1}")
+          N=$((10#${V:1}))
+          [ "$N" -ge 1 ] || { echo "the number part of $V must be 001-999"; exit 1; }
+          EXPECT=$(( (L - 65) * 999 + N ))
+          [ "$C" -eq "$EXPECT" ] || { echo "versionCode $C should be $EXPECT for $V"; exit 1; }
+          echo "version $V -> versionCode $C OK"
+
+      # Optional Play upload key: decoded to a temp file outside the checkout, never printed.
+      - name: Prepare the Play upload key (if configured)
+        env:
+          KS_B64: ${{ secrets.SINNOGRAM_UPLOAD_KEYSTORE_BASE64 }}
+          KS_STORE_PASS: ${{ secrets.SINNOGRAM_UPLOAD_STORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.SINNOGRAM_UPLOAD_KEY_ALIAS }}
+          KS_KEY_PASS: ${{ secrets.SINNOGRAM_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$KS_STORE_PASS" ] && [ -n "$KS_ALIAS" ] && [ -n "$KS_KEY_PASS" ]; then
+            F="$RUNNER_TEMP/sinnogram-upload.jks"
+            printf '%s' "$KS_B64" | base64 -d > "$F"
+            {
+              echo "SINNOGRAM_UPLOAD_KEYSTORE=$F"
+              echo "SINNOGRAM_UPLOAD_STORE_PASSWORD=$KS_STORE_PASS"
+              echo "SINNOGRAM_UPLOAD_KEY_ALIAS=$KS_ALIAS"
+              echo "SINNOGRAM_UPLOAD_KEY_PASSWORD=$KS_KEY_PASS"
+            } >> "$GITHUB_ENV"
+            echo "Play upload key secrets found: the bundle will be signed with the upload key."
+          else
+            echo "::warning::No Play upload key secrets set: the bundle is signed with app/debug.keystore (Play accepts it only if it is not the standard Android debug certificate)."
+          fi
+
+      - name: Build signed App Bundle
+        env:
+          SINNOGRAM_FEATURE_URL: ${{ secrets.SINNOGRAM_FEATURE_URL }}
+          SINNOGRAM_FEATURE_TOKEN: ${{ secrets.SINNOGRAM_FEATURE_TOKEN }}
+          SINNOGRAM_INSTRUCTION_URL: ${{ secrets.SINNOGRAM_INSTRUCTION_URL }}
+          SINNOGRAM_INSTRUCTION_TOKEN: ${{ secrets.SINNOGRAM_INSTRUCTION_TOKEN }}
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon --stacktrace
+
+      - name: Name the bundle by version and check it is signed
+        id: ver
+        run: |
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          cp app/build/outputs/bundle/release/app-release.aab "SINNOGRAM_${V}.aab"
+          jarsigner -verify "SINNOGRAM_${V}.aab" | tee /tmp/verify.txt
+          grep -q "jar verified" /tmp/verify.txt || { echo "bundle is not signed"; exit 1; }
+          keytool -printcert -jarfile "SINNOGRAM_${V}.aab" | grep -E "Owner|SHA256:" || true
+          ls -la "SINNOGRAM_${V}.aab"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SINNOGRAM_${{ steps.ver.outputs.v }}_play_aab
+          path: SINNOGRAM_*.aab
+          if-no-files-found: error
