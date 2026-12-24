@@ -1,0 +1,8 @@
+
+tz.sinnovate.messenger.ScreenWalkTest:.
+
+Time: 75.06
+
+OK (1 test)
+
+
