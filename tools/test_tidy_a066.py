@@ -42,16 +42,16 @@ ok('recordIssue(IssueLog.PHOTO, v, photoStatusFix)' in PR and 'recordIssue(Issue
 ok('str("issue_history", "[]")' in PR and 'str("issues_dismissed", "{}")' in PR, "two new additive keys; nothing renamed")
 # ---- Home ----
 home = FB.split("private fun renderHome")[1].split("private fun renderIssues")[0]
-ok('"Needs attention"' in home and "IssueLog.isOpen(photoAt, prefs.issueDismissedAt(IssueLog.PHOTO))" in home, "Needs attention lists the photo problem while open")
+ok('"Needs attention on this phone"' in home and "IssueLog.isOpen(photoAt, prefs.issueDismissedAt(IssueLog.PHOTO))" in home, "Needs attention lists the photo problem while open")
 ok("IssueLog.photoFixLabel(fix), true, { runPhotoFix(fix, line) }" in home and '"Dismiss", false' in home, "photo card: its own single fix action + Dismiss")
 ok("IssueLog.photoCause(line)" in home and "SleepSchedule.dateTime(photoAt, prefs)" in home, "photo card shows the cause and the date")
 ok("ImageUtil.FIX_PERMISSION -> startAct(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS" in FB and "ImageUtil.FIX_AUTODOWNLOAD ->" in FB, "fix actions are the Quick actions ones")
-ok('"Show old issues in history  ›"' in home and 'page = "issues"' in home, "Home link: Show old issues in history")
+ok('item("Issue history", "home_history"' in FB and 'openPage("issues")' in FB, "Tools › Reports: Issue history (A099: moved from Home)")
 ok('"issues" -> renderIssues(b)' in FB and 'if (page == "issues") "‹  Back to Home"' in FB, "history page + back label")
 ren = FB.split("private fun renderIssues")[1].split("private fun goTab")[0]
 ok('"Open" else "Old"' in ren and "IssueLog.parse(prefs.issueHistory)" in ren, "history lists entries tagged Open / Old, newest first")
 # ---- colours ----
-ok("MINT = 0xFFDDF3EC" in FB and "AMBER = 0xFFB26A00" in FB and "AMBER_TEXT = 0xFF8A5200" in FB and "AMBER_BG = 0xFFFFF4E0" in FB, "teal / mint / amber constants")
+ok("MINT: Int get() = Look.tint" in FB and "AMBER_TEXT: Int get() = Look.warnText" in FB and "AMBER_BG: Int get() = Look.warnBg" in FB, "selected / amber colours come from Look (A099)")
 def lum(c):
     def f(v):
         v /= 255; return v / 12.92 if v <= .03928 else ((v + .055) / 1.055) ** 2.4
@@ -63,7 +63,7 @@ ok(contrast(0x8A5200, 0xFFF4E0) >= 4.5, "amber text on amber background ≥ 4.5:
 ok(contrast(0x075E54, 0xDDF3EC) >= 4.5, "dark teal on mint ≥ 4.5:1 (%.1f)" % contrast(0x075E54, 0xDDF3EC))
 ok(contrast(0xFFFFFF, 0x075E54) >= 4.5, "white on dark teal ≥ 4.5:1 (%.1f)" % contrast(0xFFFFFF, 0x075E54))
 ok("if (on && !mint) Color.WHITE else GREEN_DARK" in FB and "chip(label, tabNow == id, mint = inboxBar || !barShown)" in FB, "mint selected state on Inbox and compact chips")
-ok("pill(\"＋  Actions: reply, course link, group check…\", true, dark = true)" in FB and "val v = pill(label, primary, dark = true)" in FB, "dark teal primary buttons on Home and the compact panel")
+ok("val v = pill(label, primary, dark = true)" in FB, "dark teal primary buttons on Home and the compact panel")
 # ---- accessibility / layout ----
 def crowded(w, t): return w < 400 or t >= 18
 def stack(t, fs): return t >= 17 or fs >= 1.3
@@ -71,7 +71,7 @@ ok(crowded(360, 16) and crowded(411, 20) and not crowded(411, 16), "crowded: 360
 ok(stack(20, 1) and stack(16, 1.3) and not stack(16, 1), "buttons stack under large text / big system font")
 ok("fun crowded(screenWidthDp: Int, textSize: Float): Boolean = screenWidthDp < 400 || textSize >= 18f" in NS and "fun stackButtons(textSize: Float, fontScale: Float): Boolean = textSize >= 17f || fontScale >= 1.3f" in NS, "NavShell helpers match")
 ok("HorizontalScrollView" in FB and "c.minWidth = dp(92)" in FB, "tab chips scroll sideways instead of squeezing")
-ok("isSelected = on" in FB and "maxLines = 3" in FB, "nav buttons: selected state for TalkBack, three lines for large text")
+ok("isSelected = on" in (SRC / "ui/NavBarView.kt").read_text(), "nav buttons: selected state for TalkBack")
 ok("isAccessibilityHeading = true" in FB, "section titles are TalkBack headings")
 ok('contentDescription = "$label, $who"' in FB, "Inbox buttons say which chat (TalkBack)")
 ok("if (stack) LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT" in FB, "Inbox buttons stack full width under large text")

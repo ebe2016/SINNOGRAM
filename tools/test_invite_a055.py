@@ -282,7 +282,7 @@ ok(FB.count("stopInviting()") >= 3, "stopInviting() is called by both buttons")
 card = FB.split("val stopBtn = pill(STOP_LABEL, true)")[1].split("InfoMode.mark(stopBtn")[0]
 floater = FB.split("val btn = TextView(ctx).apply {")[1].split("InfoMode.mark(btn, \"stop_inviting\")")[0]
 ok("stopInviting()" in card and "stopInviting()" in floater, "status-card button and floating-icon button both call stopInviting()")
-ok("text = STOP_LABEL" in floater and "setColor(RED)" in floater, "floating button is the red '⏹ Stop inviting'")
+ok("text = STOP_LABEL" in floater and "setColor(RED_FILL)" in floater, "floating button is the red '⏹ Stop inviting'")
 ok("GroupAddAfterReply.workActive(ctx) || groupCheck?.running == true" in FB.split("private fun refreshStopFloater")[1].split("private fun refreshBadge")[0], "floating button shows only while invites/checks run or are queued")
 ok("removeStopFloater()" in FB.split("private fun refreshStopFloater")[1].split("if (!need || icon == null)")[1].split("\n")[0], "floating button is hidden otherwise")
 ok(FB.split("private fun refreshBadge() {")[1][:60].lstrip().startswith("refreshStopFloater()"), "floating button is refreshed with the icon")

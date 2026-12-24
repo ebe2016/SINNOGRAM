@@ -55,7 +55,7 @@ class CarouselCampaignsActivity : Activity() {
     private fun muted(s: String) = UiKit.label(this, s, 0.85f, false, UiKit.MUTED)
     private fun say(s: String, bad: Boolean = false) {
         status?.text = s
-        status?.setTextColor(if (bad) 0xFFB91C1C.toInt() else UiKit.GREEN_DARK)
+        status?.setTextColor(if (bad) Look.redText else UiKit.GREEN_DARK)
     }
 
     // [P001] the screen
@@ -106,7 +106,7 @@ class CarouselCampaignsActivity : Activity() {
         for (k in rows) {
             val card = UiKit.card(this, "#${k.id} ${k.title}", if (k.approval == "APPROVED") "✅" else if (k.approval == "PENDING") "⏳" else "📝")
             card.addView(UiKit.label(this, "Meta: ${k.approval} · ${k.status} · ${k.brand} · ${k.cards} cards", 0.9f))
-            if (k.reason.isNotBlank()) card.addView(UiKit.label(this, k.reason, 0.85f, false, 0xFFB91C1C.toInt()))
+            if (k.reason.isNotBlank()) card.addView(UiKit.label(this, k.reason, 0.85f, false, Look.redText))
             card.addView(muted(k.audience + " · " + (if (k.mode == "event") "Automatic: ${k.trigger}" else CarouselCampaigns.eat(k.sendAt))))
             card.addView(muted("Sent ${k.sent} · failed ${k.failed} · queued ${k.queued} · clicks ${k.clicks}"))
             val acts = CarouselCampaigns.actionsFor(k)

@@ -1,0 +1,109 @@
+/*
+ * File: Look.kt
+ * Purpose: SIN-A08 / SIN-A07 – the one place for the new look: colours (light and dark), fonts and small drawings.
+ * What it does: Holds the colours agreed with Ismail on 24 Dec 2026 in the SVT app style. Every colour is read when a
+ *               screen is drawn, so the same screen follows light or dark. sync() reads the phone's night mode (or the
+ *               choice in Settings, Android 12+) and loads the two fonts, Sora for headings and Plus Jakarta Sans for text
+ *               (both SIL Open Font License). Text colours and fill colours are separate: text on a card gets lighter
+ *               in the dark, a filled button stays dark enough for white words.
+ * Created: 2026-12-24 (A099)
+ */
+package tz.sinnovate.messenger
+
+import android.app.UiModeManager
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+
+object Look {
+    const val MODE_DEVICE = "device"
+    const val MODE_LIGHT = "light"
+    const val MODE_DARK = "dark"
+
+    @Volatile var dark = false
+        private set
+
+    @Volatile var regular: Typeface = Typeface.DEFAULT
+        private set
+    @Volatile var bold: Typeface = Typeface.DEFAULT_BOLD
+        private set
+    @Volatile var heading: Typeface = Typeface.DEFAULT_BOLD
+        private set
+    private var fontsLoaded = false
+    var redrawPanel: (() -> Unit)? = null      // the floating panel, when it is on screen
+
+    // Call before drawing: from App (start, and when the phone changes) and from each main screen
+    fun sync(ctx: Context) {
+        dark = (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        if (fontsLoaded) return
+        try {
+            regular = ctx.resources.getFont(R.font.jakarta_regular)
+            bold = ctx.resources.getFont(R.font.jakarta_bold)
+            heading = ctx.resources.getFont(R.font.sora_semibold)
+        } catch (_: Exception) { }
+        fontsLoaded = true
+    }
+
+    // Light / Dark / Same as phone. Android keeps the choice itself from Android 12; older phones follow the phone.
+    fun canChoose(): Boolean = Build.VERSION.SDK_INT >= 31
+
+    fun apply(ctx: Context, mode: String) {
+        if (Build.VERSION.SDK_INT < 31) return
+        try {
+            (ctx.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).setApplicationNightMode(when (mode) {
+                MODE_LIGHT -> UiModeManager.MODE_NIGHT_NO
+                MODE_DARK -> UiModeManager.MODE_NIGHT_YES
+                else -> UiModeManager.MODE_NIGHT_AUTO
+            })
+        } catch (_: Exception) { }
+    }
+
+    private fun c(light: Long, night: Long): Int = (if (dark) night else light).toInt()
+
+    // Surfaces
+    val ground: Int get() = c(0xFFF3F6FA, 0xFF0D151E)      // behind the cards
+    val card: Int get() = c(0xFFFFFFFF, 0xFF182431)        // cards, sheets, fields
+    val soft: Int get() = c(0xFFF7FAFD, 0xFF1D2B3A)        // a quiet card inside a card
+    val tint: Int get() = c(0xFFEAF3FD, 0xFF1D3856)        // selected, gentle highlight
+    val neutral: Int get() = c(0xFFE8EEF5, 0xFF26364A)     // unselected chips, round initials
+    val line: Int get() = c(0xFFE6ECF3, 0xFF2A3A4A)        // thin lines
+    val edge: Int get() = c(0xFFD5DEE8, 0xFF2A3A4A)        // card and bar edges
+
+    // Words
+    val ink: Int get() = c(0xFF0F1923, 0xFFEEF3F8)
+    val sub: Int get() = c(0xFF536070, 0xFFA9B8C7)
+    val brandText: Int get() = c(0xFF1558A8, 0xFFA6CFF8)
+    val okText: Int get() = c(0xFF366E0F, 0xFFA5DD62)
+    val badText: Int get() = c(0xFF8A2B12, 0xFFFFB09A)
+    val redText: Int get() = c(0xFFC0392B, 0xFFFF9C8F)
+    val warnText: Int get() = c(0xFF8A5200, 0xFFFFCB7D)
+
+    // Fills with white words on them
+    val head: Int get() = c(0xFF1558A8, 0xFF0F437F)
+    val fill: Int get() = c(0xFF1558A8, 0xFF2A6CB8)
+    val fillDeep: Int get() = c(0xFF0B3A6B, 0xFF28527F)
+    val fillGreen: Int get() = c(0xFF3F7D12, 0xFF3F7D12)
+    val fillBad: Int get() = c(0xFF8A2B12, 0xFF8A2B12)
+    const val HEAD_SUB = 0xFFEAF4FF.toInt()
+
+    // The bright green mark (dark words on it)
+    const val ACCENT = 0xFF80CE28.toInt()
+    const val ON_ACCENT = 0xFF13290A.toInt()
+
+    // Amber = can be fixed
+    val warnBg: Int get() = c(0xFFFFF4E0, 0xFF3A2C12)
+    val warnEdge: Int get() = c(0xFFB26A00, 0xFFB98232)
+    val okBg: Int get() = c(0xFFEAF3DE, 0xFF22361A)
+    val stroke: Int get() = c(0x331558A8, 0x33A6CFF8)
+
+    // A rounded box, optionally with a thin edge
+    fun box(ctx: Context, color: Int, radiusDp: Int, edgeColor: Int? = null, edgeDp: Int = 1): GradientDrawable =
+        GradientDrawable().apply {
+            val d = ctx.resources.displayMetrics.density
+            setColor(color)
+            cornerRadius = radiusDp * d
+            if (edgeColor != null) setStroke((edgeDp * d).toInt().coerceAtLeast(1), edgeColor)
+        }
+}

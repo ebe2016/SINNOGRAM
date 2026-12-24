@@ -970,6 +970,15 @@ class SettingsActivity : Activity() {
     }
 
     private fun addTextSizeCard(c: android.widget.LinearLayout) {
+        // SIN-A07 (A099): light or dark
+        val look = UiKit.card(this, "Light or dark", "◐")
+        if (Look.canChoose()) {
+            val pick = UiKit.dropdown(this, listOf(Look.MODE_DEVICE to "Same as my phone", Look.MODE_LIGHT to "Light", Look.MODE_DARK to "Dark"),
+                Prefs(this).lookMode) { Prefs(this).lookMode = it; Look.apply(this, it) }
+            InfoMode.mark(pick, "look_mode")
+            look.addView(pick)
+        } else look.addView(UiKit.label(this, "SINNOGRAM follows your phone's light or dark setting. Choosing it here needs Android 12.", 0.9f, false, UiKit.MUTED))
+        c.addView(look)
         val card = UiKit.card(this, "Text size", "Aa")
         card.tag = "text"
         InfoMode.mark(card, "text_size")
@@ -1026,11 +1035,14 @@ class SettingsActivity : Activity() {
         row.addView(bigger)
         card.addView(row)
         val presets = android.widget.LinearLayout(this).apply {
+            isBaselineAligned = false
             orientation = android.widget.LinearLayout.HORIZONTAL
         }
         TextScale.PRESETS.forEach { pre ->
             val on = kotlin.math.abs(appSize - pre.size) < 0.4f
             val b = UiKit.button(this, pre.label, primary = on) { appSize = pre.size; live() }
+            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, TextScale.size(this@SettingsActivity) * 0.8f)
+            b.setPadding(UiKit.dp(this, 2), b.paddingTop, UiKit.dp(this, 2), b.paddingBottom)
             InfoMode.mark(b, "text_size_presets")
             presets.addView(b, android.widget.LinearLayout.LayoutParams(0,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {

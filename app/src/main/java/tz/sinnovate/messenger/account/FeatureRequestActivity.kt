@@ -100,7 +100,7 @@ class FeatureRequestActivity : Activity() {
     private fun muted(s: String) = UiKit.label(this, s, 0.85f, false, UiKit.MUTED)
     private fun say(s: String, bad: Boolean) {
         status?.text = s
-        status?.setTextColor(if (bad) 0xFFB91C1C.toInt() else UiKit.GREEN_DARK)
+        status?.setTextColor(if (bad) Look.redText else UiKit.GREEN_DARK)
     }
 
     // [P001] The screen
@@ -546,7 +546,7 @@ class FeatureRequestActivity : Activity() {
                     handStatus?.setTextColor(UiKit.GREEN_DARK)
                 } else {
                     handStatus?.text = res.second
-                    handStatus?.setTextColor(0xFFB91C1C.toInt())
+                    handStatus?.setTextColor(Look.redText)
                 }
             }
         }.start()

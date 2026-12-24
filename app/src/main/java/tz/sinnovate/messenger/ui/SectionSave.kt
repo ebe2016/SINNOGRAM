@@ -142,7 +142,7 @@ class SectionSave(private val ctx: Context) {
         status = TextView(ctx).apply {
             visibility = View.GONE
             setTextSize(TypedValue.COMPLEX_UNIT_SP, UiKit.textSize(ctx) * 0.95f)
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             setPadding(0, UiKit.dp(ctx, 6), 0, 0)
         }
         paint()
@@ -237,7 +237,7 @@ class SectionSave(private val ctx: Context) {
         b.setTag(R.id.section_save_dirty, dirty)
         if (dirty) { flashSaved = false; hideStatus() }
         b.text = if (flashSaved && !dirty) "Saved ✓" else "Save"
-        val bg = if (dirty) UiKit.GREEN else 0xFFB0B7B8.toInt()
+        val bg = if (dirty) Look.fill else 0xFFB0B7B8.toInt()
         val fg = if (dirty) Color.WHITE else 0xFF5E6A6B.toInt()
         b.setTextColor(fg)
         b.alpha = 1f

@@ -142,11 +142,11 @@ class FloatButtonsOverlay(
             text = b.icon.ifBlank { b.label.take(1) }
             gravity = Gravity.CENTER
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            setTextColor(0xFF075E54.toInt())
+            setTextColor(Look.brandText)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(Color.WHITE)
-                setStroke(dp(2), 0xFF128C7E.toInt())
+                setColor(Look.card)
+                setStroke(dp(2), Look.fill)
             }
             elevation = dp(5).toFloat()
         }
@@ -158,10 +158,10 @@ class FloatButtonsOverlay(
                 ellipsize = TextUtils.TruncateAt.END
                 maxWidth = dp(64)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = Look.bold
                 setTextColor(Color.WHITE)
                 setPadding(dp(5), dp(1), dp(5), dp(1))
-                background = GradientDrawable().apply { setColor(0xCC075E54.toInt()); cornerRadius = dp(8).toFloat() }
+                background = GradientDrawable().apply { setColor(0xCC0B3A6B.toInt()); cornerRadius = dp(8).toFloat() }
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { topMargin = dp(2) })
         }
@@ -231,22 +231,22 @@ class FloatButtonsOverlay(
             orientation = LinearLayout.VERTICAL
             setPadding(dp(6), dp(6), dp(6), dp(6))
             background = GradientDrawable().apply {
-                setColor(Color.WHITE); cornerRadius = dp(12).toFloat(); setStroke(dp(1), 0x33128C7E)
+                setColor(Look.card); cornerRadius = dp(12).toFloat(); setStroke(dp(1), Look.stroke)
             }
             elevation = dp(10).toFloat()
         }
         box.addView(TextView(ctx).apply {
             text = title
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(0xFF66727F.toInt())
+            typeface = Look.bold
+            setTextColor(Look.sub)
             setPadding(dp(10), dp(4), dp(10), dp(6))
         })
         rows.forEach { (label, act) ->
             box.addView(TextView(ctx).apply {
                 text = label
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                setTextColor(0xFF1F2933.toInt())
+                setTextColor(Look.ink)
                 minHeight = dp(44)
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(10), dp(6), dp(16), dp(6))

@@ -1,32 +1,21 @@
 <!--
   File: docs/minutes-inbox-setup.md
-  Purpose: What is needed to connect Ismail's SINNOGRAM minutes inbox to the live AI Inbox tab.
-  What it does: Records the current gap (private sheet, original inbox layout, no Apps Script deployment)
-                and the owner steps. The app keeps the live connection off and uses fictional sample threads.
-  Created: 2026-12-23
+  Purpose: SIN-A08 – how Ismail connects SINNOGRAM to the project sheets (replaces the IN-002 sample setup).
+  What it does: The owner steps, what the script may and may not do, and how to cut access.
+  Created: 2026-12-23. Changed: 2026-12-24 (A099).
 -->
-# Minutes inbox – live connection (not enabled)
+# Connect the project sheets
 
-SINNOGRAM reads fictional sample threads by default. The live Google Sheet connection is disabled
-(`MinutesInboxSources.LIVE_CONNECTION_ENABLED = false`). No secret is stored in the repo.
+1. Open script.google.com in the Google account that owns the sheets, New project, paste `tools/apps-script/ProjectSheets.gs`, save.
+2. Run `connect` once and allow access.
+3. Deploy › New deployment › Web app. Execute as: Me. Who has access: Anyone. Copy the link that ends with `/exec`.
+4. Put that link in place of `PASTE_LINK_HERE`, run `connect` again and copy the connection code it prints.
+5. SINNOGRAM › Projects › Connect: paste the code.
 
-## Why live access is off
+"Anyone" is needed because the app is not signed in to Google. Every request still needs the secret in the code. The code can
+read the project sheets and approve work, so keep it private. It is not built into the app: the app file is public.
 
-1. The AI Inbox tab is private. An unauthenticated CSV export asks for Google sign-in.
-2. The tab is still the original inbox layout (`Inbox ID`, `For AI`, `Action taken`, …). The IN-002
-   minute-sheet layout is not in the sheet yet. This change does not alter the sheet.
-3. SINNOGRAM has no Google Sheets sign-in. Other sheet features use an Apps Script web app plus a
-   secret from GitHub Actions. No such minutes receiver is deployed.
-4. Short thread IDs such as T-001 were not decided, so the app does not require them.
-
-## What to do later (owner)
-
-1. Approve and apply the minute-sheet layout on the AI Inbox tab, leaving existing IN-00x rows untouched
-   if that is still the rule. Put a summary at the top in fixed rows. Keep one shared tab.
-2. Deploy `tools/apps-script/MinutesInbox.gs` as a web app. Store the spreadsheet id only in Script
-   properties (`AI_INBOX_SHEET_ID`), never in the Android source. Set `TOKEN`.
-3. Add GitHub secrets `SINNOGRAM_MINUTES_URL` (the `/exec` link) and `SINNOGRAM_MINUTES_TOKEN`.
-4. In a later change, set `LIVE_CONNECTION_ENABLED` to true after a read/append test. Replies and
-   closes must remain new rows; old minutes stay unedited.
-
-Until those steps exist, Ismail uses the sample inbox in SINNOGRAM: ☰ → Minutes inbox.
+- Reads: the Project Directory, each project's AI Assignment Log and Minutes tab, and the shared rules.
+- Writes: a new row in the project's Minutes tab (made on the first answer). For Approved, Rejected and Accepted it also adds a line
+  to that assignment's Admin decision and Approval evidence, and moves Approval state on. It never removes or reorders anything.
+- Lost phone: run `newSecret`, then `connect`. The old code stops working at once.

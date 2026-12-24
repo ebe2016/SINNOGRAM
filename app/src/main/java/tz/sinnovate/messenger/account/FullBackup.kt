@@ -47,7 +47,7 @@ object FullBackup {
     // Extra SharedPreferences files that go in the backup (the main settings file is "settings").
     val PREF_FILES = listOf("sinno_messenger_chats", "sinno_stats")
     // Never put these in a backup (secrets / per-install data)
-    val SECRET_PREF_FILES = listOf(Prefs.SECURE_FILE, AuthStore.FILE, "sinno_auth_plain")
+    val SECRET_PREF_FILES = listOf(Prefs.SECURE_FILE, AuthStore.FILE, "sinno_auth_plain", ProjectSheets.FILE)
     // Folders in the app's files dir that are left out (imported chat photos are large)
     // A070: customer_private (in-chat registrations with NIDA / passport numbers) never goes into a backup file
     val SKIP_DIRS = setOf("imports", "customer_private")

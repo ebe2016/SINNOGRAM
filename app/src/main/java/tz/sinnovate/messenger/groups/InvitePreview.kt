@@ -39,7 +39,7 @@ object InvitePreview {
         v.setTextColor(UiKit.INK)
         v.textSize = UiKit.textSize(ctx) - 1f
         v.setPadding(UiKit.dp(ctx, 10), UiKit.dp(ctx, 8), UiKit.dp(ctx, 10), UiKit.dp(ctx, 8))
-        v.setBackgroundColor(0xFFEFF7F1.toInt())
+        v.setBackgroundColor(Look.tint)
         v.setTextIsSelectable(true)
         fun groups(): List<GroupList.Group> =
             if (link == null) ticked() else GroupList.withLiveLink(all(), ticked(), link.text.toString())

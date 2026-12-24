@@ -88,7 +88,7 @@ class SearchActivity : Activity() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, ts() + 1f)
             setPadding(dp(14), dp(10), dp(14), dp(10))
             background = GradientDrawable().apply {
-                setColor(0xFFFFFFFF.toInt()); cornerRadius = dp(22).toFloat(); setStroke(dp(2), 0xFF128C7E.toInt())
+                setColor(Look.card); cornerRadius = dp(22).toFloat(); setStroke(dp(2), Look.fill)
             }
             contentDescription = "Search box"
             addTextChangedListener(object : TextWatcher {
@@ -129,7 +129,7 @@ class SearchActivity : Activity() {
         text = s
         setTextColor(UiKit.GREEN_DARK)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, ts() - 1f)
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = Look.bold
         setPadding(dp(4), dp(14), dp(4), dp(4))
         if (android.os.Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
     }
@@ -176,7 +176,7 @@ class SearchActivity : Activity() {
             minimumHeight = dp(52)
             setPadding(dp(10), dp(8), dp(10), dp(8))
             background = GradientDrawable().apply {
-                setColor(0xFFFFFFFF.toInt()); cornerRadius = dp(12).toFloat(); setStroke(dp(1), 0x22128C7E)
+                setColor(Look.card); cornerRadius = dp(12).toFloat(); setStroke(dp(1), Look.stroke)
             }
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 .apply { setMargins(0, dp(3), 0, dp(3)) }
@@ -186,7 +186,7 @@ class SearchActivity : Activity() {
             val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             col.addView(TextView(context).apply {
                 text = title; setTextColor(UiKit.INK); setTextSize(TypedValue.COMPLEX_UNIT_SP, ts())
-                typeface = Typeface.DEFAULT_BOLD; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+                typeface = Look.bold; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
             })
             if (path.isNotBlank()) col.addView(TextView(context).apply {
                 text = path; setTextColor(UiKit.MUTED); setTextSize(TypedValue.COMPLEX_UNIT_SP, ts() - 2f)

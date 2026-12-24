@@ -404,7 +404,7 @@ object UpdateProgress {
 
     // Attach a status block under an Install / Check button. Returns the status TextView.
     // Re-attaches automatically when the parent is put back on a window after a recreate.
-    fun attachUi(ctx: Context, parent: LinearLayout, installBtn: Button? = null): TextView {
+    fun attachUi(ctx: Context, parent: LinearLayout, installBtn: Button? = null, quiet: Boolean = false): TextView {
         bind(ctx)
         val pad = UiKit.space(ctx, 6)
         val status = UiKit.label(ctx, line(), 0.9f, true, UiKit.INK).apply {
@@ -491,7 +491,8 @@ object UpdateProgress {
                     openSetting.visibility = View.GONE
                 }
             }
-            ppNote.visibility = if (s.phase == Phase.INSTALLED) View.GONE else View.VISIBLE
+            ppNote.visibility = if (s.phase == Phase.INSTALLED) View.GONE
+                else if (quiet) status.visibility else View.VISIBLE      // A099: on the app screen only while an update is going on
             installBtn?.isEnabled = !isBusy
             installBtn?.alpha = if (isBusy) 0.5f else 1f
         }

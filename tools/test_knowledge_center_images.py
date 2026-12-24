@@ -16,9 +16,10 @@ def ok(c, m):
 # ---- 1. NavShell: two separate bottom-bar tabs without renaming existing keys ----
 NS = src("ui/NavShell.kt")
 ok('const val TRAIN_AI = "train_ai"' in NS and 'const val IMAGES = "images"' in NS, "NavShell defines TRAIN_AI and IMAGES")
-ok("val BAR = listOf(HOME, INBOX, ACTIONS, POSTS, AUDIENCE, TRAIN_AI, IMAGES)" in NS, "NavShell BAR has 7 items")
+# A099 (SIN-A08): both moved from the bar into Tools and Home
+ok("val IN_TOOLS = listOf(POSTS, AUDIENCE, COLLECTION, TRAIN_AI, IMAGES)" in NS, "Train AI and Images are in Tools")
 ok('TRAIN_AI -> "Train AI"' in NS and 'IMAGES -> "Images"' in NS, "NavShell labels Train AI and Images")
-ok('TRAIN_AI -> "🧠"' in NS and 'IMAGES -> "🖼"' in NS, "NavShell icons for Train AI and Images")
+ok('TRAIN_AI -> R.drawable.ic_nl_train' in NS and 'IMAGES -> R.drawable.ic_nl_images' in NS, "NavShell icons for Train AI and Images")
 ok('const val TAB_HOME = "home"' in NS and 'const val TAB_QUICK = "quick"' in NS
    and 'const val TAB_OFFICER = "officer"' in NS and 'const val TAB_WAITING = "waiting"' in NS
    and 'const val TAB_HANDLED = "handled"' in NS and 'const val TAB_LEADS = "leads"' in NS,

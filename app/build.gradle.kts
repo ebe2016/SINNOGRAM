@@ -23,8 +23,9 @@ android {
         applicationId = "tz.sinnovate.messenger"
         minSdk = 26
         targetSdk = 34
-        versionCode = 98
-        versionName = "A098"
+        versionCode = 99
+        versionName = "A099"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"   // only for tools/ui-check.sh
         // A031: Supabase project for sign-up. The anon/publishable key is public by design
         // (Row Level Security protects the data); it is kept in gradle.properties.
         buildConfigField("String", "SUPABASE_URL", "\"" + (project.findProperty("sinno.supabaseUrl") ?: "") + "\"")
@@ -37,10 +38,7 @@ android {
         // A087 (LRN-01.09/.11): AI Instruction Register web app – GitHub secrets SINNOGRAM_INSTRUCTION_URL / _TOKEN
         buildConfigField("String", "INSTRUCTION_URL", "\"" + cfg("SINNOGRAM_INSTRUCTION_URL") + "\"")
         buildConfigField("String", "INSTRUCTION_TOKEN", "\"" + cfg("SINNOGRAM_INSTRUCTION_TOKEN") + "\"")
-        // IN-002: minutes inbox live sheet – GitHub secrets SINNOGRAM_MINUTES_URL / _TOKEN. Empty = sample only.
-        // LiveMinutesSource stays unused while MinutesInboxSources.LIVE_CONNECTION_ENABLED is false.
-        buildConfigField("String", "MINUTES_URL", "\"" + cfg("SINNOGRAM_MINUTES_URL") + "\"")
-        buildConfigField("String", "MINUTES_TOKEN", "\"" + cfg("SINNOGRAM_MINUTES_TOKEN") + "\"")
+        // SIN-A08 (A099): the project sheets link is pasted on the phone, never built in – the app file is public
     }
 
     buildFeatures {
@@ -81,4 +79,7 @@ dependencies {
     implementation("androidx.security:security-crypto:1.0.0")
     // A060: hourly reply review and the daily report (runs late when offline = catches up)
     implementation("androidx.work:work-runtime:2.9.1")
+    // Screen walk on GitHub (check-pr.yml); not part of the released app
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

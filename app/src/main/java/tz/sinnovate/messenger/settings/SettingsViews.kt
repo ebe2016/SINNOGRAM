@@ -148,13 +148,13 @@ class SettingsViews(
         val track = LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0x1F128C7E); cornerRadius = dp(3).toFloat()
+                setColor(Look.stroke); cornerRadius = dp(3).toFloat()
             }
             clipToOutline = true
         }
         val fill = View(act).apply {
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(UiKit.GREEN); cornerRadius = dp(3).toFloat()
+                setColor(Look.fill); cornerRadius = dp(3).toFloat()
             }
         }
         val rest = View(act)
@@ -184,8 +184,8 @@ class SettingsViews(
     private fun styleChip(t: TextView, on: Boolean) {
         t.setTextColor(if (on) android.graphics.Color.WHITE else UiKit.GREEN_DARK)
         t.background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(if (on) UiKit.GREEN else android.graphics.Color.WHITE)
-            setStroke(dp(1), UiKit.GREEN)
+            setColor(if (on) Look.fill else Look.card)
+            setStroke(dp(1), Look.fill)
             cornerRadius = dp(18).toFloat()
         }
     }
@@ -217,7 +217,7 @@ class SettingsViews(
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(dp(6), dp(4), dp(6), dp(4))
                     background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(0xFFF7F9FA.toInt()); cornerRadius = dp(10).toFloat(); setStroke(dp(1), 0x14000000)
+                        setColor(Look.soft); cornerRadius = dp(10).toFloat(); setStroke(dp(1), 0x14000000)
                     }
                 }
                 val handle = UiKit.label(act, "⠿", 1.3f, true, UiKit.MUTED).apply {
@@ -356,8 +356,8 @@ class SettingsViews(
             peek = View(act).apply {
                 tag = "sinno_deck_peek"
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(android.graphics.Color.WHITE)
-                    setStroke(dp(1), 0x33128C7E)
+                    setColor(Look.card)
+                    setStroke(dp(1), Look.stroke)
                     cornerRadius = dp(14).toFloat()
                 }
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(14)).apply {

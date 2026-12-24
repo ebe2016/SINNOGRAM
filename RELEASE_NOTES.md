@@ -1,3 +1,19 @@
+A099 – New look, Projects and the Bell (SIN-A08, SIN-A07).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new:
+- A new look in the style of the SVT app, in light and dark. It follows your phone, or choose it in Settings › Text size (Android 12 and later).
+- Five places at the bottom: Home, Chats, the round Quick actions button, Projects and Tools. Posts, Audience, Train AI and Images are now in Tools and on Home.
+- Projects: every project with its own minutes, direction and concerns, read live from its own Google Sheet. SINNOGRAM keeps no copy of the sheets.
+- Threads: numbered minutes with Approve, Write an answer and Reject. Your answer is saved as a new minute in that project's sheet.
+- The Bell rings only for what needs you: approve, decide, accept finished work, or work that is blocked or late.
+- Chats has three categories: Customers (Waiting, Officer, Handled and Leads, as before), Projects and General. Projects and General show the same threads as the Projects place.
+- The made-up sample minutes are gone. Until you paste your connection code, Projects says that the sheets are not connected.
+- The reply engine and customer messages work as before.
+
+Package id and signing key are unchanged, so this installs over A098. The release file is SINNOGRAM_A099.apk.
+
 A098 – Voice language choice, reply option arrows, Reply stays on the chat, and your minutes inbox.
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

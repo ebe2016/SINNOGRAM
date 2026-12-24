@@ -41,7 +41,7 @@ object AiAlertsUi {
     fun bell(ctx: Context, compact: Boolean, onTap: () -> Unit): TextView {
         val d = ctx.resources.displayMetrics.density
         val tv = TextView(ctx).apply {
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, TextScale.sp(ctx, if (compact) 11f else 12f))
             setPadding((6 * d).toInt(), (2 * d).toInt(), (7 * d).toInt(), (2 * d).toInt())
@@ -89,7 +89,7 @@ object AiAlertsUi {
             orientation = LinearLayout.VERTICAL
             val p = UiKit.space(act, 16)
             setPadding(p, p / 2, p, 0)
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(Look.card)
         }
         val d = AlertDialog.Builder(act)
             .setTitle(TITLE)

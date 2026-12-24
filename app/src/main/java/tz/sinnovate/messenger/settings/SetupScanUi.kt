@@ -138,7 +138,7 @@ object SetupScanUi {
             orientation = LinearLayout.VERTICAL
             val p = UiKit.space(act, 16)
             setPadding(p, p / 2, p, 0)
-            setBackgroundColor(android.graphics.Color.WHITE)
+            setBackgroundColor(Look.card)
         }
         val scroll = ScrollView(act).apply { addView(box, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
@@ -152,7 +152,7 @@ object SetupScanUi {
         infoHost.contentRoot = box
         val wrap = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(android.graphics.Color.WHITE)
+            setBackgroundColor(Look.card)
             val head = LinearLayout(act).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL

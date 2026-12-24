@@ -159,8 +159,8 @@ class QuickActionsEditActivity : Activity() {
         val p = UiKit.dp(this@QuickActionsEditActivity, 8)
         setPadding(p * 2, p, p * 2, p)
         background = GradientDrawable().apply {
-            setColor(if (on) UiKit.GREEN_DARK else android.graphics.Color.WHITE)
-            setStroke(UiKit.dp(this@QuickActionsEditActivity, 1), UiKit.GREEN_DARK)
+            setColor(if (on) Look.fill else Look.card)
+            setStroke(UiKit.dp(this@QuickActionsEditActivity, 1), Look.fill)
             cornerRadius = UiKit.dp(this@QuickActionsEditActivity, 18).toFloat()
         }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)

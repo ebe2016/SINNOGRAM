@@ -428,8 +428,8 @@ class QuickGearPanels(
                 minHeight = UiKit.dp(ctx, 40)
                 contentDescription = n + if (on) " selected" else " not selected"
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(if (on) UiKit.GREEN else android.graphics.Color.WHITE)
-                    setStroke(UiKit.dp(ctx, 1), UiKit.GREEN)
+                    setColor(if (on) Look.fill else Look.card)
+                    setStroke(UiKit.dp(ctx, 1), Look.fill)
                     cornerRadius = UiKit.dp(ctx, 8).toFloat()
                 }
                 setOnClickListener { onToggle(d) }

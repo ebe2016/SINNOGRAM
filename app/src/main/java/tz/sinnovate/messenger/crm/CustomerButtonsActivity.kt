@@ -207,8 +207,8 @@ class CustomerButtonsActivity : Activity() {
         fillList()
         sd.addView(UiKit.button(this, "Clear ticks", primary = false) { picked.clear(); fillList() })
         val warn = UiKit.label(this, "⚠ Sending the same message to many chats can get a WhatsApp number restricted or banned. " +
-            "Keep batches small, send only to people who wrote to you, and keep the wait between chats.", 0.85f, true, 0xFF8A5200.toInt())
-        warn.setBackgroundColor(0xFFFFF4E0.toInt())
+            "Keep batches small, send only to people who wrote to you, and keep the wait between chats.", 0.85f, true, Look.warnText)
+        warn.setBackgroundColor(Look.warnBg)
         val pad = UiKit.dp(this, 8); warn.setPadding(pad, pad, pad, pad)
         sd.addView(warn)
         sd.addView(UiKit.button(this, "Send") { confirmSend() })

@@ -271,9 +271,15 @@
             android:exported="false"
             android:label="SINNOGRAM – Business intake preview" />
 
-        <!-- IN-002: Ismail's minutes inbox (beside the WhatsApp Inbox) -->
+        <!-- SIN-A08: connect this phone to the project sheets -->
         <activity
-            android:name=".MinutesInboxActivity"
+            android:name=".ProjectConnectActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- SIN-A08.02: one project thread with its minutes -->
+        <activity
+            android:name=".ProjectThreadActivity"
             android:exported="false"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize" />

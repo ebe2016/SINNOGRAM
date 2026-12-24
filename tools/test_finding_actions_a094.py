@@ -36,8 +36,7 @@ ok("FindingActions.setArchived(act, m.id, !archived)" in UI and '"Unarchive" els
 ok("it.item.id !in arch" in RR and "fun archivedFindings(" in RR, "archived leave the open list and 🔔 count")
 ok("FindingActions.history(act, m.id)" in UI and "fun log(ctx: Context, id: String, what: String)" in FA, "history")
 ok("Created: 2026-12-21 (A094)" in FA, "header")
-ok('versionName = "A094"' in GR and "versionCode = 94" in GR, "version A094")
-ok(RN.startswith("A094 – SIN-A06"), "release notes newest first")
+ok("\nA094 – SIN-A06" in RN, "A094 stays in the release notes")   # A099: later versions come above it
 if fails:
     print("FAIL:", *fails, sep="\n  "); sys.exit(1)
 print("test_finding_actions_a094: all checks passed")

@@ -39,20 +39,22 @@ object UiKit {
 
     private val infoListeners = java.util.WeakHashMap<Activity, () -> Unit>()
 
-    const val GREEN = 0xFF128C7E.toInt()
-    const val GREEN_DARK = 0xFF075E54.toInt()
-    const val BG = 0xFFF0F2F5.toInt()
-    const val INK = 0xFF1F2933.toInt()
-    const val MUTED = 0xFF5F6B7A.toInt()
-    const val RED = 0xFFC0392B.toInt()
-    // A026: Waiting-row reason lines — dark, high-contrast (WCAG AA+) on white / tinted rows
-    const val REASON_UNANSWERED = 0xFF7A1A12.toInt()
-    const val REASON_REPLIED = 0xFF075E54.toInt()
+    // A099 (SIN-A08): names kept, colours now come from Look (light / dark). GREEN = good news, GREEN_DARK = headings and links.
+    // These are WORD colours; a filled button or bar uses Look.fill / Look.head.
+    val GREEN: Int get() = Look.okText
+    val GREEN_DARK: Int get() = Look.brandText
+    val BG: Int get() = Look.ground
+    val INK: Int get() = Look.ink
+    val MUTED: Int get() = Look.sub
+    val RED: Int get() = Look.redText
+    // A026: Waiting-row reason lines – high-contrast words on the card
+    val REASON_UNANSWERED: Int get() = Look.badText
+    val REASON_REPLIED: Int get() = Look.brandText
     fun reasonColor(unanswered: Boolean): Int = if (unanswered) REASON_UNANSWERED else REASON_REPLIED
     fun reasonTypeface(): android.graphics.Typeface =
         if (android.os.Build.VERSION.SDK_INT >= 28)
             android.graphics.Typeface.create(android.graphics.Typeface.SANS_SERIF, 600, false)
-        else android.graphics.Typeface.DEFAULT_BOLD
+        else Look.bold
 
 
     // Size used in this run when "Save size" is not ticked (A023: backed by TextScale)
@@ -85,7 +87,7 @@ object UiKit {
         val bar = LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(GREEN_DARK)
+            setBackgroundColor(Look.head)
             setPadding(dp(act, 12), dp(act, 12), dp(act, 8), dp(act, 12))
         }
         val goBack = onBack
@@ -98,7 +100,7 @@ object UiKit {
         bar.addView(TextView(act).apply {
             text = title
             setTextColor(Color.WHITE)
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize(act) * 1.25f)
             setPadding(dp(act, 6), 0, 0, 0)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -134,7 +136,7 @@ object UiKit {
             text = "Info mode: a short walkthrough of this screen. Next, Back or Exit, or choose Browse to tap any button."
             setTextColor(GREEN_DARK)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize(act) * 0.85f)
-            setBackgroundColor(0x33128C7E)
+            setBackgroundColor(Look.stroke)
             setPadding(dp(act, 12), dp(act, 6), dp(act, 12), dp(act, 6))
             visibility = if (InfoMode.on) View.VISIBLE else View.GONE
         }
@@ -381,7 +383,7 @@ object UiKit {
             text = s
             setTextColor(color)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize(ctx) * scale)
-            if (bold) typeface = Typeface.DEFAULT_BOLD
+            if (bold) typeface = Look.bold
         }
 
     fun card(ctx: Context, title: String? = null, icon: String? = null): LinearLayout {
@@ -390,9 +392,9 @@ object UiKit {
             val p = space(ctx, 14)
             setPadding(p, p, p, p)
             background = GradientDrawable().apply {
-                setColor(Color.WHITE)
+                setColor(Look.card)
                 cornerRadius = dp(ctx, 14).toFloat()
-                setStroke(dp(ctx, 1), 0x33128C7E)
+                setStroke(dp(ctx, 1), Look.stroke)
             }
         }
         c.layoutParams = full().apply { setMargins(0, dp(ctx, 6), 0, dp(ctx, 18)) }
@@ -420,7 +422,7 @@ object UiKit {
         row.addView(TextView(ctx).apply {
             text = title
             setTextColor(GREEN)
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize(ctx) * 1.15f)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         return row
@@ -435,7 +437,7 @@ object UiKit {
             layoutParams = full()
             if (!first) addView(View(ctx).apply {
                 layoutParams = full().apply { height = dp(ctx, 1); setMargins(0, space(ctx, 14), 0, 0) }
-                setBackgroundColor(0x33128C7E)
+                setBackgroundColor(Look.stroke)
             })
             addView(label(ctx, text, 1f, true, GREEN_DARK).apply {
                 setPadding(0, space(ctx, if (first) 2 else 10), 0, space(ctx, 4))
@@ -447,7 +449,7 @@ object UiKit {
             height = dp(ctx, 1)
             setMargins(0, 0, 0, dp(ctx, 10))
         }
-        setBackgroundColor(0x33128C7E)
+        setBackgroundColor(Look.stroke)
     }
 
     // A search field with a clear ✕. onChange is called on every edit, including clear.
@@ -458,9 +460,9 @@ object UiKit {
             val p = dp(ctx, 8)
             setPadding(p, p, p, p)
             background = GradientDrawable().apply {
-                setColor(Color.WHITE)
+                setColor(Look.card)
                 cornerRadius = dp(ctx, 12).toFloat()
-                setStroke(dp(ctx, 1), 0x55128C7E)
+                setStroke(dp(ctx, 1), Look.stroke)
             }
             layoutParams = full().apply { setMargins(dp(ctx, 16), dp(ctx, 8), dp(ctx, 16), dp(ctx, 4)) }
         }
@@ -477,7 +479,7 @@ object UiKit {
         val clear = TextView(ctx).apply {
             text = "✕"
             setTextColor(GREEN_DARK)
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize(ctx) * 1.1f)
             setPadding(dp(ctx, 10), dp(ctx, 6), dp(ctx, 6), dp(ctx, 6))
             contentDescription = "Clear search"
@@ -511,8 +513,8 @@ object UiKit {
             setPadding(ph, pv, ph, pv)
             minHeight = space(ctx, 40)
             background = GradientDrawable().apply {
-                setColor(if (primary) GREEN else Color.WHITE)
-                setStroke(dp(ctx, 1), GREEN)
+                setColor(if (primary) Look.fill else Look.card)
+                setStroke(dp(ctx, 1), Look.fill)
                 cornerRadius = dp(ctx, 10).toFloat()
             }
             layoutParams = full().apply { setMargins(0, space(ctx, 6), 0, 0) }
@@ -544,8 +546,8 @@ object UiKit {
         sp.setTag(R.id.dropdown_value, options.getOrNull(idx)?.first ?: "")
         sp.contentDescription = labels.joinToString(", ")
         sp.background = GradientDrawable().apply {
-            setColor(Color.WHITE)
-            setStroke(dp(ctx, 1), GREEN)
+            setColor(Look.card)
+            setStroke(dp(ctx, 1), Look.fill)
             cornerRadius = dp(ctx, 10).toFloat()
         }
         sp.layoutParams = full().apply { setMargins(0, space(ctx, 6), 0, 0) }

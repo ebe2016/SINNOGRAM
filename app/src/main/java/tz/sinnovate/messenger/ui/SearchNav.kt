@@ -69,7 +69,9 @@ object SearchNav {
                 "mistake_alerts" -> MistakeAlertsActivity.open(c)
                 "inspector" -> ActivityInspectorActivity.open(c)
                 "business_intake" -> BusinessIntakeActivity.open(c)
-                "minutes_inbox" -> MinutesInboxActivity.open(c)
+                "minutes_inbox" -> { prefs.panelTab = NavShell.PROJECTS; HomeLaunch.open(c) }
+                "bell" -> { prefs.panelTab = NavShell.BELL; HomeLaunch.open(c) }
+                "project_sheets" -> ProjectConnectActivity.open(c)
             }
             "chat" -> openChat(c, arg)
             "url" -> start(c, Intent(Intent.ACTION_VIEW, Uri.parse(arg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -108,14 +110,14 @@ object SearchNav {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(6), dp(4), dp(4), dp(4))
-            background = GradientDrawable().apply { setColor(0xF2075E54.toInt()); cornerRadius = dp(22).toFloat() }
+            background = GradientDrawable().apply { setColor(0xF20B3A6B.toInt()); cornerRadius = dp(22).toFloat() }
             elevation = dp(8).toFloat()
         }
         val back = TextView(c).apply {
             text = "‹  Back to results: “" + query.take(24) + "”"
             setTextColor(0xFFFFFFFF.toInt())
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             maxLines = 1; ellipsize = TextUtils.TruncateAt.END
             maxWidth = dp(260)
             minHeight = dp(40)
