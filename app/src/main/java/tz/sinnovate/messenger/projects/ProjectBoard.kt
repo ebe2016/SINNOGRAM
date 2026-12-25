@@ -116,6 +116,10 @@ object ProjectBoard {
     fun hasConcern(i: Item, today: String): Boolean =
         !isClosed(i) && (i.blockers.isNotBlank() || needOf(i, today) in listOf(Need.BLOCKED, Need.LATE, Need.DECIDE))
 
+    // A100: the short tag beside a project, and which items are decided in the sheet for now
+    fun needTag(n: Int): String = if (n == 1) "1 needs you" else "$n need you"
+    fun opensSheet(n: Need, canWrite: Boolean): Boolean = !canWrite && n in listOf(Need.APPROVE, Need.DECIDE, Need.ACCEPT)
+
     fun needLine(n: Int): String = when (n) {
         0 -> "Nothing needs you now"
         1 -> "1 thing needs you"

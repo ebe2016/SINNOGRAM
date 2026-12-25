@@ -64,8 +64,8 @@ object ProjectsUi {
 
     fun codeTile(c: Context, code: String): View = TextView(c).apply {
         text = code; gravity = Gravity.CENTER; typeface = Look.heading
-        setTextColor(Look.brandText); setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (code.length > 3) 11.5f else 13f)
-        background = Look.box(c, Look.tint, 13)
+        setTextColor(0xFFFFFFFF.toInt()); setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (code.length > 3) 11.5f else 13f)
+        background = Look.box(c, Look.project(code), 13)
         layoutParams = LinearLayout.LayoutParams(dp(c, 44), dp(c, 44))
     }
 
@@ -253,6 +253,10 @@ object ProjectsUi {
             foot.addView(words(c, i.showId, -2f, Look.sub, lines = 1), rest())
             foot.addView(needChip(c, n))
             t.addView(foot, wide(top = dp(c, 6)))
+            // A100: a decision is written in the source sheet until the app can prove it is Ismail, and the button says so
+            val sheet = ProjectSheets.board?.project(i.project)?.url.orEmpty()
+            if (ProjectBoard.opensSheet(n, ProjectSheets.canWrite) && sheet.isNotBlank())
+                t.addView(action(c, "Open source sheet", 1) { openLink(c, sheet) }.also { InfoMode.mark(it, "bell_sheet") }, wide(top = dp(c, 10)))
             p.addView(t, rest().apply { leftMargin = dp(c, 12) })
             tap(p, "${ProjectBoard.codeOf(i.project)}. ${i.title}. ${n.label}") { openThread(c, i) }
             b.addView(p, wide(bottom = dp(c, 10)))
@@ -291,11 +295,11 @@ object ProjectsUi {
             t.addView(words(c, ProjectBoard.statusLine(p, today, now), -2f, if (p.ok) Look.sub else Look.badText, lines = 2))
             r.addView(t, rest().apply { leftMargin = dp(c, 12); rightMargin = dp(c, 8) })
             r.addView(TextView(c).apply {
-                text = if (count > 0) "$count" else if (p.ok) "OK" else "!"
+                text = if (count > 0) ProjectBoard.needTag(count) else if (p.ok) "OK" else "!"
                 typeface = Look.bold; gravity = Gravity.CENTER; minWidth = dp(c, 30)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(c, -2f)); setPadding(dp(c, 8), dp(c, 4), dp(c, 8), dp(c, 4))
-                setTextColor(if (count > 0) Look.ON_ACCENT else if (p.ok) Look.ink else 0xFFFFFFFF.toInt())
-                background = Look.box(c, if (count > 0) Look.ACCENT else if (p.ok) Look.neutral else Look.fillBad, 13)
+                setTextColor(if (count > 0) Look.warnText else if (p.ok) Look.ink else 0xFFFFFFFF.toInt())
+                background = Look.box(c, if (count > 0) Look.warnBg else if (p.ok) Look.neutral else Look.fillBad, 13)
             })
             tap(r, "${p.name}. ${ProjectBoard.statusLine(p, today, now)}. ${ProjectBoard.needLine(count)}") { openProject = p.key; tab = "Minutes"; redraw() }
             InfoMode.mark(r, "projects_row")

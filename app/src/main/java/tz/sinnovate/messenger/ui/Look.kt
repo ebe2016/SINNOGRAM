@@ -122,6 +122,16 @@ object Look {
     val fillBad: Int get() = c(0xFF8A2B12, 0xFF8A2B12)
     const val HEAD_SUB = 0xFFEAF4FF.toInt()
 
+    // A100: one steady colour for each project, so it is known at a glance. White words on it, light and dark.
+    private val projectColors = intArrayOf(0xFF1558A8.toInt(), 0xFF146B6B.toInt(), 0xFF5B45B0.toInt(), 0xFF9A3B12.toInt(), 0xFF7A2E6E.toInt(), 0xFF3D5166.toInt())
+    fun project(code: String): Int = when (code) {
+        "ALL" -> fillGreen
+        "SIN" -> projectColors[0]
+        "SVT" -> projectColors[1]
+        "ERM" -> projectColors[2]
+        else -> projectColors[3 + (code.sumOf { it.code } % 3)]
+    }
+
     // The bright green mark (dark words on it)
     const val ACCENT = 0xFF80CE28.toInt()
     const val ON_ACCENT = 0xFF13290A.toInt()
