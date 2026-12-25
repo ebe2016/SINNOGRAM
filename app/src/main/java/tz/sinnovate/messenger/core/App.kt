@@ -37,6 +37,7 @@ class App : Application() {
             override fun onActivityResumed(a: Activity) {
                 if (a is LockPanelActivity) return
                 inc(a)
+                Look.statusBar(a)   // B02: the status bar follows the top bar
                 HomeLaunch.markLaunched()
                 UpdateProgress.reconcile(a) // includes resumeIfAllowed after unknown-apps setting
                 NotifyPrompt.onResume(a)
@@ -47,7 +48,7 @@ class App : Application() {
                 if (a is LockPanelActivity) return
                 dec(a)
             }
-            override fun onActivityCreated(a: Activity, s: Bundle?) {}
+            override fun onActivityCreated(a: Activity, s: Bundle?) { Look.statusBar(a) }
             override fun onActivityStarted(a: Activity) {}
             override fun onActivityStopped(a: Activity) {}
             override fun onActivitySaveInstanceState(a: Activity, s: Bundle) {}

@@ -57,7 +57,7 @@ object Updater {
                 }
             }
             if (url.isEmpty()) throw IOException("Release has no APK file")
-            return Release(j.getString("tag_name"), url, j.optString("body", ""))
+            return Release(AppVersion.label(AppVersion.code(j.getString("tag_name"))), url, j.optString("body", ""))
         } finally {
             c.disconnect()
         }

@@ -135,7 +135,7 @@ object InfoMode {
     }
 
     fun paintInfoButton(v: TextView) {
-        val onDark = v.getTag(R.id.info_on_dark) == true
+        val onDark = v.getTag(R.id.info_on_dark) == true && Look.headOnDark
         val stroke = when {
             onDark && on -> 0xFFFFFFFF.toInt()
             onDark -> 0x99FFFFFF.toInt()

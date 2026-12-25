@@ -83,12 +83,13 @@ class ProjectThreadActivity : LookActivity() {
         val root = ProjectsUi.column(this).apply { setBackgroundColor(Look.ground); fitsSystemWindows = true }
         val head = ProjectsUi.rowOf(this).apply { setBackgroundColor(Look.head); setPadding(dp(6), dp(8), dp(16), dp(8)) }
         head.addView(android.widget.ImageButton(this).apply {
-            setImageResource(R.drawable.ic_back); setColorFilter(Color.WHITE); setBackgroundColor(Color.TRANSPARENT)
+            setImageResource(R.drawable.ic_back); setColorFilter(Look.headInk); setBackgroundColor(Color.TRANSPARENT)
             contentDescription = "Back"; setOnClickListener { finish() }
         }, LinearLayout.LayoutParams(dp(48), dp(48)))
-        head.addView(ProjectsUi.words(this, p?.let { "${it.code} · ${it.name}" } ?: "Project", 0.5f, Color.WHITE, heading = true, lines = 1), LinearLayout.LayoutParams(0, W, 1f))
-        head.addView(ProjectsUi.words(this, "Saved in the sheet", -2.5f, Look.HEAD_SUB).apply { setPadding(dp(8), 0, 0, 0) })
+        head.addView(ProjectsUi.words(this, p?.let { "${it.code} · ${it.name}" } ?: "Project", 0.5f, Look.headInk, heading = true, lines = 1), LinearLayout.LayoutParams(0, W, 1f))
+        head.addView(ProjectsUi.words(this, "Saved in the sheet", -2.5f, Look.headSub).apply { setPadding(dp(8), 0, 0, 0) })
         root.addView(head, LinearLayout.LayoutParams(M, W))
+        if (Look.headLine != Look.head) root.addView(View(this).apply { setBackgroundColor(Look.headLine) }, LinearLayout.LayoutParams(M, dp(2)))
 
         val scroll = ScrollView(this)
         val body = ProjectsUi.column(this).apply { setPadding(dp(16), dp(14), dp(16), dp(20)) }

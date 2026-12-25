@@ -6,7 +6,9 @@
  *               choice in Settings, all supported versions) and loads the two fonts, Sora for headings and Plus Jakarta Sans for text
  *               (both SIL Open Font License). Text colours and fill colours are separate: text on a card gets lighter
  *               in the dark, a filled button stays dark enough for white words.
+ *               The top bar has three styles (B02): low dark blue, white with a thin blue line, soft grey-blue.
  * Created: 2026-12-24 (A099)
+ * Changed: 2026-12-25 (B02) top bar styles, SIN-A07.02
  */
 package tz.sinnovate.messenger
 
@@ -22,6 +24,12 @@ object Look {
     const val MODE_DEVICE = "device"
     const val MODE_LIGHT = "light"
     const val MODE_DARK = "dark"
+    const val TOP_BLUE = "blue"
+    const val TOP_WHITE = "white"
+    const val TOP_GREY = "grey"
+
+    @Volatile var top = TOP_BLUE
+        private set
 
     @Volatile var dark = false
         private set
@@ -65,6 +73,7 @@ object Look {
 
     fun sync(ctx: Context) {
         dark = effectiveDark(ctx)
+        top = Prefs(ctx).topStyle
         if (fontsLoaded) return
         try {
             regular = ctx.resources.getFont(R.font.jakarta_regular)
@@ -94,6 +103,18 @@ object Look {
         if (Build.VERSION.SDK_INT < 31 && ctx is Activity) ctx.recreate()
     }
 
+    // [P001] The phone's own status bar gets the colour of the top bar, and dark signs when the top bar is light.
+    // Screens with a see-through status bar (the share box) are left alone.
+    @Suppress("DEPRECATION")
+    fun statusBar(act: Activity) {
+        val w = act.window ?: return
+        if (android.graphics.Color.alpha(w.statusBarColor) == 0) return
+        w.statusBarColor = head
+        val v = w.decorView
+        val light = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        v.systemUiVisibility = if (headOnDark) v.systemUiVisibility and light.inv() else v.systemUiVisibility or light
+    }
+
     private fun c(light: Long, night: Long): Int = (if (dark) night else light).toInt()
 
     // Surfaces
@@ -115,7 +136,12 @@ object Look {
     val warnText: Int get() = c(0xFF8A5200, 0xFFFFCB7D)
 
     // Fills with white words on them
-    val head: Int get() = c(0xFF1558A8, 0xFF0F437F)
+    val head: Int get() = when (top) { TOP_WHITE -> c(0xFFFFFFFF, 0xFF1A232D); TOP_GREY -> c(0xFFE6EDF6, 0xFF243140); else -> c(0xFF123F73, 0xFF0F2F55) }
+    val headInk: Int get() = if (top == TOP_WHITE || top == TOP_GREY) c(0xFF0F1923, 0xFFEEF3F8) else 0xFFFFFFFF.toInt()
+    val headSub: Int get() = if (top == TOP_WHITE || top == TOP_GREY) c(0xFF4A5766, 0xFFB4C1CE) else HEAD_SUB
+    val headLine: Int get() = if (top == TOP_WHITE) c(0xFF1558A8, 0xFF4A8FDC) else head      // the thin line under it
+    val headOnDark: Boolean get() = dark || (top != TOP_WHITE && top != TOP_GREY)
+    val headKey: Int get() = if (headOnDark) 0x33FFFFFF else 0x1F0F1923                        // a pressed-in button on it
     val fill: Int get() = c(0xFF1558A8, 0xFF2A6CB8)
     val fillDeep: Int get() = c(0xFF0B3A6B, 0xFF28527F)
     val fillGreen: Int get() = c(0xFF3F7D12, 0xFF3F7D12)
