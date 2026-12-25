@@ -27,7 +27,7 @@ import android.widget.TextView
 import android.widget.Toast
 import java.util.UUID
 
-class ProjectThreadActivity : Activity() {
+class ProjectThreadActivity : LookActivity() {
     companion object {
         const val EXTRA_PROJECT = "project"
         const val EXTRA_THREAD = "thread"
@@ -170,17 +170,37 @@ class ProjectThreadActivity : Activity() {
         val need = ProjectBoard.needOf(i, ProjectSheets.today())
         val col = ProjectsUi.column(this).apply { setBackgroundColor(Look.card); setPadding(dp(16), dp(12), dp(16), dp(14)); elevation = dp(8).toFloat() }
         if (sending) { col.addView(ProjectsUi.words(this, "Saving in the sheet…", 0f, Look.sub).apply { gravity = Gravity.CENTER; minHeight = dp(48) }, ProjectsUi.wide()); return col }
-        if (need != null) col.addView(ProjectsUi.action(this, if (need == ProjectBoard.Need.ACCEPT) "Accept the work" else "Approve") {
-            write(if (need == ProjectBoard.Need.ACCEPT) "Accepted" else "Approved", i) }, ProjectsUi.wide(bottom = dp(10)))
+        if (!ProjectSheets.canWrite) {
+            col.addView(ProjectsUi.words(this, "Owner Google sign-in required to write or approve.", 0f, Look.sub), ProjectsUi.wide(bottom = dp(8)))
+            col.addView(ProjectsUi.action(this, "Open source sheet to record a decision") { openOwnerSheet() }, ProjectsUi.wide())
+            return col
+        }
+        if (need == ProjectBoard.Need.APPROVE || need == ProjectBoard.Need.ACCEPT)
+            col.addView(ProjectsUi.action(this, if (need == ProjectBoard.Need.ACCEPT) "Accept the work" else "Approve") {
+                write(if (need == ProjectBoard.Need.ACCEPT) "Accepted" else "Approved", i)
+            }, ProjectsUi.wide(bottom = dp(10)))
         val r = LinearLayout(this)
         r.addView(ProjectsUi.action(this, "Write an answer", 1) { write("Answer", i) }, LinearLayout.LayoutParams(0, M, 1f))
-        if (need != null) r.addView(ProjectsUi.action(this, "Reject", 1) { write("Rejected", i) }, LinearLayout.LayoutParams(0, M, 1f).apply { leftMargin = dp(10) })
+        if (need == ProjectBoard.Need.APPROVE) r.addView(ProjectsUi.action(this, "Reject", 1) { write("Rejected", i) }, LinearLayout.LayoutParams(0, M, 1f).apply { leftMargin = dp(10) })
         col.addView(r, ProjectsUi.wide())
         return col
     }
 
     // [P003] Confirm and write; the words stay here until the sheet says they are saved
+    private fun openOwnerSheet() {
+        val url = ProjectSheets.board?.project(project)?.url.orEmpty()
+        if (url.isNotBlank()) ProjectsUi.openLink(this, url)
+        else Toast.makeText(this, "Read the project sheet first", Toast.LENGTH_LONG).show()
+    }
+
     private fun write(kind: String, i: ProjectBoard.Item?) {
+        if (!ProjectSheets.canWrite) {
+            AlertDialog.Builder(this).setTitle("Owner Google sign-in required")
+                .setMessage("The connection code only reads the sheets. Open the source sheet and sign in to record your answer or decision.")
+                .setPositiveButton("Open source sheet") { _, _ -> openOwnerSheet() }
+                .setNegativeButton("Cancel", null).show()
+            return
+        }
         val key = kind + "|" + (i?.id ?: "")
         val d = drafts.getOrPut(key) { Draft(kind).apply { next = i?.let { if (ProjectBoard.needOf(it, ProjectSheets.today()) == ProjectBoard.Need.ACCEPT && kind == "Accepted") "" else it.ai } ?: "Claude" } }
         val sheetName = ProjectSheets.board?.project(project)?.name ?: "project"
@@ -219,7 +239,7 @@ class ProjectThreadActivity : Activity() {
                 if (must && t.isEmpty()) { input.error = "Write something first"; return@setOnClickListener }
                 if (sending) return@setOnClickListener
                 d.text = t; sending = true; dlg.dismiss(); draw()
-                ProjectSheets.send(this, project, i?.id ?: "", kind, t, d.next, d.client) { err ->
+                ProjectSheets.send(this, project, i?.id ?: "", kind, t, d.next, d.client, i?.status.orEmpty(), i?.approval.orEmpty()) { err ->
                     sending = false
                     if (isFinishing || isDestroyed) return@send
                     if (err == null) {

@@ -6,10 +6,12 @@
  *               (the tab is made on the first answer; no other tab, column or row is added, moved or removed).
  *               For Approved, Rejected and Accepted it also adds the decision to that assignment's "Admin decision" and
  *               "Approval evidence" cells, keeping what was there, and moves "Approval state" on. It keeps no copy.
- *               Every request needs the secret that connect() makes. The secret is never written in this file.
+ *               Every request needs the connection secret; writing also requires the verified Google account of the owner.
+ *               A decision and its minute are committed together using one atomic Sheets API batch.
  * Owner setup: 1. script.google.com, New project, paste this file, save.
  *              2. Run connect() once and allow access. It asks nothing else and prints "Now deploy".
- *              3. Deploy, New deployment, Web app. Execute as: Me. Who has access: Anyone. Deploy.
+ *              3. Enable the Advanced Google Sheets service in Apps Script. For read-only mobile access deploy as Me/Anyone.
+ *                 This is NOT an authorization for writing: a write needs a Google-authenticated owner session.
  *              4. Copy the web app link (ends with /exec). Put it in place of PASTE_LINK_HERE in connect(), run connect()
  *                 again, and copy the connection code it prints into SINNOGRAM, Projects, Connect the sheets.
  *              New code for a lost phone: run newSecret(), then connect().
@@ -27,6 +29,12 @@ var MAX_CELL = 6000;
 // [P001] Owner functions, run by hand in the Apps Script editor
 function connect() {
   var props = PropertiesService.getScriptProperties();
+  var owner = activeEmail_();
+  if (!owner || owner !== String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase())
+    throw new Error('Run connect using the Google account that owns these sheets');
+  var configured = props.getProperty('OWNER_EMAIL');
+  if (configured && configured !== owner) throw new Error('Only the configured owner may reconnect');
+  if (!configured) props.setProperty('OWNER_EMAIL', owner);
   if (!props.getProperty('TOKEN')) newSecret();
   if (!props.getProperty('MASTER_ID')) {
     var found = DriveApp.searchFiles('title = "Sinnovate Master Documentation Centre" and trashed = false and mimeType = "application/vnd.google-apps.spreadsheet"');
@@ -37,7 +45,7 @@ function connect() {
   }
   var n = directory_().length;
   if (LINK.indexOf('https://') !== 0) { Logger.log('Access is ready, ' + n + ' projects found. Now deploy as a web app, then paste its link in place of PASTE_LINK_HERE and run connect() again.'); return; }
-  Logger.log('Connection code (keep it private, it can approve work):\n' + LINK + '#' + props.getProperty('TOKEN'));
+  Logger.log('Connection code (keep it private; it can read your project sheets):\n' + LINK + '#' + props.getProperty('TOKEN'));
 }
 
 function newSecret() {
@@ -51,12 +59,31 @@ function doPost(e) {
     var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token || body.token !== token) return out_({ ok: false, error: 'unauthorized' });
-    if (body.action === 'board') return out_(board_());
-    if (body.action === 'minute') return out_(minute_(body));
+    if (body.action === 'board') {
+      var board = board_(); board.canWrite = ownerAuthorized_() && atomicReady_(); return out_(board);
+    }
+    if (body.action === 'minute') {
+      if (!ownerAuthorized_()) return out_({ ok: false, error: 'Owner Google sign-in required. Open the source sheet to record your decision.' });
+      return out_(minute_(body));
+    }
     return out_({ ok: false, error: 'unknown action' });
   } catch (err) {
     return out_({ ok: false, error: String((err && err.message) || err).slice(0, 200) });
   }
+}
+// Identity must come from Google's authenticated session, never from a client field
+// or the effective user (an execute-as-owner web app always has the latter).
+function activeEmail_() {
+  try { return String(Session.getActiveUser().getEmail() || '').trim().toLowerCase(); }
+  catch (_) { return ''; }
+}
+function ownerAuthorized_() {
+  var wanted = String(PropertiesService.getScriptProperties().getProperty('OWNER_EMAIL') || '').trim().toLowerCase();
+  var actual = activeEmail_();
+  return !!wanted && !!actual && actual === wanted;
+}
+function atomicReady_() {
+  return typeof Sheets !== 'undefined' && Sheets.Spreadsheets && typeof Sheets.Spreadsheets.batchUpdate === 'function';
 }
 function doGet() { return out_({ ok: false, error: 'unauthorized' }); }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -162,13 +189,14 @@ function rules_(ss) {
 
 // [P005] Save one answer. Words from the phone are always saved as plain text, never as a formula.
 var KINDS = ['Approved', 'Rejected', 'Accepted', 'Answer', 'New thread'];
-function plain_(s, max) { s = String(s == null ? '' : s).trim().slice(0, max); return /^[=+\-@]/.test(s) ? "'" + s : s; }
 function code_(key) { return key === 'ERMS' ? 'ERM' : key === 'SVT-ERP' ? 'SVT' : key === SHARED ? 'ALL' : key; }
 
 function minute_(b) {
+  if (!ownerAuthorized_()) return { ok: false, error: 'Owner Google sign-in required' };
+  if (!atomicReady_()) return { ok: false, error: 'Enable the Advanced Google Sheets service; nothing was saved' };
   if (KINDS.indexOf(b.kind) < 0) return { ok: false, error: 'unknown kind' };
   if (!/^[A-Za-z0-9-]{8,64}$/.test(String(b.client || ''))) return { ok: false, error: 'client id missing' };
-  var text = plain_(b.text, 4000);
+  var text = typedText_(b.text, 4000);
   if (!text && (b.kind === 'Answer' || b.kind === 'New thread')) return { ok: false, error: 'Write something first' };
   var id;
   if (b.project === SHARED) id = PropertiesService.getScriptProperties().getProperty('MASTER_ID');
@@ -190,7 +218,26 @@ function minute_(b) {
     for (var i = 0; i < MINUTE_HEAD.length; i++)
       if (head.col[MINUTE_HEAD[i].toLowerCase()] === undefined) return { ok: false, error: 'The Minutes tab has no "' + MINUTE_HEAD[i] + '" column. Nothing was saved' };
     var rows = values.slice(head.row + 1), tc = head.col['thread id'], mc = head.col['minute'], cc = head.col['client id'];
-    for (var r = 0; r < rows.length; r++) if (rows[r][cc] === b.client) return { ok: true, repeated: true, thread: rows[r][tc], no: Number(rows[r][mc]) };
+    for (var r = 0; r < rows.length; r++) if (rows[r][cc] === b.client) {
+      var previous = rows[r], sameThread = b.kind === 'New thread' || previous[tc] === String(b.thread || '').trim();
+      if (!sameThread || previous[head.col['decision']] !== b.kind ||
+          previous[head.col['message']] !== (text || b.kind + '.') ||
+          previous[head.col['next actor']] !== typedText_(b.next, 60))
+        return { ok: false, error: 'This retry belongs to a different request; nothing was saved' };
+      if (['Approved', 'Rejected', 'Accepted'].indexOf(b.kind) >= 0) {
+        var priorTarget = assignment_(ss, previous[tc]);
+        if (!priorTarget || priorTarget.col['approval state'] === undefined || priorTarget.col['approval evidence'] === undefined)
+          return { ok: false, error: 'Previous decision requires reconciliation; nothing was saved' };
+        var state = String(priorTarget.sh.getRange(priorTarget.row, priorTarget.col['approval state'] + 1).getDisplayValue()).trim();
+        var evidence = String(priorTarget.sh.getRange(priorTarget.row, priorTarget.col['approval evidence'] + 1).getDisplayValue());
+        var marker = 'Minute ' + Number(previous[mc]) + ' of ' + previous[tc] + ', ' + previous[head.col['date and time (eat)']] + ' EAT';
+        var consistent = b.kind === 'Approved' ? /approved/i.test(state) :
+          b.kind === 'Rejected' ? state === 'Declined' : state === 'Closed approved';
+        if (!consistent || evidence.indexOf(marker) < 0)
+          return { ok: false, error: 'Previous decision requires reconciliation; nothing was saved' };
+      }
+      return { ok: true, repeated: true, thread: previous[tc], no: Number(previous[mc]) };
+    }
 
     var thread = String(b.thread || '').trim();
     var target = null;
@@ -206,17 +253,25 @@ function minute_(b) {
     rows.forEach(function (x) { if (x[tc] === thread) no = Math.max(no, Number(x[mc]) || 0); });
     no += 1;
     var at = Utilities.formatDate(new Date(), ZONE, 'd MMM yyyy, HH:mm');
-    var next = plain_(b.next, 60);
+    var next = typedText_(b.next, 60);
     var row = [];
     for (var w = 0; w < Math.max(sh.getLastColumn(), MINUTE_HEAD.length); w++) row.push('');
     var put = { 'Thread ID': thread, 'Minute': no, 'Date and time (EAT)': at, 'From': 'Ismail', 'To': next, 'Message': text || b.kind + '.', 'Decision': b.kind,
-      'Next actor': next, 'Saved by': 'SINNOGRAM ' + plain_(b.version, 10), 'Client ID': b.client };
+      'Next actor': next, 'Saved by': 'SINNOGRAM ' + typedText_(b.version, 10), 'Client ID': b.client };
     for (var name in put) row[head.col[name.toLowerCase()]] = put[name];
-    sh.appendRow(row);
-    var note = '';
-    if (target && ['Approved', 'Rejected', 'Accepted'].indexOf(b.kind) >= 0) note = decide_(target, b.kind, text, thread, no, at);
+    var requests = [];
+    if (['Approved', 'Rejected', 'Accepted'].indexOf(b.kind) >= 0) {
+      if (!target) return { ok: false, error: 'The assignment is missing; nothing was saved' };
+      var decision = decisionRequests_(target, b, text, thread, no, at);
+      if (!decision.ok) return decision;
+      requests = decision.requests;
+    }
+    // Typed string values never become formulas. The minute and all assignment
+    // cell updates succeed or fail as one Sheets API operation, including retries.
+    requests.push({ appendCells: { sheetId: sh.getSheetId(), rows: [{ values: row.map(typedCell_) }], fields: 'userEnteredValue' } });
     SpreadsheetApp.flush();
-    return { ok: true, thread: thread, no: no, note: note };
+    Sheets.Spreadsheets.batchUpdate({ requests: requests }, id);
+    return { ok: true, thread: thread, no: no };
   } finally { lock.releaseLock(); }
 }
 
@@ -225,31 +280,55 @@ function assignment_(ss, id) {
   if (!sh) return null;
   var values = sh.getDataRange().getDisplayValues(), head = findHead_(values, 'assignment id');
   if (!head) return null;
-  for (var r = head.row + 1; r < values.length; r++)
-    if (values[r][head.col['assignment id']].trim() === id) return { sh: sh, row: r + 1, col: head.col };
-  return null;
+  var match = null;
+  for (var r = head.row + 1; r < values.length; r++) {
+    if (values[r][head.col['assignment id']].trim() !== id) continue;
+    if (match) return null; // duplicate ID is ambiguous; never update either row
+    match = { sh: sh, row: r + 1, col: head.col };
+  }
+  return match;
 }
 
-// [P006] The decision also goes on the assignment row, added below what is already there
-function decide_(t, kind, text, thread, no, at) {
-  var who = kind + ' by Ismail in SINNOGRAM, ' + at + ' EAT';
-  function add(name, line) {
-    var c = t.col[name];
-    if (c === undefined) return;
-    var cell = t.sh.getRange(t.row, c + 1);
-    if (cell.getFormula()) return;
-    var old = String(cell.getDisplayValue()).trim();
-    cell.setValue(old ? old + '\n' + line : line);
+// [P006] Validate the current decision state, preserve notes and refuse formulas.
+// All three cell changes and the corresponding minute belong to a single batch.
+function typedText_(s, max) { return String(s == null ? '' : s).trim().slice(0, max); }
+function typedCell_(v) {
+  return { userEnteredValue: typeof v === 'number' ? { numberValue: v } : { stringValue: String(v == null ? '' : v) } };
+}
+function decisionRequests_(t, b, text, thread, no, at) {
+  var names = ['assignment status', 'approval state', 'admin decision', 'approval evidence'];
+  var cells = {};
+  for (var i = 0; i < names.length; i++) {
+    var name = names[i], col = t.col[name];
+    if (col === undefined) return { ok: false, error: 'Missing decision column; nothing was saved' };
+    cells[name] = t.sh.getRange(t.row, col + 1);
   }
-  add('admin decision', who + (text ? ': ' + text.replace(/^'/, '') : ''));
-  add('approval evidence', 'Minute ' + no + ' of ' + thread + ', ' + at + ' EAT');
-  var c = t.col['approval state'];
-  if (c === undefined) return '';
-  var cell = t.sh.getRange(t.row, c + 1), old = String(cell.getDisplayValue()).trim();
-  var open = !old || /pending|await/i.test(old);
-  // the words are the ones the Approval state drop-down allows
-  var to = kind === 'Accepted' ? 'Closed approved' : open ? (kind === 'Approved' ? 'Scope approved' : 'Declined') : '';
-  if (!to || cell.getFormula()) return '';
-  try { cell.setValue(to); SpreadsheetApp.flush(); return ''; }
-  catch (err) { return 'Saved, but the Approval state cell was not changed'; }
+  var status = String(cells['assignment status'].getDisplayValue()).trim(), approval = String(cells['approval state'].getDisplayValue()).trim();
+  if (typeof b.expectedStatus !== 'string' || typeof b.expectedApproval !== 'string' ||
+      status !== b.expectedStatus.trim() || approval !== b.expectedApproval.trim())
+    return { ok: false, error: 'Assignment changed since review. Refresh and review it again.' };
+  if (/^(closed|cancel|reject|withdrawn|superseded|deferred)/i.test(status) || /^(closed|declined|revoked|rejected)/i.test(approval))
+    return { ok: false, error: 'This assignment is closed; nothing was saved' };
+  var pending = /pending|await/i.test(approval) || (!approval && /^(proposed|awaiting approval)/i.test(status));
+  var completed = /^(completed|done|released|verified|review passed)/i.test(status);
+  var to = '';
+  if (pending && b.kind === 'Approved') to = 'Scope approved';
+  else if (pending && b.kind === 'Rejected') to = 'Declined';
+  else if (!pending && completed && /approved/i.test(approval) && b.kind === 'Accepted') to = 'Closed approved';
+  if (!to) return { ok: false, error: 'This decision is not valid for the current assignment state' };
+  var who = b.kind + ' by Ismail in SINNOGRAM, ' + at + ' EAT';
+  var requests = [], entries = {
+    'admin decision': who + (text ? ': ' + text : ''),
+    'approval evidence': 'Minute ' + no + ' of ' + thread + ', ' + at + ' EAT',
+    'approval state': to
+  };
+  for (var key in entries) {
+    var cell = cells[key];
+    if (cell.getFormula()) return { ok: false, error: 'A decision cell contains a formula; nothing was saved' };
+    var old = String(cell.getDisplayValue()).trim(), line = entries[key];
+    var value = key === 'approval state' ? line : (old ? old + '\n' + line : line);
+    requests.push({ updateCells: { start: { sheetId: t.sh.getSheetId(), rowIndex: t.row - 1, columnIndex: t.col[key] },
+      rows: [{ values: [typedCell_(value)] }], fields: 'userEnteredValue' } });
+  }
+  return { ok: true, requests: requests };
 }

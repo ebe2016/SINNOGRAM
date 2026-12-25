@@ -59,7 +59,7 @@ object IdeaInput {
     } catch (_: Exception) { null }
 }
 
-class IdeaInputActivity : Activity() {
+class IdeaInputActivity : LookActivity() {
 
     private val main = Handler(Looper.getMainLooper())
     private var done = false

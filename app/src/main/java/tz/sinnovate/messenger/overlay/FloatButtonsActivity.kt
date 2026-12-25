@@ -28,7 +28,7 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import java.util.UUID
 
-class FloatButtonsActivity : Activity() {
+class FloatButtonsActivity : LookActivity() {
 
     companion object {
         private const val EXTRA_EDIT = "fb_edit"

@@ -26,7 +26,7 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 
-class QuickActionsEditActivity : Activity() {
+class QuickActionsEditActivity : LookActivity() {
 
     companion object {
         fun open(ctx: Context) {

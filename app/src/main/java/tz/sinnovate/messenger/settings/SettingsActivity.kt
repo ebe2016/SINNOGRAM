@@ -35,7 +35,7 @@ import android.widget.Toast
 import java.util.concurrent.Executors
 import java.util.ArrayDeque
 
-class SettingsActivity : Activity() {
+class SettingsActivity : LookActivity() {
 
     companion object {
         private const val PICK_TEACHING_SCREENSHOT = 6401
@@ -972,12 +972,10 @@ class SettingsActivity : Activity() {
     private fun addTextSizeCard(c: android.widget.LinearLayout) {
         // SIN-A07 (A099): light or dark
         val look = UiKit.card(this, "Light or dark", "◐")
-        if (Look.canChoose()) {
-            val pick = UiKit.dropdown(this, listOf(Look.MODE_DEVICE to "Same as my phone", Look.MODE_LIGHT to "Light", Look.MODE_DARK to "Dark"),
-                Prefs(this).lookMode) { Prefs(this).lookMode = it; Look.apply(this, it) }
-            InfoMode.mark(pick, "look_mode")
-            look.addView(pick)
-        } else look.addView(UiKit.label(this, "SINNOGRAM follows your phone's light or dark setting. Choosing it here needs Android 12.", 0.9f, false, UiKit.MUTED))
+        val pick = UiKit.dropdown(this, listOf(Look.MODE_DEVICE to "Same as my phone", Look.MODE_LIGHT to "Light", Look.MODE_DARK to "Dark"),
+            Prefs(this).lookMode) { Prefs(this).lookMode = it; Look.apply(this, it) }
+        InfoMode.mark(pick, "look_mode")
+        look.addView(pick)
         c.addView(look)
         val card = UiKit.card(this, "Text size", "Aa")
         card.tag = "text"

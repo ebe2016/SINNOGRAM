@@ -10,7 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 
-class BusinessIntakeActivity : Activity() {
+class BusinessIntakeActivity : LookActivity() {
     companion object {
         fun open(ctx: Context) {
             ctx.startActivity(

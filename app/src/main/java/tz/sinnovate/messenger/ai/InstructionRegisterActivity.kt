@@ -18,7 +18,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 
-class InstructionRegisterActivity : Activity() {
+class InstructionRegisterActivity : LookActivity() {
 
     companion object {
         fun open(ctx: Context) {

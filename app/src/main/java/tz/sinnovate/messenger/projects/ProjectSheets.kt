@@ -5,7 +5,7 @@
  *               sheets. What is read stays in memory only: the sheets are the single source of truth and no copy is
  *               saved on the phone. The link and secret come from one connection code that Ismail pastes on the phone;
  *               they are kept encrypted and are left out of every backup. They are never built into the app, because
- *               the app file is public and the code can approve work.
+ *               the app file is public. Writing additionally requires a verified owner Google session.
  *               A retried answer carries the same client id, so it is never written twice.
  * Created: 2026-12-24 (A099)
  */
@@ -33,6 +33,8 @@ object ProjectSheets {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
+    @Volatile var canWrite = false
+        private set
     @Volatile var board: ProjectBoard.Board? = null
         private set
     @Volatile var loading = false
@@ -68,14 +70,14 @@ object ProjectSheets {
         if (!validCode(s)) return false
         return try {
             if (!store(ctx).edit().putString("code", s.trim()).commit()) return false
-            code = s.trim(); board = null; error = ""
+            code = s.trim(); board = null; canWrite = false; error = ""
             changed(); true
         } catch (_: Exception) { false }
     }
 
     fun disconnect(ctx: Context) {
         try { store(ctx).edit().remove("code").commit() } catch (_: Exception) { }
-        code = ""; board = null; error = ""
+        code = ""; board = null; canWrite = false; error = ""
         changed()
     }
 
@@ -98,12 +100,14 @@ object ProjectSheets {
     fun load(ctx: Context): ProjectBoard.Board {
         loading = true
         try {
+            val before = code(ctx)
             val o = call(ctx, JSONObject().put("action", "board"))
+            if (before != code(ctx)) throw IllegalStateException("The connection changed; read again")
             val b = ProjectBoard.merge(board, parse(o, System.currentTimeMillis()))
-            board = b; error = ""
+            board = b; canWrite = o.optBoolean("canWrite", false); error = ""
             return b
         } catch (e: Exception) {
-            error = plain(e)
+            canWrite = false; error = plain(e)
             throw e
         } finally { loading = false; changed() }
     }
@@ -143,12 +147,18 @@ object ProjectSheets {
 
     // ---- writing: kind = Approved, Rejected, Accepted, Answer or New thread ----
     fun send(ctx: Context, project: String, thread: String, kind: String, text: String, next: String, clientId: String,
-             done: (String?) -> Unit) {
+             expectedStatus: String, expectedApproval: String, done: (String?) -> Unit) {
         val app = ctx.applicationContext
+        if (!canWrite) {
+            main.post { done("Owner Google sign-in required. Open the source sheet to record your decision") }
+            return
+        }
         io.execute {
             val err = try {
+                if (!canWrite) throw IllegalStateException("Owner Google sign-in required. Refresh or open the source sheet")
                 call(app, JSONObject().put("action", "minute").put("project", project).put("thread", thread).put("kind", kind)
-                    .put("text", text).put("next", next).put("client", clientId).put("version", BuildConfig.VERSION_NAME))
+                    .put("text", text).put("next", next).put("client", clientId).put("version", BuildConfig.VERSION_NAME)
+                    .put("expectedStatus", expectedStatus).put("expectedApproval", expectedApproval))
                 null
             } catch (e: Exception) { plain(e) }
             if (err == null) try { load(app) } catch (_: Exception) { }

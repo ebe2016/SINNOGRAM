@@ -31,3 +31,5 @@
 | Light or dark | none | Settings › Text size | Search |
 
 Small floating card, half screen and the reply engine: layout and behaviour unchanged, colours only.
+
+**Review fixes (25 Dec):** The read connection does not authorize a write. Owner decisions require a Google-authenticated owner session; if unavailable, open the source sheet in the signed-in Google browser. The same three appearance settings are offered on every supported Android version; the legacy path uses app-only themed contexts. Real owner authentication, deployed Sheets integration and handset/overlay acceptance still need review.

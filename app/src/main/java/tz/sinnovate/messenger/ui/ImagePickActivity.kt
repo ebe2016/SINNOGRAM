@@ -42,7 +42,7 @@ object ImagePicker {
     }
 }
 
-class ImagePickActivity : Activity() {
+class ImagePickActivity : LookActivity() {
     companion object {
         private const val REQ_PICK = 9104
     }
