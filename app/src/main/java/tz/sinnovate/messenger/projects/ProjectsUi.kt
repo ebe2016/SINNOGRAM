@@ -5,6 +5,7 @@
  *               read and marks a sheet that could not be read. Nothing is made up: before the sheets are connected it
  *               says so and offers Connect. A tap on a thread opens ProjectThreadActivity.
  * Created: 2026-12-24 (A099)
+ * Changed: 2026-12-25 (B04): Progress comes first in a project that has a checklist (SIN-A08.06).
  */
 package tz.sinnovate.messenger
 
@@ -295,6 +296,10 @@ object ProjectsUi {
             val t = column(c)
             t.addView(words(c, p.name, 0.5f, bold = true, lines = 2))
             t.addView(words(c, ProjectBoard.statusLine(p, today, now), -2f, if (p.ok) Look.sub else Look.badText, lines = 2))
+            if (p.steps.isNotEmpty()) {
+                t.addView(ProjectProgress.bar(c, ProjectBoard.percent(p.steps)), LinearLayout.LayoutParams(M, dp(c, 7)).apply { topMargin = dp(c, 7) })
+                t.addView(words(c, ProjectBoard.doneLine(p.steps), -2f, Look.sub), wide(top = dp(c, 3)))
+            }
             r.addView(t, rest().apply { leftMargin = dp(c, 12); rightMargin = dp(c, 8) })
             r.addView(TextView(c).apply {
                 text = if (count > 0) ProjectBoard.needTag(count) else if (p.ok) "OK" else "!"
@@ -303,7 +308,7 @@ object ProjectsUi {
                 setTextColor(if (count > 0) Look.warnText else if (p.ok) Look.ink else 0xFFFFFFFF.toInt())
                 background = Look.box(c, if (count > 0) Look.warnBg else if (p.ok) Look.neutral else Look.fillBad, 13)
             })
-            tap(r, "${p.name}. ${ProjectBoard.statusLine(p, today, now)}. ${ProjectBoard.needLine(count)}") { openProject = p.key; tab = "Minutes"; redraw() }
+            tap(r, "${p.name}. ${ProjectBoard.statusLine(p, today, now)}. ${ProjectBoard.needLine(count)}") { openProject = p.key; tab = if (p.steps.isEmpty()) "Minutes" else "Progress"; redraw() }
             InfoMode.mark(r, "projects_row")
             list.addView(r, wide())
             if (n < rows.size - 1) list.addView(hair(c))
@@ -313,12 +318,12 @@ object ProjectsUi {
         b.addView(action(c, "Connection", 1) { connect(c) }, wide(top = dp(c, 8)))
     }
 
-    // [P005] One project: Minutes, Direction, Concerns, Closed (Shared has Rules in place of Direction)
+    // [P005] One project: Progress (when it has a checklist), Minutes, Direction, Concerns, Closed (Shared has Rules in place of Direction)
     private fun project(c: Context, b: LinearLayout, redraw: () -> Unit) {
         val p = ProjectSheets.board?.project(openProject ?: return) ?: return
         val today = ProjectSheets.today()
         val shared = p.key == ProjectBoard.SHARED
-        val names = if (shared) listOf("Minutes", "Rules", "Closed") else listOf("Minutes", "Direction", "Concerns", "Closed")
+        val names = if (shared) listOf("Minutes", "Rules", "Closed") else (if (p.steps.isEmpty()) emptyList() else listOf("Progress")) + listOf("Minutes", "Direction", "Concerns", "Closed")
         if (tab !in names) tab = "Minutes"
         b.addView(tabs(c, names, tab) { tab = it; redraw() }, wide(bottom = dp(c, 14)))
         if (!p.ok) b.addView(panel(c).apply {
@@ -328,6 +333,7 @@ object ProjectsUi {
         }, wide(bottom = dp(c, 12)))
         val open = p.items.filter { !ProjectBoard.isClosed(it) }
         when (tab) {
+            "Progress" -> ProjectProgress.draw(c, b, p, today, redraw)
             "Minutes" -> {
                 val mine = open.filter { ProjectBoard.needOf(it, today) != null }
                 val theirs = open - mine.toSet()
@@ -392,7 +398,7 @@ object ProjectsUi {
             val col = column(c)
             col.addView(TextView(c).apply {
                 text = n; gravity = Gravity.CENTER; minHeight = dp(c, 45); maxLines = 1
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, minOf(sp(c, -1f), 16f)); typeface = if (n == on) Look.bold else Look.regular
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, minOf(sp(c, -1f), if (names.size > 4) 13f else 16f)); typeface = if (n == on) Look.bold else Look.regular
                 setTextColor(if (n == on) Look.ink else Look.sub)
             }, LinearLayout.LayoutParams(M, W))
             col.addView(View(c).apply { setBackgroundColor(if (n == on) Look.ACCENT else 0) }, LinearLayout.LayoutParams(M, dp(c, 3)))

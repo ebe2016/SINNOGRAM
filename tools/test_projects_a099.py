@@ -89,6 +89,11 @@ ok("Sheets.Spreadsheets.batchUpdate({ requests: requests }, id)" in GS and "upda
 ok("Your words are kept" in TH and 'if (err == null)' in TH, "called saved only after the sheet confirmed it")
 ok("It does not release anything by itself" in TH and '"Yes, approve"' in TH, "approving asks once more and says what it does")
 
+# ---- progress (B04, SIN-A08.06) ----
+PP = R("projects/ProjectProgress.kt")
+ok("getSheetByName('Project Checklist')" in GS and "getValue" not in GS.split("function checklist_")[1].split("var LOG_COLS")[0].replace("getDisplayValues", ""), "the checklist is only read")
+ok("ProjectSheets.send" not in PP and "if (p.steps.isEmpty()) emptyList() else listOf(\"Progress\")" in UI, "Progress shows only where there is a checklist, and changes nothing")
+
 # ---- notifications ----
 ok("if (!ProjectSheets.connected(ctx)) return" in NO and "first || fresh.size > 3" in NO and "VISIBILITY_PRIVATE" in NO, "bell notifications: only when connected, no flood, private on the lock screen")
 ok("cancelUniqueWork(OLD_WORK)" in NO, "the old sample check is stopped on update")
@@ -101,7 +106,7 @@ for w in ('openGear("group")', 'openGear("send")', 'openGear("knowledge")', "Bus
 prof = FB.split("private fun openProfileMenu")[1].split("private fun exportCsvNow")[0]
 for w in ('"header_gear"', '"header_menu"', '"info"', '"header_half"', '"header_min"'): ok(w in prof, "profile menu keeps the old title-bar button " + w)
 ok('"Customers", "chats_customers"' in FB and "chats_minutes" in FB and "chats_general" in FB, "Chats has three categories")
-for k in ("nav_projects", "nav_tools", "nav_bell", "nav_posts", "nav_audience", "projects_row", "projects_refresh", "projects_sheet", "chats_customers", "chats_minutes", "chats_general", "look_mode"):
+for k in ("nav_projects", "nav_tools", "nav_bell", "nav_posts", "nav_audience", "projects_row", "projects_progress", "projects_who", "projects_refresh", "projects_sheet", "chats_customers", "chats_minutes", "chats_general", "look_mode"):
     ok(HELP.count('"%s" to' % k) == 2, "help + title for " + k)
 
 # ---- colours: 4.5:1 for words, light and dark ----
@@ -121,5 +126,5 @@ ok(ratio(0x13290A, 0x80CE28) >= 4.5, "dark words on the green mark")
 left = [str(p.relative_to(SRC)) for p in SRC.rglob("*.kt") if re.search(r"128C7E|075E54", p.read_text(encoding="utf-8"))]
 ok(not left, "no old teal left: %s" % left)
 for p in sorted((SRC / "projects").glob("*.kt")) + [SRC / "ui/Look.kt", SRC / "ui/NavBarView.kt"]:
-    h = p.read_text(encoding="utf-8")[:1400]; ok("File: " + p.name in h and "Purpose:" in h and "What it does:" in h and "Created: 2026-12-24" in h, "header " + p.name)
+    h = p.read_text(encoding="utf-8")[:1400]; ok("File: " + p.name in h and "Purpose:" in h and "What it does:" in h and "Created: 2026-12-2" in h, "header " + p.name)
 sys.exit(1 if fails else 0)

@@ -8,6 +8,7 @@
  *               the app file is public. Writing additionally requires a verified owner Google session.
  *               A retried answer carries the same client id, so it is never written twice.
  * Created: 2026-12-24 (A099)
+ * Changed: 2026-12-25 (B04): also reads the Project Checklist (SIN-A08.06).
  */
 package tz.sinnovate.messenger
 
@@ -129,8 +130,10 @@ object ProjectSheets {
                     .put("status", "Open").put("approval", "Not needed"), ms)
             }
             val rules = list(p, "rules").map { ProjectBoard.Rule(it.optString("id"), it.optString("topic"), it.optString("text")) }
+            val steps = list(p, "steps").map { ProjectBoard.Step(it.optString("milestone"), it.optString("title"), it.optString("who"),
+                it.optString("start"), it.optString("end"), it.optBoolean("done"), it.optString("note")) }
             ProjectBoard.Project(key, p.optString("name").ifBlank { key }, p.optString("url"), p.optBoolean("ok"), p.optString("error"),
-                now, started + log, rules)
+                now, started + log, rules, steps)
         }, now)
     }
 

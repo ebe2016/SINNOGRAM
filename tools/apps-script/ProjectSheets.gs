@@ -16,6 +16,7 @@
  *                 again, and copy the connection code it prints into SINNOGRAM, Projects, Connect the sheets.
  *              New code for a lost phone: run newSecret(), then connect().
  * Created: 2026-12-24 (A099)
+ * Changed: 2026-12-25 (B04): board_ also returns each project's rows of the "Project Checklist" tab in the master sheet (SIN-A08.06).
  */
 
 var LINK = 'PASTE_LINK_HERE';
@@ -122,14 +123,16 @@ function findHead_(values, first) {
 
 // [P004] Read everything live
 function board_() {
+  var steps = checklist_();
   var projects = directory_().map(function (p) {
-    if (!p.id) return { key: p.key, name: p.name, url: '', ok: false, error: 'No tracker link in the Project Directory' };
+    var mine = steps[plain_(p.key)] || steps[plain_(p.name)] || [];
+    if (!p.id) return { key: p.key, name: p.name, url: '', ok: false, steps: mine, error: 'No tracker link in the Project Directory' };
     var url = 'https://docs.google.com/spreadsheets/d/' + p.id + '/edit';
     try {
       var ss = SpreadsheetApp.openById(p.id);
-      return { key: p.key, name: p.name, url: url, ok: true, log: log_(ss), minutes: minutes_(ss) };
+      return { key: p.key, name: p.name, url: url, ok: true, log: log_(ss), minutes: minutes_(ss), steps: mine };
     } catch (err) {
-      return { key: p.key, name: p.name, url: url, ok: false, error: String((err && err.message) || err).slice(0, 200) };
+      return { key: p.key, name: p.name, url: url, ok: false, steps: mine, error: String((err && err.message) || err).slice(0, 200) };
     }
   });
   var masterId = PropertiesService.getScriptProperties().getProperty('MASTER_ID');
@@ -139,6 +142,26 @@ function board_() {
     shared.ok = true; shared.log = []; shared.minutes = minutes_(master); shared.rules = rules_(master);
   } catch (err) { shared.ok = false; shared.error = String((err && err.message) || err).slice(0, 200); }
   return { ok: true, projects: [shared].concat(projects) };
+}
+
+// [P004b] The Project Checklist of the master sheet, by project. A missing tab simply means no checklist.
+function plain_(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function checklist_() {
+  var out = {};
+  try {
+    var sh = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('MASTER_ID')).getSheetByName('Project Checklist');
+    if (!sh) return out;
+    var values = sh.getDataRange().getDisplayValues(), head = findHead_(values, 'milestone');
+    if (!head) return out;
+    var cell = function (row, name) { var c = head.col[name]; return c === undefined ? '' : String(row[c]).trim().slice(0, 300); };
+    values.slice(head.row + 1).forEach(function (r) {
+      var key = plain_(cell(r, 'project'));
+      if (!key || !cell(r, 'assignment')) return;
+      (out[key] = out[key] || []).push({ milestone: cell(r, 'milestone'), title: cell(r, 'assignment'), who: cell(r, 'who'), start: cell(r, 'start'),
+        end: cell(r, 'end'), done: /^(true|yes|✓)$/i.test(cell(r, 'done')), note: cell(r, 'note') });
+    });
+  } catch (_) { }
+  return out;
 }
 
 var LOG_COLS = {
