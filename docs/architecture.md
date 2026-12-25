@@ -54,7 +54,7 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `ai/AiRuleActivity.kt` | 395 | The AI rule screen (A071), opened from Audience → gear → AI rule. |
 | `core/App.kt` | 98 | Tracks whether a SINNOGRAM screen is actually in the foreground (A026). |
 | `ui/AppInfoCards.kt` | 242 | Settings sections that used to live on the A019–A021 launcher home screen (A022). |
-| `core/AppVersion.kt` | 48 | The version label shown in the app (A017 … A999, then B001 … Z999) and how it maps to |
+| `core/AppVersion.kt` | 48 | The version label shown in the app (A017 … A100, then B01 … B99, C01 …) and how it maps to |
 | `campaigns/AudiencePools.kt` | 108 | The people a polished AI-rule message is sent to (A071): the current pool and saved pools. |
 | `account/AuthStore.kt` | 137 | Keeps the SINNOGRAM sign-in session on this phone only (A031). |
 | `engine/AutoGreeting.kt` | 82 | Tell WhatsApp Business's automatic greeting / away messages apart from a real reply (A044). |

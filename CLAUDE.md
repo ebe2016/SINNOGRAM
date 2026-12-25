@@ -47,8 +47,9 @@ Rules
 - No local Android SDK is needed: GitHub Actions (`.github/workflows/build-apk.yml`) builds every push to `main`,
   checks the version numbering, and publishes `SINNOGRAM_<version>.apk` on this repo and on the public repo
   `ebe2016/sinno-messenger-releases` (secret `RELEASES_TOKEN`), which the in-app updater reads.
-- Version: `versionName` `A###` (A017…A999, then B001…), `versionCode` = letter index × 999 + number
-  (A081 → 81). Bump both, the README title and RELEASE_NOTES.md (newest first, with the Play Protect line) in the
+- Version: `versionName` `A###` through A100 (A017…A099, then A100), then two-digit `B01`…`B99`, `C01`…
+  `versionCode` = letter index × 999 + number (A081 → 81, A100 → 100, B01 → 1000, B02 → 1001, C01 → 1999).
+  After A099 the next name is B01, not A101. Bump both, the README title and RELEASE_NOTES.md (newest first, with the Play Protect line) in the
   same commit. One coherent milestone = one release.
 - Signing: the committed `app/debug.keystore` (SHA-1 41:B2:B5:F2:F9:8E:D1:C9:7E:85:B5:C2:38:FD:44:FE:CC:27:50:71).
   Never change the package id or the key – that would break updates and wipe data.
