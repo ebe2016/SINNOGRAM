@@ -7,6 +7,8 @@
  *               For Approved, Rejected and Accepted it also adds the decision to that assignment's "Admin decision" and
  *               "Approval evidence" cells, keeping what was there, and moves "Approval state" on. It keeps no copy.
  *               Every request needs the connection secret; writing also requires the verified Google account of the owner.
+ *               One exception (B05): the phone may tick one of Ismail's OWN unfinished rows of the Project Checklist. It writes only
+ *               Done and Done on, never words, never another person's row, and it cannot take a tick away.
  *               A decision and its minute are committed together using one atomic Sheets API batch.
  * Owner setup: 1. script.google.com, New project, paste this file, save.
  *              2. Run connect() once and allow access. It asks nothing else and prints "Now deploy".
@@ -16,6 +18,7 @@
  *                 again, and copy the connection code it prints into SINNOGRAM, Projects, Connect the sheets.
  *              New code for a lost phone: run newSecret(), then connect().
  * Created: 2026-12-24 (A099)
+ * Changed: 2026-12-25 (B05): tick_ marks one of Ismail's own assignments as finished (SIN-A08.07).
  * Changed: 2026-12-25 (B04): board_ also returns each project's rows of the "Project Checklist" tab in the master sheet (SIN-A08.06).
  */
 
@@ -61,8 +64,9 @@ function doPost(e) {
     var token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token || body.token !== token) return out_({ ok: false, error: 'unauthorized' });
     if (body.action === 'board') {
-      var board = board_(); board.canWrite = ownerAuthorized_() && atomicReady_(); return out_(board);
+      var board = board_(); board.canWrite = ownerAuthorized_() && atomicReady_(); board.canTick = true; return out_(board);
     }
+    if (body.action === 'tick') return out_(tick_(body));
     if (body.action === 'minute') {
       if (!ownerAuthorized_()) return out_({ ok: false, error: 'Owner Google sign-in required. Open the source sheet to record your decision.' });
       return out_(minute_(body));
@@ -162,6 +166,32 @@ function checklist_() {
     });
   } catch (_) { }
   return out;
+}
+
+// [P004c] Ismail ticks his own assignment from the phone: Done = TRUE and today's date, nothing else (B05)
+function tick_(b) {
+  var project = directory_().filter(function (p) { return p.key === b.project; })[0];
+  if (!project) return { ok: false, error: 'This project is not in the Project Directory' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('MASTER_ID')).getSheetByName('Project Checklist');
+    var values = sh ? sh.getDataRange().getDisplayValues() : [], head = findHead_(values, 'milestone');
+    if (!head || head.col['done'] === undefined || head.col['done on'] === undefined) return { ok: false, error: 'The Project Checklist has another layout. Nothing was saved' };
+    var is = function (row, name, want) { return String(row[head.col[name]]).trim().slice(0, 300) === String(want || '').trim(); }, found = [];
+    for (var r = head.row + 1; r < values.length; r++) {
+      var key = plain_(values[r][head.col['project']]);
+      if ((key === plain_(project.key) || key === plain_(project.name)) && is(values[r], 'milestone', b.milestone) && is(values[r], 'assignment', b.title)) found.push(r);
+    }
+    if (found.length !== 1) return { ok: false, error: found.length ? 'Two rows have the same words. Tick it in the sheet' : 'This assignment is no longer in the checklist' };
+    var row = values[found[0]];
+    if (String(row[head.col['who']]).trim().toLowerCase() !== 'ismail') return { ok: false, error: 'Only your own assignments can be ticked here' };
+    if (/^(true|yes|✓)$/i.test(String(row[head.col['done']]).trim())) return { ok: true, repeated: true };
+    sh.getRange(found[0] + 1, head.col['done on'] + 1).setValue(Utilities.formatDate(new Date(), ZONE, 'yyyy-MM-dd'));
+    sh.getRange(found[0] + 1, head.col['done'] + 1).setValue(true);
+    SpreadsheetApp.flush();
+    return { ok: true };
+  } finally { lock.releaseLock(); }
 }
 
 var LOG_COLS = {

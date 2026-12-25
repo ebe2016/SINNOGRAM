@@ -4,6 +4,7 @@
  * What it does: Checks the code's form, keeps it encrypted, tries it at once and says plainly whether the sheets were read.
  *               The code is never shown again after it is saved. Disconnect removes it from the phone.
  * Created: 2026-12-24 (A099)
+ * Changed: 2026-12-25 (B05): a saved code shows as dots, with Connected and Disconnect beside it (Ismail, 25 Dec 2026).
  */
 package tz.sinnovate.messenger
 
@@ -45,10 +46,18 @@ class ProjectConnectActivity : LookActivity() {
         ProjectSheets.board?.let { b ->
             b.projects.filter { !it.ok }.forEach { p.addView(UiKit.label(this, "${it.code}: ${it.error}", 0.9f, false, UiKit.RED)) }
         }
+        if (on) {
+            p.addView(UiKit.label(this, "Connection code", 0.9f, false, UiKit.MUTED))
+            p.addView(UiKit.label(this, "•".repeat(24), 1.1f, true).apply { contentDescription = "A connection code is saved. It is hidden." })
+        }
         if (on) p.addView(UiKit.button(this, if (ProjectSheets.loading) "Reading…" else "Read the sheets now") { ProjectSheets.refresh(this) })
+        if (on) p.addView(UiKit.button(this, "Disconnect", primary = false) {
+            AlertDialog.Builder(this).setTitle("Disconnect the project sheets?").setMessage("The sheets themselves are not changed. You need the code to connect again.")
+                .setPositiveButton("Disconnect") { _, _ -> ProjectSheets.disconnect(this) }.setNegativeButton("Cancel", null).show()
+        })
         c.addView(p)
-        val q = UiKit.card(this, if (on) "Change the code" else "Paste the connection code")
-        q.addView(UiKit.label(this, "It comes from your own Google Apps Script. It is kept encrypted on this phone and is not in any backup. Do not share it: it can read your project sheets. Writing requires a verified Google owner session.", 0.9f, false, UiKit.MUTED))
+        val q = UiKit.card(this, if (on) "Paste another code" else "Paste the connection code")
+        q.addView(UiKit.label(this, "It comes from your own Google Apps Script. It is kept encrypted on this phone and is not in any backup. Do not share it: it can read your project sheets. Writing requires a verified Google owner session; only a tick on your own assignment does not.", 0.9f, false, UiKit.MUTED))
         val input = UiKit.input(this, "Connection code", "", secret = true)
         q.addView(input)
         if (note.isNotEmpty()) q.addView(UiKit.label(this, note, 0.9f, true, UiKit.RED))
@@ -57,9 +66,5 @@ class ProjectConnectActivity : LookActivity() {
             else { note = "This is not a full connection code. It starts with https://script.google.com and has a # in it."; draw() }
         })
         c.addView(q)
-        if (on) c.addView(UiKit.button(this, "Disconnect this phone", primary = false) {
-            AlertDialog.Builder(this).setTitle("Disconnect the project sheets?").setMessage("The sheets themselves are not changed. You need the code to connect again.")
-                .setPositiveButton("Disconnect") { _, _ -> ProjectSheets.disconnect(this) }.setNegativeButton("Cancel", null).show()
-        })
     }
 }

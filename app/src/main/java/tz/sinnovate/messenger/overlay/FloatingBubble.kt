@@ -4979,7 +4979,7 @@ class FloatingBubble(
             (i.parent as? ViewGroup)?.removeView(i)
             if (InfoMode.on) h.addView(i)                 // only while Info mode is on, to leave it
         }
-        val n = ProjectSheets.needs().size + phoneProblems()
+        val n = ProjectSheets.needs().size + ProjectSheets.mine().size + phoneProblems()
         h.addView(round(R.drawable.ic_nl_search, "Search SINNOGRAM", "header_search") { if (!InfoMode.on && !prefs.locked) { closeSheet(); openApp { SearchActivity.open(host) } } })
         val bell = FrameLayout(ctx)
         bell.addView(round(R.drawable.ic_nl_bell, "Bell. " + ProjectBoard.needLine(n), "nav_bell") { if (!InfoMode.on && !prefs.locked) { closeSheet(); goTab(NavShell.BELL) } })

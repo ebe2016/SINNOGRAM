@@ -8,6 +8,7 @@
  *               the app file is public. Writing additionally requires a verified owner Google session.
  *               A retried answer carries the same client id, so it is never written twice.
  * Created: 2026-12-24 (A099)
+ * Changed: 2026-12-25 (B05): ticks one of Ismail's own assignments (SIN-A08.07); the saved code can be shown only as dots.
  * Changed: 2026-12-25 (B04): also reads the Project Checklist (SIN-A08.06).
  */
 package tz.sinnovate.messenger
@@ -36,6 +37,10 @@ object ProjectSheets {
 
     @Volatile var canWrite = false
         private set
+    @Volatile var canTick = false                 // the connection script knows how to tick (its B05 version)
+        private set
+    @Volatile var ticking: ProjectBoard.Step? = null
+        private set
     @Volatile var board: ProjectBoard.Board? = null
         private set
     @Volatile var loading = false
@@ -52,6 +57,7 @@ object ProjectSheets {
         timeZone = TimeZone.getTimeZone("Africa/Dar_es_Salaam") }.format(Date())
 
     fun needs(): List<Pair<ProjectBoard.Item, ProjectBoard.Need>> = board?.needs(today()) ?: emptyList()
+    fun mine(): List<Pair<ProjectBoard.Project, ProjectBoard.Step>> = board?.mine() ?: emptyList()
 
     // ---- the connection code: <web app link>#<secret> ----
     private fun store(ctx: Context) = EncryptedSharedPreferences.create(
@@ -105,7 +111,7 @@ object ProjectSheets {
             val o = call(ctx, JSONObject().put("action", "board"))
             if (before != code(ctx)) throw IllegalStateException("The connection changed; read again")
             val b = ProjectBoard.merge(board, parse(o, System.currentTimeMillis()))
-            board = b; canWrite = o.optBoolean("canWrite", false); error = ""
+            board = b; canWrite = o.optBoolean("canWrite", false); canTick = o.optBoolean("canTick", false); error = ""
             return b
         } catch (e: Exception) {
             canWrite = false; error = plain(e)
@@ -166,6 +172,23 @@ object ProjectSheets {
             } catch (e: Exception) { plain(e) }
             if (err == null) try { load(app) } catch (_: Exception) { }
             main.post { done(err) }
+        }
+    }
+
+    // ---- ticking one of his own assignments: only Done and its date, in the Project Checklist sheet ----
+    fun tick(ctx: Context, p: ProjectBoard.Project, s: ProjectBoard.Step, done: (String?) -> Unit) {
+        if (ticking != null || !s.mine) return
+        val app = ctx.applicationContext
+        ticking = s; changed()
+        io.execute {
+            val err = try {
+                call(app, JSONObject().put("action", "tick").put("project", p.key).put("milestone", s.milestone).put("title", s.title))
+                board = board?.ticked(p.key, s)          // shown at once, because the sheet has confirmed it
+                null
+            } catch (e: Exception) { plain(e) }
+            ticking = null; changed()
+            main.post { done(err) }
+            if (err == null) try { load(app) } catch (_: Exception) { }
         }
     }
 

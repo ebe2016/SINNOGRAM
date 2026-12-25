@@ -81,3 +81,14 @@ test('the checklist goes to its own project and only ticked rows are done',()=>{
   const got=copy(ctx.checklist_());ctx.SpreadsheetApp=old;
   assert.deepEqual(got.svterp.map(x=>[x.title,x.done]),[['First',true],['Second',false]]);assert.equal(got.other.length,1);
   ctx.SpreadsheetApp={openById:()=>({getSheetByName:()=>null})};assert.deepEqual(copy(ctx.checklist_()),{});ctx.SpreadsheetApp=old;});
+
+test('a tick from the phone finishes only his own row, once, with the date',()=>{
+  who='';const head=['Project','Milestone','Assignment','Who','Start','End','Done','Done on','Note'];
+  const rows=[['Project Checklist'],head,['DEMO','M','Mine','Ismail','','','FALSE','',''],['DEMO','M','Theirs','Claude','','','FALSE','',''],['DEMO','M','Twice','Ismail','','','','',''],['DEMO','M','Twice','Ismail','','','','','']];
+  let sets=0;const old=ctx.SpreadsheetApp,oldFormat=ctx.Utilities.formatDate;ctx.Utilities.formatDate=()=>'2026-12-25';
+  ctx.SpreadsheetApp={openById:()=>({getSheetByName:n=>n==='Project Checklist'?{getDataRange:()=>({getDisplayValues:()=>rows.map(r=>r.map(String))}),getRange:(r,c)=>({setValue:v=>{sets++;rows[r-1][c-1]=v}})}:null}),flush:()=>{}};
+  const send=o=>JSON.parse(ctx.doPost({postData:{contents:JSON.stringify({token,action:'tick',project:'DEMO',milestone:'M',...o})}}));
+  assert.equal(send({title:'Theirs'}).ok,false);assert.equal(send({title:'Twice'}).ok,false);assert.equal(send({title:'Gone'}).ok,false);assert.equal(send({title:'Mine',token:'wrong'}).ok,false);assert.equal(send({title:'Mine',project:'NO'}).ok,false);assert.equal(sets,0);
+  assert.equal(send({title:'Mine'}).ok,true);assert.deepEqual([rows[2][6],rows[2][7],sets],[true,'2026-12-25',2]);
+  assert.equal(send({title:'Mine'}).repeated,true);assert.equal(sets,2);assert.equal(lock,false);
+  assert.equal(post({action:'board'}).canTick,true);ctx.SpreadsheetApp=old;ctx.Utilities.formatDate=oldFormat;});

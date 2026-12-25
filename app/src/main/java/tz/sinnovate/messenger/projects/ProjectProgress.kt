@@ -3,8 +3,9 @@
  * Purpose: SIN-A08.06 – the progress of one project: a ticked checklist with a Gantt chart beside it.
  * What it does: Draws, for each milestone, its assignments with a tick when finished, who does it, and on the right a bar for its
  *               days. Buttons choose everything, what is ongoing or not finished, and who does the work. It shows what ProjectSheets
- *               read from the "Project Checklist" tab; the ticks are made in that sheet, so nothing here can change it.
+ *               read from the "Project Checklist" tab. Ismail may tick his own assignments; everybody else ticks in the sheet.
  * Created: 2026-12-25 (B04)
+ * Changed: 2026-12-25 (B05): "I finished this" under his own assignments (SIN-A08.07)
  */
 package tz.sinnovate.messenger
 
@@ -94,11 +95,12 @@ object ProjectProgress {
             name.addView(ProjectsUi.words(c, m, 1f, heading = true))
             name.addView(ProjectsUi.words(c, ProjectBoard.doneLine(all), -2f, Look.sub))
             card.addView(line(c, name, Chart(c, span, dated.minOfOrNull { it.start.trim() }, dated.maxOfOrNull { it.end.trim() }, Look.fill, false, thin = true)), ProjectsUi.wide())
-            rows.forEach { s -> card.addView(ProjectsUi.hair(c)); card.addView(row(c, s, span), ProjectsUi.wide()) }
+            rows.forEach { s -> card.addView(ProjectsUi.hair(c)); card.addView(row(c, s, span), ProjectsUi.wide())
+                if (s.mine) card.addView(ProjectsUi.finishButton(c, p, s), ProjectsUi.wide(bottom = dp(c, 10))) }
             b.addView(card, ProjectsUi.wide(bottom = dp(c, 12)))
         }
         if (cards == 0) b.addView(ProjectsUi.panel(c).apply { addView(ProjectsUi.words(c, "Nothing here now.", 0f, Look.sub)) }, ProjectsUi.wide(bottom = dp(c, 12)))
-        b.addView(ProjectsUi.words(c, "Green is finished, blue is planned, orange waits for you. The red line is today. Everyone ticks his own work in the Project Checklist sheet.", -2f, Look.sub), ProjectsUi.wide(bottom = dp(c, 6)))
+        b.addView(ProjectsUi.words(c, "Green is finished, blue is planned, orange waits for you. The red line is today. You tick your own work here; everyone else ticks his in the Project Checklist sheet.", -2f, Look.sub), ProjectsUi.wide(bottom = dp(c, 6)))
     }
 
     private fun chip(c: Context, name: String, on: Boolean, tap: () -> Unit) = TextView(c).apply {

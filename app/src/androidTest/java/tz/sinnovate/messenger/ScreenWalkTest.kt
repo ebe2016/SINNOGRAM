@@ -63,6 +63,7 @@ class ScreenWalkTest {
         ProjectSheets::class.java.getDeclaredField("board").apply { isAccessible = true }.set(ProjectSheets, b)
         // Test-only in-memory fixture; production writes still require the verified owner.
         ProjectSheets::class.java.getDeclaredField("canWrite").apply { isAccessible = true }.setBoolean(ProjectSheets, write)
+        ProjectSheets::class.java.getDeclaredField("canTick").apply { isAccessible = true }.setBoolean(ProjectSheets, write)
     }
 
     private fun words(v: View): String = when {
@@ -119,13 +120,13 @@ class ScreenWalkTest {
         ins.runOnMainSync { fun down(v: View): Boolean { if (v is android.widget.ScrollView && v.isShown) { v.fullScroll(View.FOCUS_DOWN); return true }; return v is ViewGroup && (0 until v.childCount).any { down(v.getChildAt(it)) } }; down(App.top!!.window.decorView) }; shot("home-end", "RESULTS")
         open(NavShell.TAB_HOME); tapWords("Example helper"); shot("home-to-project", "Your turn")
         open(NavShell.TAB_HOME)
-        tapWords("Bell."); shot("bell", "What needs you", "Approve", "Accept the work", "Blocked", "Late", "It does not ring here")
-        tapWords("Projects"); shot("projects", "3 of 4 sheets are up to date", "Shared by all projects", "Example helper", "2 need you", "1 needs you")
+        tapWords("Bell."); shot("bell", "What needs you", "Approve", "Accept the work", "Blocked", "Late", "Refresh", "Your assignments 1", "I finished this", "It does not ring here")
+        tapWords("Projects"); shot("projects", "Refresh", "3 of 4 sheets are up to date", "Shared by all projects", "Example helper", "2 need you", "1 needs you")
         tapWords("Example helper"); shot("project", "Your turn", "Waiting for someone else", "Start a new thread")
         tapWords("Concerns"); shot("project-concerns", "A made-up concern.")
         tapWords("Closed"); shot("project-closed", "Old finished example")
         ins.runOnMainSync { App.top!!.onBackPressed() }; shot("back-to-projects", "Shared by all projects")
-        tapWords("Example messenger"); shot("project-progress", "25%", "1 of 4 finished", "1 waiting for you", "Example design", "Draw the example screens", "Example build")
+        tapWords("Example messenger"); shot("project-progress", "Refresh", "I finished this", "25%", "1 of 4 finished", "1 waiting for you", "Example design", "Draw the example screens", "Example build")
         tapWords("Ongoing"); shot("project-ongoing", "Say yes to the example drawing")
         tapWords("Everything"); tapWords("Grok,"); shot("project-who", "Build the example and test it on a phone"); tapWords("Everyone,"); tapWords("Minutes"); shot("project-progress-minutes", "Your turn")
         open(NavShell.TAB_WAITING); shot("chats-customers", "Customers", "Projects", "General", "Nobody is waiting")
@@ -160,7 +161,7 @@ class ScreenWalkTest {
         // A100: decisions are written in the sheet while the app cannot prove the owner
         ins.runOnMainSync { App.top!!.finish() }
         show(board(), false)
-        open(NavShell.BELL); shot("bell-read-only", "Open source sheet")
+        open(NavShell.BELL); shot("bell-read-only", "Open source sheet", "Open the checklist")
         // A100: made-up customers, to see the three buttons of a waiting chat
         ins.runOnMainSync {
             val store = ChatStore(ctx); val now = System.currentTimeMillis()
