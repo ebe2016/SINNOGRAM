@@ -1,3 +1,10 @@
+B01 – New version numbers.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new:
+- After A100 the versions count B01, B02 … B99, then C01.
+
 A100 – Polished look and the SVT app (SIN-A07, SIN-A08).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

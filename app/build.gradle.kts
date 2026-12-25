@@ -1,7 +1,7 @@
 /*
  * File: app/build.gradle.kts
  * Purpose: Build settings for the SINNO MESSENGER Android app.
- * What it does: Sets the package id, Android versions (min 8.0), version name (A017 … A999, then B001 … Z999; versionCode = letter index * 999 + number), and signs
+ * What it does: Sets the package id, Android versions (min 8.0), version name (A017 … A100, then B01 … B99, C01 …; versionCode = letter index * 999 + number), and signs
  *               every build with the fixed key in app/debug.keystore so new versions install
  *               over old ones without uninstalling. A031: androidx.browser (Google sign-in
  *               Custom Tab), androidx.security-crypto (encrypted sign-in session) and
@@ -23,8 +23,8 @@ android {
         applicationId = "tz.sinnovate.messenger"
         minSdk = 26
         targetSdk = 34
-        versionCode = 100
-        versionName = "A100"
+        versionCode = 1000
+        versionName = "B01"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"   // only for tools/ui-check.sh
         // A031: Supabase project for sign-up. The anon/publishable key is public by design
         // (Row Level Security protects the data); it is kept in gradle.properties.

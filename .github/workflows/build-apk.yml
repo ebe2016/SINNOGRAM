@@ -1,8 +1,8 @@
 # File: .github/workflows/build-apk.yml
 # Purpose: Builds the SINNO MESSENGER APK on GitHub, so no Android Studio is needed.
 # What it does: On every push to main (or when run by hand), installs Java and the Android SDK,
-#               builds the app, names the file SINNOGRAM_<version>.apk (version A017 … A999,
-#               then B001 … Z999; ver001 … ver017 before that) and attaches it to a
+#               builds the app, names the file SINNOGRAM_<version>.apk (version A017 … A100,
+#               then B01 … Z99; ver001 … ver017 before that) and attaches it to a
 #               GitHub Release for that version, ready to download on the phone. If the
 #               RELEASES_TOKEN secret exists, also publishes it to the public releases repo.
 #               A074: passes SINNOGRAM_FEATURE_URL / SINNOGRAM_FEATURE_TOKEN secrets to the build (Suggest a feature).
@@ -30,16 +30,16 @@ jobs:
           java-version: "17"
 
       # Fail early if the version label and Android's versionCode disagree. versionCode must be
-      # letter index * 999 + number (A018 = 18, B001 = 1000) so it only ever grows. Copies of the app
+      # letter index * 999 + number (A018 = 18, B01 = 1000) so it only ever grows. Copies of the app
       # older than A018 read the first number in the release tag (A018 -> 18), so they still see it as newer.
       - name: Check the version numbering
         run: |
           V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           C=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
-          echo "$V" | grep -Eq '^[A-Z][0-9]{3}$' || { echo "versionName $V must look like A018 (A017-A999, B001-Z999)"; exit 1; }
+          echo "$V" | grep -Eq '^(A[0-9]{3}|[B-Z][0-9]{2})$' || { echo "versionName $V must look like A100 or B01 (after A100 comes B01, after B99 comes C01)"; exit 1; }
           L=$(printf '%d' "'${V:0:1}")
           N=$((10#${V:1}))
-          [ "$N" -ge 1 ] || { echo "the number part of $V must be 001-999"; exit 1; }
+          [ "$N" -ge 1 ] || { echo "the number part of $V must be 1 or more"; exit 1; }
           EXPECT=$(( (L - 65) * 999 + N ))
           [ "$C" -eq "$EXPECT" ] || { echo "versionCode $C should be $EXPECT for $V"; exit 1; }
           echo "version $V -> versionCode $C OK"
@@ -67,6 +67,8 @@ jobs:
         run: |
           V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           echo "v=$V" >> "$GITHUB_OUTPUT"
+          # The tag keeps three digits (B01 -> B001): copies up to A100 understand only three
+          echo "tag=${V:0:1}$(printf '%03d' $((10#${V:1})))" >> "$GITHUB_OUTPUT"
           cp app/build/outputs/apk/debug/app-debug.apk "SINNOGRAM_${V}.apk"
 
       - uses: actions/upload-artifact@v4
@@ -80,7 +82,7 @@ jobs:
           python3 - <<'PY'
           import pathlib, re
           notes = pathlib.Path("RELEASE_NOTES.md").read_text(encoding="utf-8")
-          headings = list(re.finditer(r"(?m)^[A-Z][0-9]{3} – ", notes))
+          headings = list(re.finditer(r"(?m)^(?:[A-Z][0-9]{3}|[B-Z][0-9]{2}) – ", notes))
           if not headings:
               raise SystemExit("No version heading in RELEASE_NOTES.md")
           current = notes[headings[0].start():headings[1].start() if len(headings) > 1 else len(notes)]
@@ -89,7 +91,7 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.ver.outputs.v }}
+          tag_name: ${{ steps.ver.outputs.tag }}
           name: SINNOGRAM ${{ steps.ver.outputs.v }}
           body_path: CURRENT_RELEASE_NOTES.md
           files: SINNOGRAM_*.apk
@@ -108,7 +110,7 @@ jobs:
         with:
           repository: ebe2016/sinno-messenger-releases
           token: ${{ secrets.RELEASES_TOKEN }}
-          tag_name: ${{ steps.ver.outputs.v }}
+          tag_name: ${{ steps.ver.outputs.tag }}
           name: SINNOGRAM ${{ steps.ver.outputs.v }}
           body_path: CURRENT_RELEASE_NOTES.md
           files: SINNOGRAM_*.apk
