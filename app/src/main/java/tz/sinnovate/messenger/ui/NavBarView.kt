@@ -4,13 +4,12 @@
  * What it does: Draws the slab with a pressed-in dish in the middle, the sphere that sits in it, and Home, Chats, Projects and
  *               Tools as small raised keys. The place you are in has a bright blue key, pressed in, with a bar under its name (B02). The Chats key carries the number of people
  *               waiting. Every key is at least 48 dp and is spoken by TalkBack. Same bar in the app and the full-height panel.
- *               B02: a white light goes slowly round the sphere behind the plus, so the ball seems to turn. It stands still
+ *               B02: white clouds and soft shadows drift round the sphere behind the plus, so it turns like a globe. It stands still
  *               when the phone saves battery or animations are off.
  * Created: 2026-12-24 (A099)
  */
 package tz.sinnovate.messenger
 
-import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
@@ -89,7 +88,7 @@ class NavBarView(ctx: Context) : FrameLayout(ctx) {
     private fun sphere(onTap: (String) -> Unit): View = FrameLayout(context).apply {
         val ball = FrameLayout(context).apply {
             addView(ImageView(context).apply { setImageResource(R.drawable.nav_sphere) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-            addView(Shine(context), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            addView(Globe(context), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
             addView(ImageView(context).apply { setImageResource(NavShell.icon(NavShell.ACTIONS)); setColorFilter(Color.WHITE) }, LayoutParams(dp(28), dp(28), Gravity.CENTER))
         }
         addView(ball, LayoutParams(dp(62), dp(62), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(2) })
@@ -99,31 +98,42 @@ class NavBarView(ctx: Context) : FrameLayout(ctx) {
         setOnClickListener { onTap(NavShell.ACTIONS) }
     }
 
-    // [P001] B02: the moving light. Drawn once and then only turned, so it costs the phone very little.
-    private class Shine(ctx: Context) : View(ctx) {
-        private val main = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val spin = ObjectAnimator.ofFloat(this, ROTATION, 0f, 360f).apply {
+    // [P001] B02: white clouds and soft shadows that drift round the ball like a turning globe. Each one is placed by its
+    // angle on the ball: narrow at the edge, wide in the middle, gone at the back. The plus stays still on top.
+    private class Globe(ctx: Context) : View(ctx) {
+        private class Spot(val angle: Float, val y: Float, val wide: Float, val high: Float, val strength: Int, val cloud: Boolean)
+        private val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(0f, 0f, 1f, intArrayOf(0xFFFFFFFF.toInt(), 0x8CFFFFFF.toInt(), 0x00FFFFFF), floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP) }
+        private val shade = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(0f, 0f, 1f, 0xFF062A57.toInt(), 0x00062A57, Shader.TileMode.CLAMP) }
+        private val ball = Path()
+        private var turn = 0f
+        private val spin = ValueAnimator.ofFloat(0f, 360f).apply {
             duration = TURN_MS; repeatCount = ValueAnimator.INFINITE; interpolator = android.view.animation.LinearInterpolator()
+            addUpdateListener { turn = it.animatedValue as Float; invalidate() }
         }
-        init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO; setLayerType(LAYER_TYPE_HARDWARE, null) }
+        init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
 
-        override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
-            main.shader = RadialGradient(0f, 0f, 1f, intArrayOf(0xE6FFFFFF.toInt(), 0x59FFFFFF, 0x00FFFFFF), floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP)
-            glow.shader = RadialGradient(0f, 0f, 1f, 0x99BEE1FF.toInt(), 0x00BEE1FF, Shader.TileMode.CLAMP)
-        }
+        override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { ball.reset(); ball.addCircle(w / 2f, h / 2f, w * .475f, Path.Direction.CW) }
 
-        // a bright light near one edge and a faint one across from it, both inside the ball
         override fun onDraw(c: Canvas) {
             val r = width / 2f
-            fun light(y: Float, wide: Float, high: Float, p: Paint) {
-                c.save(); c.translate(r, r + y * r); c.scale(wide * r, high * r); c.drawCircle(0f, 0f, 1f, p); c.restore()
+            c.save(); c.clipPath(ball); c.translate(r, r)
+            SPOTS.forEach { s ->
+                val a = Math.toRadians((s.angle + turn).toDouble())
+                val front = kotlin.math.cos(a).toFloat()
+                if (front > .04f) {
+                    val x = kotlin.math.sin(a).toFloat() * kotlin.math.sqrt(1f - s.y * s.y) * .95f
+                    val paint = if (s.cloud) white else shade
+                    paint.alpha = (s.strength * minOf(1f, front * 1.7f)).toInt()
+                    c.save(); c.translate(x * r, s.y * r); c.scale(s.wide * r * maxOf(.25f, front), s.high * r)
+                    c.drawCircle(0f, 0f, 1f, paint); c.restore()
+                }
             }
-            light(-.60f, .60f, .27f, main)
-            light(.76f, .34f, .13f, glow)
+            c.restore()
         }
 
-        // the bar is redrawn often; the light goes on from where it was
+        // the bar is redrawn often; the ball goes on from where it was
         override fun onVisibilityAggregated(visible: Boolean) {
             super.onVisibilityAggregated(visible)
             if (visible && ValueAnimator.areAnimatorsEnabled()) {
@@ -132,7 +142,17 @@ class NavBarView(ctx: Context) : FrameLayout(ctx) {
         }
 
         override fun onDetachedFromWindow() { spin.cancel(); super.onDetachedFromWindow() }
-        private companion object { const val TURN_MS = 5000L }
+
+        private companion object {
+            const val TURN_MS = 9000L
+            // Few and thin at the height of the plus, so the white plus is always easy to see
+            val SPOTS = listOf(
+                Spot(30f, -.10f, .55f, .60f, 120, false), Spot(150f, .25f, .60f, .55f, 130, false), Spot(270f, -.05f, .55f, .60f, 120, false),
+                Spot(0f, -.58f, .52f, .15f, 235, true), Spot(28f, -.46f, .34f, .11f, 190, true), Spot(110f, -.66f, .46f, .13f, 225, true),
+                Spot(135f, -.50f, .30f, .10f, 170, true), Spot(225f, -.55f, .55f, .16f, 235, true), Spot(300f, -.70f, .36f, .10f, 190, true),
+                Spot(60f, .56f, .50f, .13f, 210, true), Spot(85f, .68f, .34f, .09f, 170, true), Spot(180f, .60f, .48f, .13f, 205, true),
+                Spot(250f, .50f, .34f, .10f, 165, true), Spot(320f, .64f, .46f, .12f, 200, true), Spot(200f, .02f, .26f, .06f, 70, true))
+        }
     }
 
     private fun key(item: String, on: Boolean, waiting: Int, onTap: (String) -> Unit): View = LinearLayout(context).apply {

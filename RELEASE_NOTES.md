@@ -1,11 +1,11 @@
-B02 – A low, calm top bar and a turning light on the round button (SIN-A07.02).
+B02 – A low, calm top bar and a round button that turns like a globe (SIN-A07.02).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
 
 What is new:
 - The blue at the top is now low and dark, and easier on the eyes. Auto-reply and the three numbers moved to the light part of Home.
 - Settings, Text size, Top bar: choose Low dark blue, White with a thin blue line, or Soft grey-blue.
-- A white light goes slowly round the round button. It stands still when the phone saves battery.
+- White clouds and soft shadows drift round the round button, so it turns like a globe. It stands still when the phone saves battery.
 - The bottom keys are raised, 3D keys. The place you are in is a bright blue key with a bar under its name. The bar is lighter, also in the dark.
 - Check for update finds this version on every phone, also on A100 and older.
 - The reply engine and customer messages work as before.

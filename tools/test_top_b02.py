@@ -1,6 +1,6 @@
 """
 File: tools/test_top_b02.py
-Purpose: B02 (SIN-A07.02) - the three styles of the top bar and the light on the round button.
+Purpose: B02 (SIN-A07.02) - the three styles of the top bar and the turning round button.
 What it does: Static checks: words on every style are readable (4.5 to 1), low dark blue is the default, the choice is in
               Settings with help, the release tag keeps three digits so phones on A100 and older see the update.
 Created: 2026-12-25 (B02)
@@ -27,7 +27,7 @@ for name, bg in (("white", white), ("grey", grey)):
 ok(all(ratio(b, 0xFFFFFF) >= 7 and ratio(b, 0xEAF4FF) >= 7 for b in blue), "blue top: white words are readable")
 ok('str("top_style", Look.TOP_BLUE)' in PR, "low dark blue is the default")
 ok(all(w in SET for w in ("Low, dark blue", "White, with a thin blue line", "Soft grey-blue")) and HELP.count('"top_style" to') == 2, "the choice is in Settings, with help")
-ok("areAnimatorsEnabled()" in NB and "spin.cancel()" in NB, "the light stands still when animations are off, and stops when the bar is not seen")
+ok("areAnimatorsEnabled()" in NB and "spin.cancel()" in NB, "the ball stands still when animations are off, and stops when the bar is not seen")
 ok("setBackgroundColor(Look.head); setPadding(dp(16), dp(6), dp(12), dp(62))" not in FB, "the tall blue block is gone from Home")
 ok((ROOT / ".github/workflows/build-apk.yml").read_text().count("tag_name: ${{ steps.ver.outputs.tag }}") == 2, "the release tag keeps three digits")
 sys.exit(1 if fails else 0)
