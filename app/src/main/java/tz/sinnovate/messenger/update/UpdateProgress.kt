@@ -121,10 +121,7 @@ object UpdateProgress {
         if (now > seen) {
             val label = AppVersion.installedLabel(ctx)
             prefs.lastSeenVersionCode = now
-            set(State(Phase.INSTALLED, label))
-            persist(ctx)
-            notify(ctx)
-            fire()
+            clearInstalled(ctx)
             return "Updated to $label"
         }
         return null
@@ -133,6 +130,7 @@ object UpdateProgress {
     fun reconcile(ctx: Context) {
         bind(ctx)
         justUpdatedMessage(ctx)
+        if (state.phase == Phase.INSTALLED) set(State())      // left over from an older version
         resumeIfAllowed(ctx)
         notify(ctx)
         fire()
@@ -216,11 +214,15 @@ object UpdateProgress {
 
     fun onPackageReplaced(ctx: Context) {
         bind(ctx)
-        val label = AppVersion.installedLabel(ctx)
         Prefs(ctx).lastSeenVersionCode = AppVersion.installedCode(ctx)
-        set(State(Phase.INSTALLED, label))
-        persist(ctx)
         FloatingBubble.suppressUntil = 0L
+        clearInstalled(ctx)
+    }
+
+    // B02: the update words and the notification go away as soon as the installation is done
+    private fun clearInstalled(ctx: Context) {
+        set(State())
+        persist(ctx)
         notify(ctx)
         fire()
     }
@@ -354,7 +356,7 @@ object UpdateProgress {
         fire()
     }
     fun installed(version: String = state.version) {
-        set(State(Phase.INSTALLED, version))
+        set(State())                    // B02: nothing stays on the screen once it is installed
         persist()
         FloatingBubble.suppressUntil = 0L
         notify()
@@ -385,7 +387,7 @@ object UpdateProgress {
             return InstallPrompts.PP_BLOCKED_SHORT
         }
         when {
-            msg == "Update installed" -> installed()
+            msg == "Update installed" -> { installed(); return "Installed ✓" }
             msg.contains("cancelled", ignoreCase = true) ||
                 intent?.getIntExtra(PackageInstaller.EXTRA_STATUS, -999) ==
                 PackageInstaller.STATUS_FAILURE_ABORTED -> cancelled()

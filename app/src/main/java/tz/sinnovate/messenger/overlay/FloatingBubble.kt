@@ -5010,23 +5010,24 @@ class FloatingBubble(
         b.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) })
     }
 
-    // A099: coloured tiles, three in a row (two with large text)
-    private data class Tile(val name: String, val note: String, val icon: Int, val color: Int, val help: String, val go: () -> Unit)
+    // A099: tiles; B02: quiet white tiles with one blue sign, two in a row, instead of six blocks of colour
+    private data class Tile(val name: String, val note: String, val icon: Int, val help: String, val go: () -> Unit)
 
     private fun tiles(b: LinearLayout, list: List<Tile>) {
-        val per = if (ctx.resources.configuration.screenWidthDp < 350 || size() >= 18f || ctx.resources.configuration.fontScale >= 1.3f || list.size == 4) 2 else 3
+        val per = if (ctx.resources.configuration.fontScale >= 1.3f || size() >= 20f) 1 else 2
         list.chunked(per).forEach { part ->
             val r = LinearLayout(ctx)
             part.forEachIndexed { n, t ->
                 val v = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.VERTICAL; minimumHeight = dp(108); setPadding(dp(12), dp(12), dp(8), dp(10))
-                    background = Look.box(ctx, t.color, 16); isClickable = true; isFocusable = true; contentDescription = t.name + ". " + t.note
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(66); setPadding(dp(12), dp(10), dp(8), dp(10))
+                    background = Look.box(ctx, Look.card, 16, Look.edge); isClickable = true; isFocusable = true; contentDescription = t.name + ". " + t.note
                     setOnClickListener { if (!InfoMode.on) t.go() }
                 }
-                v.addView(ImageView(ctx).apply { setImageResource(t.icon); setColorFilter(Color.WHITE) }, LinearLayout.LayoutParams(dp(27), dp(27)))
-                v.addView(View(ctx), LinearLayout.LayoutParams(1, 0, 1f))
-                v.addView(text(t.name, size() - 1f, Color.WHITE, true).apply { maxLines = 2 })
-                v.addView(text(t.note, size() - 3f, Look.HEAD_SUB, false).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
+                v.addView(ImageView(ctx).apply { setImageResource(t.icon); setColorFilter(Look.brandText); background = Look.box(ctx, Look.tint, 12); setPadding(dp(8), dp(8), dp(8), dp(8)) }, LinearLayout.LayoutParams(dp(40), dp(40)))
+                val w = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+                w.addView(text(t.name, size() - 0.5f, INK, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+                w.addView(text(t.note, size() - 3f, MUTED, false).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+                v.addView(w, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(10) })
                 InfoMode.mark(v, t.help)
                 r.addView(v, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (n > 0) leftMargin = dp(10) })
             }
@@ -5036,10 +5037,10 @@ class FloatingBubble(
     }
 
     private fun mainTools(): List<Tile> = listOf(
-        Tile("Train AI", "Teach replies", R.drawable.ic_nl_train, Look.fillDeep, "nav_train_ai") { goTab(NavShell.TRAIN_AI) },
-        Tile("Posts", "Campaigns", R.drawable.ic_nl_posts, Look.fillDeep, "nav_posts") { goTab(NavShell.POSTS) },
-        Tile("Audience", "Groups, leads", R.drawable.ic_nl_audience, Look.fill, "nav_audience") { goTab(NavShell.AUDIENCE) },
-        Tile("Images", "Your library", R.drawable.ic_nl_images, Look.fillGreen, "nav_images") { goTab(NavShell.IMAGES) })
+        Tile("Train AI", "Teach replies", R.drawable.ic_nl_train, "nav_train_ai") { goTab(NavShell.TRAIN_AI) },
+        Tile("Posts", "Campaigns", R.drawable.ic_nl_posts, "nav_posts") { goTab(NavShell.POSTS) },
+        Tile("Audience", "Groups, leads", R.drawable.ic_nl_audience, "nav_audience") { goTab(NavShell.AUDIENCE) },
+        Tile("Images", "Your library", R.drawable.ic_nl_images, "nav_images") { goTab(NavShell.IMAGES) })
 
     // A099: Tools – the four tools on top, then every other module once, in groups (the old ☰ list)
     // A100: other Sinnovate apps (SVT A30.39)
@@ -5241,39 +5242,14 @@ class FloatingBubble(
             }
             card.addView(row)
         }
-        // 1. Auto-reply: one switch, on the light part of the page (B02: only the row with the name is coloured)
+        // 1. B02: Auto-reply is set in Settings; the small face in the top bar shows it and opens that setting.
+        // Home speaks of it only when something is wrong (Needs attention, below).
         val st = AutoReplyLog.statusLine(ctx, prefs, store)
         val autoErr = st.contains("Error:") && prefs.lastAutoErrorText.isNotBlank()
         val waitN = store.waitingUnanswered().size
         val offN = store.officerList().size
-        val top = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val topWords = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; isClickable = true; isFocusable = true; minimumHeight = dp(48) }
-        topWords.addView(text(NavShell.autoLine(prefs.enabled, prefs.autoSendScreen), size() + 1f, Look.ink, true))
-        topWords.addView(text(st, size() - 1.5f, if (autoErr) Look.badText else Look.sub, false).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
-        topWords.setOnClickListener { if (!InfoMode.on) { if (autoErr) showAutoErrorSheet() else openGear("send") } }
-        InfoMode.mark(topWords, "home_auto")
-        top.addView(topWords, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val on = prefs.enabled
-        val sw = LinearLayout(ctx).apply {
-            gravity = Gravity.CENTER_VERTICAL or (if (on) Gravity.END else Gravity.START); setPadding(dp(3), 0, dp(3), 0)
-            background = Look.box(ctx, if (on) Look.fill else 0xFF6B7A8A.toInt(), 16)
-            addView(View(ctx).apply { background = Look.box(ctx, Color.WHITE, 13) }, LinearLayout.LayoutParams(dp(26), dp(26)))
-        }
-        top.addView(FrameLayout(ctx).apply {
-            addView(sw, FrameLayout.LayoutParams(dp(54), dp(32), Gravity.CENTER)); isFocusable = true
-            contentDescription = if (on) "Auto-reply is on. Turn it off" else "Auto-reply is off. Turn it on"
-            InfoMode.mark(this, "home_auto")
-            setOnClickListener {
-                if (InfoMode.on) return@setOnClickListener
-                prefs.enabled = !on
-                toast(if (!on) "Auto-reply ON" else "Auto-reply OFF")
-                svc?.onAutoReplyToggled()
-                renderBody()
-            }
-        }, LinearLayout.LayoutParams(dp(62), dp(48)))
         // A100: the three numbers that matter, each one opens its list
-        val first = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(12), dp(0)) }
-        first.addView(top)
+        val first = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(6), dp(12), dp(0)) }
         val counts = LinearLayout(ctx).apply { setPadding(0, dp(8), dp(4), 0) }
         listOf(Triple(waitN, "Reply", NavShell.TAB_WAITING), Triple(offN, "Officer", NavShell.TAB_OFFICER), Triple(ProjectSheets.needs().size, "Minutes", NavShell.BELL)).forEachIndexed { n, (count, name, to) ->
             val v = text("$count  $name", size(), Look.ink, true).apply {
@@ -5292,19 +5268,17 @@ class FloatingBubble(
         ProjectsUi.homeCard(workspaceContext(), outer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { setMargins(dp(16), dp(12), dp(16), dp(10)) }) { goTab(NavShell.BELL) }
         outer.addView(b)
-        // Tools: Chats and Projects first, then the four tools
         b.addView(section("Tools", INK).apply { typeface = Look.heading; setPadding(dp(2), dp(4), 0, dp(8)) })
-        tiles(b, listOf(
-            Tile("Chats", if (waitN > 0) "$waitN waiting" else if (offN > 0) "$offN for the Officer" else "Nobody waiting", R.drawable.ic_nl_chats, Look.fill, "home_waiting") {
-                goTab(if (waitN == 0 && offN > 0) NavShell.TAB_OFFICER else NavShell.TAB_WAITING) },
-            Tile("Projects", ProjectSheets.needs().size.let { if (it > 0) "$it need you" else "Minutes" }, R.drawable.ic_nl_projects, Look.fillGreen, "nav_projects") {
-                ProjectsUi.openProject = null; goTab(NavShell.PROJECTS) }) + mainTools())
+        tiles(b, mainTools())      // B02: Chats and Projects are in the bottom bar, so they are not repeated here
         renderApps(b)
-        if (offN > 0) homeCard(NavShell.officerLine(offN), "Open the Officer list", INK, "home_officer") { goTab(NavShell.TAB_OFFICER) }
         // 3. Needs attention (amber = can be fixed; each with its cause, date and ONE next action)
         val attention = section("Needs attention on this phone", AMBER_TEXT).apply { setPadding(dp(2), dp(6), 0, dp(2)) }
         b.addView(attention)
         var issues = 0
+        if (autoErr) {
+            issues++
+            homeCard("Auto-reply has a problem", "Tap to see the cause and the fix", AMBER_TEXT, "home_auto", tone = 2) { showAutoErrorSheet() }
+        }
         if (GroupAddAfterReply.workActive(ctx) || groupCheck?.running == true) {
             issues++
             val c = homeCard("Invites are running", "${GroupAddAfterReply.queued(ctx)} waiting", AMBER_TEXT, "stop_inviting", tone = 2) { }

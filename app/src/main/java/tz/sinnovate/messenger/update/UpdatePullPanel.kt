@@ -38,6 +38,8 @@ internal class UpdatePullPanel(
 
     private val density = resources.displayMetrics.density
     private val threshold = PullUpdate.THRESHOLD_DP * density
+    private val stick = PullUpdate.STICK_DP * density
+    private var unstuck = false
     private val maxH = PullUpdate.MAX_DP * density
     private val main = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
@@ -65,7 +67,13 @@ internal class UpdatePullPanel(
     private val cancelBtn = button("Cancel", false) { collapse() }
     private val retryBtn = button("Retry", true) { onInstall() }
     private val settingBtn = button("Open setting", true) { UpdateProgress.askInstallPermission(installCtx()) }
-    private val listener: () -> Unit = { main.post { paint() } }
+    private var wasBusy = false
+    private val listener: () -> Unit = { main.post {
+        // B02: installed – the panel closes at once instead of staying with "Updated"
+        val done = wasBusy && UpdateProgress.state.phase == UpdateProgress.Phase.IDLE
+        wasBusy = UpdateProgress.isBusy
+        if (done && open) collapse() else paint()
+    } }
 
     val isHidden: Boolean get() = !open && height == 0 && (layoutParams?.height ?: 0) == 0
 
@@ -143,13 +151,17 @@ internal class UpdatePullPanel(
 
     fun beginDrag() {
         anim?.cancel()
+        unstuck = false
         main.removeCallbacks(collapseLater)
         resetState()
         paint()
     }
 
     fun dragTo(fingerPx: Float) {
-        val h = PullUpdate.damp(fingerPx, threshold, maxH)
+        val h = PullUpdate.damp(fingerPx, threshold, maxH, stick)
+        val free = fingerPx > stick
+        if (free && !unstuck) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)   // it lets go
+        unstuck = free
         content.alpha = PullUpdate.reveal(h, threshold)
         setH(h.toInt())
     }

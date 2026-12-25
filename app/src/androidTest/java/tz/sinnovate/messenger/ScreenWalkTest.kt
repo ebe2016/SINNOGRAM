@@ -138,7 +138,7 @@ class ScreenWalkTest {
         SettingsActivity.open(ctx, "text", ""); shot("settings", "Light or dark", "Top bar")
         for (s in listOf(Look.TOP_WHITE, Look.TOP_GREY)) {
             ins.runOnMainSync { Prefs(ctx).topStyle = s; Look.sync(ctx); App.top!!.finish() }
-            open(NavShell.TAB_HOME); shot("home-top-$s", "Auto-reply")
+            open(NavShell.TAB_HOME); shot("home-top-$s", "Train AI")
             SettingsActivity.open(ctx, "text", ""); shot("settings-top-$s", "Top bar")
         }
         ins.runOnMainSync { Prefs(ctx).topStyle = Look.TOP_BLUE; Look.sync(ctx) }
