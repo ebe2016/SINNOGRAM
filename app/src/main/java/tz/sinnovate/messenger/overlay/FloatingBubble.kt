@@ -1815,18 +1815,19 @@ class FloatingBubble(
             "officer" -> {
                 if (off.isEmpty()) b.addView(text("Nothing for the Officer.", size(), MUTED, false))
                 off.forEach { o ->
+                    val box = chatBox(b)
                     val joined = store.isJoined(prefs.groupCheckName, o.number, o.name)
                     val unanswered = store.isUnanswered(o.key)
-                    b.addView(swipeClearRow(
+                    box.addView(swipeClearRow(
                         unanswered,
                         "🧑‍💼 " + o.name + if (joined) "  joined" else "",
                         o.question.ifBlank { o.aiReply },
                         onOpen = { WaOpen.open(host, o.number, o.pkg, null) },
                         onClear = { store.officerDone(o.key); renderBody() }
                     ))
-                    addReadAloud(b, o.question.ifBlank { o.aiReply })
+                    addReadAloud(box, o.question.ifBlank { o.aiReply })
                     // A064: open the chat, draft a reply (AI, you edit) or resolve the escalation
-                    if (barShown) b.addView(inboxActions(o.name,
+                    if (barShown) box.addView(inboxActions(o.name,
                         "Open chat" to { WaOpen.open(host, o.number, o.pkg, null) },
                         (if (store.chat(o.key) != null) "Draft reply" to { openApp { UnansweredActivity.openDraft(host, o.key, officer = true) } } else null),
                         clearLabel = "Resolve", help = "inbox_resolve") { store.officerDone(o.key); renderBody() })
@@ -1836,19 +1837,20 @@ class FloatingBubble(
                 waitingTools(b, waitRed.size)
                 if (wait.isEmpty()) b.addView(text("Nobody is waiting.", size(), MUTED, false))
                 wait.forEach { ch ->
+                    val box = chatBox(b)
                     val joined = store.isJoined(prefs.groupCheckName, ch.number, ch.name)
                     val unanswered = store.isUnanswered(ch.key)
                     val badge = WaitScanState.rowBadge(unanswered, WaitScanState.get(host, ch.key))
-                    b.addView(swipeClearRow(
+                    box.addView(swipeClearRow(
                         unanswered,
                         "$badge " + (if (ch.isNew) "🆕 " else "") + ch.name + if (joined) "  joined" else "",
                         (ch.pending.lastOrNull()?.text ?: "") + " · " + ch.reason,
                         onOpen = { ManualReplyWatch.open(host, ch) },
                         onClear = { store.noteAnswered(ch.key); renderBody() }
                     ))
-                    addReadAloud(b, ch.pending.joinToString("\n") { it.text }.ifBlank { ch.pending.lastOrNull()?.text.orEmpty() })   // A078: every waiting message, oldest first
+                    addReadAloud(box, ch.pending.joinToString("\n") { it.text }.ifBlank { ch.pending.lastOrNull()?.text.orEmpty() })   // A078: every waiting message, oldest first
                     // A064: open the chat, review an AI draft, or mark it handled
-                    if (barShown && unanswered) b.addView(inboxActions(ch.name,
+                    if (barShown && unanswered) box.addView(inboxActions(ch.name,
                         "Open chat" to { ManualReplyWatch.open(host, ch) },
                         "Draft reply" to { openApp { UnansweredActivity.openDraft(host, ch.key) } },
                         clearLabel = "Mark handled", help = "inbox_done") { store.noteAnswered(ch.key); renderBody() })
@@ -1862,9 +1864,9 @@ class FloatingBubble(
                             setOnClickListener { showFullReason(ch.reason) }
                             setOnLongClickListener { showFullReason(ch.reason); true }
                         }
-                        b.addView(why)
+                        box.addView(why)
                     }
-                    if (ch.group) b.addView(groupReplyActions(ch, unanswered))
+                    if (ch.group) box.addView(groupReplyActions(ch, unanswered))
                 }
             }
             NavShell.TAB_HANDLED -> renderHandled(b, handled)
@@ -1959,6 +1961,14 @@ class FloatingBubble(
             }
             start = end
         }
+    }
+
+    // A100: on the app screen everything about one customer sits in one card; the small floating card stays as it was
+    private fun chatBox(b: LinearLayout): LinearLayout {
+        if (!barShown) return b
+        val box = ProjectsUi.panel(ctx, 8, 8)
+        b.addView(box, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(0, dp(4), 0, dp(10)) })
+        return box
     }
 
     // A064: one row of Inbox buttons under a chat (each ≥48 dp); the last one clears and asks to confirm

@@ -149,6 +149,7 @@ class ScreenWalkTest {
         }
         open(NavShell.TAB_HOME); shot("home-with-customers", "2  Reply")
         open(NavShell.TAB_WAITING); shot("chats-with-customers", "Open chat", "Draft reply", "Mark handled")
+        ins.runOnMainSync { listOf("test|1", "test|2").forEach { ChatStore(ctx).noteAnswered(it) } }      // leave nothing for the dark walk
     }
 
     // Exercise the actual Settings selector and native resources, including Android 8–11.

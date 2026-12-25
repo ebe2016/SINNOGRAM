@@ -129,6 +129,8 @@ object Look {
         "SIN" -> projectColors[0]
         "SVT" -> projectColors[1]
         "ERM" -> projectColors[2]
+        "PEP" -> projectColors[3]
+        "SCR" -> projectColors[4]
         else -> projectColors[3 + (code.sumOf { it.code } % 3)]
     }
 
