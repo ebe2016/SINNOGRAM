@@ -34,7 +34,7 @@ ok(not re.search(r"installLatest|fetchLatest|onInstall|retry\(", sv), "#10: scro
 
 # ---- #11 Read aloud
 fb = src("overlay/FloatingBubble.kt")
-ok(fb.count("addReadAloud(b, ") == 2, "#11: Read aloud on Officer and Waiting entries")
+ok(fb.count("addReadAloud(box, ") == 2, "#11: Read aloud on Officer and Waiting entries")
 fn = fb.split("private fun addReadAloud(", 1)[1].split("private fun speakInboxMessage(", 1)[0]
 ok("if (spokenText.isEmpty()) return" in fn, "#11: no button for an empty message")
 click = fn.split("button = pill(label, false) {", 1)[1]
