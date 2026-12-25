@@ -1,3 +1,17 @@
+A100 – Polished look and the SVT app (SIN-A07, SIN-A08).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new:
+- Home shows three numbers at the top: Reply, Officer and Minutes. Tap a number to open its list.
+- Apps: the SVT app opens from Home and from Tools. It opens in your phone's own browser tab, and you sign in there.
+- Every project has its own colour, and says "2 need you" in plain words.
+- The Bell has the button Open source sheet on what waits for your decision, because decisions are written in the Google Sheet for now.
+- Chats: Draft reply is now the main button, and the words no longer touch the edges of the buttons.
+- The bottom bar, the reply engine and customer messages work as before.
+
+Package id and signing key are unchanged, so this installs over A099. The release file is SINNOGRAM_A100.apk.
+
 A099 – New look, Projects and the Bell (SIN-A08, SIN-A07).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

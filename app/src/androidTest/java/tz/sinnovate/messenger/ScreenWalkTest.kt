@@ -108,9 +108,9 @@ class ScreenWalkTest {
         show(null)
         open(NavShell.TAB_HOME); shot("home-not-connected", "Connect your project sheets", "Chats", "Projects", "Tools")
         show(board())
-        open(NavShell.TAB_HOME); shot("home", "5 things need you", "Train AI", "Posts", "Audience", "Images")
+        open(NavShell.TAB_HOME); shot("home", "5 things need you", "Train AI", "Posts", "Audience", "Images", "0  Reply", "0  Officer", "5  Minutes", "Apps", "SVT app")
         tapWords("Bell."); shot("bell", "What needs you", "Approve", "Accept the work", "Blocked", "Late", "It does not ring here")
-        tapWords("Projects"); shot("projects", "3 of 4 sheets are up to date", "Shared by all projects", "Example helper")
+        tapWords("Projects"); shot("projects", "3 of 4 sheets are up to date", "Shared by all projects", "Example helper", "2 need you", "1 needs you")
         tapWords("Example helper"); shot("project", "Your turn", "Waiting for someone else", "Start a new thread")
         tapWords("Concerns"); shot("project-concerns", "A made-up concern.")
         tapWords("Closed"); shot("project-closed", "Old finished example")
@@ -118,7 +118,7 @@ class ScreenWalkTest {
         open(NavShell.TAB_WAITING); shot("chats-customers", "Customers", "Projects", "General", "Nobody is waiting")
         tapWords("Projects (4)"); shot("chats-projects", "Open project", "Take the example key out of the code")
         tapWords("General (1)"); shot("chats-general", "Agree one colour for every app")
-        open(NavShell.TOOLS); shot("tools", "Group check", "Knowledge and courses", "Daily stats", "App settings")
+        open(NavShell.TOOLS); shot("tools", "SVT app", "Group check", "Knowledge and courses", "Daily stats", "App settings")
         tapWords("Train AI"); shot("train-ai")
         ins.runOnMainSync { App.top!!.onBackPressed() }; shot("back-to-tools", "Group check")
         listOf(NavShell.POSTS, NavShell.AUDIENCE, NavShell.IMAGES, NavShell.COLLECTION, NavShell.TAB_QUICK, NavShell.TAB_OFFICER, NavShell.TAB_HANDLED, NavShell.TAB_LEADS)
@@ -137,6 +137,19 @@ class ScreenWalkTest {
         ProjectConnectActivity.open(ctx); shot("connect", "Paste the connection code")
         SettingsActivity.open(ctx, "text", ""); shot("settings", "Light or dark")
         assertTrue(NavShell.BAR.size == 5)
+        // A100: decisions are written in the sheet while the app cannot prove the owner
+        ins.runOnMainSync { App.top!!.finish() }
+        show(board(), false)
+        open(NavShell.BELL); shot("bell-read-only", "Open source sheet")
+        // A100: made-up customers, to see the three buttons of a waiting chat
+        ins.runOnMainSync {
+            val store = ChatStore(ctx); val now = System.currentTimeMillis()
+            store.noteIncoming("test|1", "Asha Mfano", "com.whatsapp", false, listOf("Habari, bei ya kozi ya kodi ni kiasi gani?" to now - 720_000))
+            store.noteIncoming("test|2", "Juma Mfano", "com.whatsapp", false, listOf("Naomba ratiba ya darasa la jioni" to now - 2_880_000))
+        }
+        open(NavShell.TAB_HOME); shot("home-with-customers", "2  Reply")
+        open(NavShell.TAB_WAITING); shot("chats-with-customers", "Open chat", "Draft reply", "Mark handled")
+        ins.runOnMainSync { listOf("test|1", "test|2").forEach { ChatStore(ctx).noteAnswered(it) } }      // leave nothing for the dark walk
     }
 
     // Exercise the actual Settings selector and native resources, including Android 8–11.

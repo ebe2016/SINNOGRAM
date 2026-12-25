@@ -236,7 +236,7 @@ ok('"stop_inviting" to' in HT and 'InfoMode.mark(stopBtn, "stop_inviting")' in F
 ok("invitesPaused" in P and "if (prefs.invitesPaused) return" in GAR and "pause_invites" in HT, "pause invites (Group check stays on)")
 ok('SavedContact.LINE = "saved contact – no invite"'.replace("SavedContact.", "") .split(" = ")[0] in SC and "saved contact – no invite" in SC, "log line 'saved contact – no invite'")
 ok("askSecondTap(" in FB and "Tap Send group invite now again to send it anyway" in FB, "manual taps: explains and asks for a second tap")
-ok(re.search(r"versionCode = (\d+)", (ROOT / "app/build.gradle.kts").read_text()).group(1) >= "55", "version A055 or newer (code >= 55)")
+ok(int(re.search(r"versionCode = (\d+)", (ROOT / "app/build.gradle.kts").read_text()).group(1)) >= 55, "version A055 or newer (code >= 55)")
 
 
 # ---- invite preview == sent text
