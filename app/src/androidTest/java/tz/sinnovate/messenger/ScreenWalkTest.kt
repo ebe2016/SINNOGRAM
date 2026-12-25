@@ -160,12 +160,24 @@ class ScreenWalkTest {
                 assertTrue("all three appearance settings must exist", selector != null)
                 selector!!.setSelection(index)
             }
-            ins.waitForIdleSync(); Thread.sleep(1800)
+            // Native per-app configuration is applied asynchronously on Android 12+.
+            // Wait for BOTH the visible activity theme and palette, not a fixed delay.
+            var matched = false
+            val deadline = android.os.SystemClock.uptimeMillis() + 12_000
+            do {
+                ins.waitForIdleSync()
+                ins.runOnMainSync {
+                    val configuration = App.top?.resources?.configuration?.uiMode
+                    val visibleDark = configuration?.let { (it and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES }
+                    matched = Prefs(ctx).lookMode == mode && Look.dark == wantDark && visibleDark == wantDark
+                }
+                if (!matched) Thread.sleep(250)
+            } while (!matched && android.os.SystemClock.uptimeMillis() < deadline)
             ins.runOnMainSync {
-                assertTrue("saved appearance", Prefs(ctx).lookMode == mode)
-                assertTrue("resolved palette", Look.dark == wantDark)
+                assertTrue("saved appearance $mode", Prefs(ctx).lookMode == mode)
+                assertTrue("resolved palette $mode: expected=$wantDark actual=${Look.dark}", Look.dark == wantDark)
                 val dark = App.top!!.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
-                assertTrue("native activity resources follow theme", (dark == android.content.res.Configuration.UI_MODE_NIGHT_YES) == wantDark)
+                assertTrue("native activity resources $mode: expected=$wantDark actual=$dark", (dark == android.content.res.Configuration.UI_MODE_NIGHT_YES) == wantDark)
             }
         }
         choose(1, Look.MODE_LIGHT, false)
@@ -176,8 +188,9 @@ class ScreenWalkTest {
         }
         SettingsActivity.open(ctx, "text", "")
         ins.waitForIdleSync(); Thread.sleep(1200)
-        val device = Look.deviceDark(ctx)
-        choose(0, Look.MODE_DEVICE, device)
+        // ui-check.sh independently sets the emulator's system night mode before
+        // each run. Never derive the expected result from the forced-dark app.
+        choose(0, Look.MODE_DEVICE, look == "dark")
         ins.runOnMainSync { App.top?.finish() }
     }
 

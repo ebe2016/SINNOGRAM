@@ -14,7 +14,6 @@ import android.app.Activity
 import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
-import android.content.res.Resources
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -38,10 +37,12 @@ object Look {
 
     // Call before drawing: from App (start, and when the phone changes) and from each main screen
     // Use the saved preference, not the current activity's possibly stale override.
+    // When following the phone, resolve the delivered configuration after Android
+    // has cleared any app-only override. Resources.getSystem() is not a reliable
+    // independent system-theme probe while the app is in a forced night mode.
     fun deviceDark(ctx: Context): Boolean {
-        val system = (if (Build.VERSION.SDK_INT < 31) ctx.applicationContext.resources else Resources.getSystem()).configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        val night = if (system == Configuration.UI_MODE_NIGHT_UNDEFINED)
-            ctx.applicationContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK else system
+        val resources = if (Build.VERSION.SDK_INT < 31) ctx.applicationContext.resources else ctx.resources
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         return night == Configuration.UI_MODE_NIGHT_YES
     }
 
