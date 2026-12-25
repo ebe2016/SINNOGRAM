@@ -27,7 +27,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.concurrent.Executors
 
-class ActivityInspectorActivity : Activity() {
+class ActivityInspectorActivity : LookActivity() {
 
     companion object {
         private const val EX_CHAT = "chat"

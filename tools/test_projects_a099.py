@@ -79,11 +79,13 @@ ok("to.host == \"script.google.com\"" in PS and "to.protocol != \"https\"" in PS
 ok("body.token !== token" in GS and "function doGet() { return out_({ ok: false" in GS, "the script refuses anything without the secret, and any GET")
 
 # ---- writing ----
-ok("sh.appendRow(row)" in GS and "deleteRow" not in GS and "clear" not in GS and "insertColumn" not in GS and "deleteSheet" not in GS, "minutes are only added; nothing is removed")
+ok("appendCells" in GS and "deleteRow" not in GS and "insertColumn" not in GS and "deleteSheet" not in GS, "minutes are only added; nothing is removed")
 ok("old ? old + '\\n' + line : line" in GS and "if (cell.getFormula()) return" in GS, "a decision is added below what the row already says; formulas untouched")
 ok("rows[r][cc] === b.client" in GS and "LockService" in GS and '"client"' in PS and "val client = UUID" in TH, "a retried answer is not written twice")
-ok("/^[=+\\-@]/" in GS, "words from the phone are never run as a formula")
-ok("'Scope approved' : 'Declined'" in GS and "'Closed approved'" in GS, "only words the Approval state list allows")
+ok("stringValue:" in GS and "userEnteredValue" in GS, "words are sent as typed strings, never formulas")
+ok(all("to = '" + state + "'" in GS for state in ("Scope approved", "Declined", "Closed approved")), "only words the Approval state list allows")
+ok("Session.getActiveUser().getEmail()" in GS and "if (!ownerAuthorized_())" in GS and "if (!canWrite)" in PS, "the shared secret cannot authorize a write")
+ok("Sheets.Spreadsheets.batchUpdate({ requests: requests }, id)" in GS and "updateCells" in GS and "appendCells" in GS, "decision and minute are a single atomic batch")
 ok("Your words are kept" in TH and 'if (err == null)' in TH, "called saved only after the sheet confirmed it")
 ok("It does not release anything by itself" in TH and '"Yes, approve"' in TH, "approving asks once more and says what it does")
 

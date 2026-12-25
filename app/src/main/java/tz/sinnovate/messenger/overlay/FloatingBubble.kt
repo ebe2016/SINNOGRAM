@@ -146,7 +146,8 @@ class FloatingBubble(
         private val MUTED: Int get() = Look.sub
     }
 
-    private val ctx = ContextThemeWrapper(host, R.style.AppTheme)
+    private var ctx = ContextThemeWrapper(Look.themedContext(host), R.style.AppTheme)
+    private var ctxDark = Look.dark
     private val wm = host.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val prefs = Prefs(host)
     private val store = ChatStore(host)
@@ -1677,6 +1678,10 @@ class FloatingBubble(
     }
 
     fun rebuildFromScale() {
+        if (ctxDark != Look.dark) {
+            ctx = ContextThemeWrapper(Look.themedContext(host), R.style.AppTheme)
+            ctxDark = Look.dark
+        }
         if (embedded) {
             try { refreshUpdateBanner(); renderBody(); refreshBadge() } catch (_: Exception) {
                 rebuildPanel()

@@ -30,6 +30,10 @@ class NavBarView(ctx: Context) : FrameLayout(ctx) {
     companion object { const val RISE_DP = 22; const val SLAB_DP = 72 }
 
     private val d = ctx.resources.displayMetrics.density
+    private val largeLabels = ctx.resources.configuration.fontScale > 1.2f
+    // Allow two lines and enough vertical room at larger system text sizes.
+    private val slabDp = SLAB_DP + if (largeLabels)
+        kotlin.math.ceil(24 * ctx.resources.configuration.fontScale).toInt() else 0
     private fun dp(v: Number) = (v.toFloat() * d).toInt()
     private val row = LinearLayout(ctx).apply { gravity = Gravity.TOP }
     private val slab = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -40,14 +44,14 @@ class NavBarView(ctx: Context) : FrameLayout(ctx) {
 
     init {
         setWillNotDraw(false)
-        addView(row, LayoutParams(LayoutParams.MATCH_PARENT, dp(RISE_DP + SLAB_DP)))
+        addView(row, LayoutParams(LayoutParams.MATCH_PARENT, dp(RISE_DP + slabDp)))
     }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         val top = RISE_DP * d
         val dark = Look.dark
         fun c(l: Long, n: Long) = (if (dark) n else l).toInt()
-        slab.shader = LinearGradient(0f, top, 0f, top + SLAB_DP * d, intArrayOf(c(0xFFFFFFFF, 0xFF2B3B4C), c(0xFFEDF3FA, 0xFF1C2937), c(0xFFBFD2E6, 0xFF0C141C)),
+        slab.shader = LinearGradient(0f, top, 0f, top + slabDp * d, intArrayOf(c(0xFFFFFFFF, 0xFF2B3B4C), c(0xFFEDF3FA, 0xFF1C2937), c(0xFFBFD2E6, 0xFF0C141C)),
             floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP)
         dish.shader = LinearGradient(0f, top, 0f, top + 48 * d, c(0xFFD3E1F0, 0xFF0A1118), c(0xFFF6FAFE, 0xFF1A2632), Shader.TileMode.CLAMP)
         rim.color = c(0xFFFFFFFF, 0xFF46596D)
@@ -114,13 +118,13 @@ class NavBarView(ctx: Context) : FrameLayout(ctx) {
         box.addView(cap, LayoutParams(dp(48), dp(32), Gravity.CENTER))
         if (badge.isNotEmpty()) box.addView(TextView(context).apply {
             text = badge; gravity = Gravity.CENTER; typeface = Look.bold
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f); setTextColor(Look.ON_ACCENT); setPadding(dp(4), 0, dp(4), 0); minWidth = dp(17)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f); setTextColor(Look.ON_ACCENT); setPadding(dp(4), 0, dp(4), 0); minWidth = dp(17)
             background = Look.box(context, Look.ACCENT, 9); elevation = 5 * d
         }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(17), Gravity.TOP or Gravity.END))
         addView(box, LinearLayout.LayoutParams(dp(60), dp(38)))
         addView(TextView(context).apply {
-            text = NavShell.label(item); maxLines = 1; gravity = Gravity.CENTER; typeface = Look.heading
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f)
+            text = NavShell.label(item); maxLines = if (largeLabels) 2 else 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; typeface = Look.heading
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
             setTextColor(if (on) Look.brandText else if (Look.dark) 0xFFB4C3D2.toInt() else 0xFF55677A.toInt())
         })
         contentDescription = NavShell.label(item) + (if (badge.isNotEmpty()) ", $badge waiting" else "")

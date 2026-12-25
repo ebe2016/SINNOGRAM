@@ -19,7 +19,7 @@ import android.widget.Toast
 import java.util.Calendar
 import java.util.concurrent.Executors
 
-class LockPanelActivity : Activity() {
+class LockPanelActivity : LookActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var store: ChatStore

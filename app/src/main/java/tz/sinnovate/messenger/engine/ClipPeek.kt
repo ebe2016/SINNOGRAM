@@ -66,7 +66,7 @@ object ClipPeek {
 }
 
 // See-through, takes the focus for an instant, reads the clipboard and closes
-class ClipPeekActivity : Activity() {
+class ClipPeekActivity : LookActivity() {
     private var done = false
 
     override fun onCreate(savedInstanceState: Bundle?) {

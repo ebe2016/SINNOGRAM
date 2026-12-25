@@ -52,8 +52,10 @@ class ScreenWalkTest {
             p("SCR", "Example reader", emptyList(), ok = false)), now - 60_000)
     }
 
-    private fun show(b: ProjectBoard.Board?) {
+    private fun show(b: ProjectBoard.Board?, write: Boolean = b != null) {
         ProjectSheets::class.java.getDeclaredField("board").apply { isAccessible = true }.set(ProjectSheets, b)
+        // Test-only in-memory fixture; production writes still require the verified owner.
+        ProjectSheets::class.java.getDeclaredField("canWrite").apply { isAccessible = true }.setBoolean(ProjectSheets, write)
     }
 
     private fun words(v: View): String = when {
@@ -100,6 +102,7 @@ class ScreenWalkTest {
         // first-run cards out of the way
         ins.runOnMainSync {
             FirstRun.done(ctx); AuthStore.setPromptShown(ctx)
+            Prefs(ctx).lookMode = Look.MODE_DEVICE; Look.apply(ctx, Look.MODE_DEVICE)
             Prefs(ctx).profName = "Test Person"
         }
         show(null)
@@ -125,9 +128,57 @@ class ScreenWalkTest {
         ProjectThreadActivity.open(ctx, "ERMS", "ERM-ASG-1"); shot("thread", "Minutes, ERM-X01", "You, to approve", "Approve", "Write an answer", "Reject")
         tapWords("Approve"); shot("thread-confirm")
         ins.runOnMainSync { App.top!!.finish() }
+        show(board(), false)
+        ProjectThreadActivity.open(ctx, "ERMS", "ERM-ASG-1")
+        shot("thread-read-only", "Owner Google sign-in required", "Open source sheet to record a decision")
+        ins.runOnMainSync { App.top!!.finish() }
+        show(board())
         ProjectThreadActivity.open(ctx, "SIN", "SIN-ASG-2"); shot("thread-answered", "Go ahead with step one.", "Claude")
         ProjectConnectActivity.open(ctx); shot("connect", "Paste the connection code")
         SettingsActivity.open(ctx, "text", ""); shot("settings", "Light or dark")
         assertTrue(NavShell.BAR.size == 5)
     }
+
+    // Exercise the actual Settings selector and native resources, including Android 8–11.
+    @Test fun chooseAppearanceAndReopen() {
+        ins.runOnMainSync {
+            FirstRun.done(ctx); AuthStore.setPromptShown(ctx)
+            Prefs(ctx).lookMode = Look.MODE_DEVICE
+            Look.apply(ctx, Look.MODE_DEVICE)
+        }
+        open(NavShell.TAB_HOME)
+        SettingsActivity.open(ctx, "text", "")
+        ins.waitForIdleSync(); Thread.sleep(1200)
+        fun choose(index: Int, mode: String, wantDark: Boolean) {
+            ins.runOnMainSync {
+                fun find(v: View): android.widget.Spinner? {
+                    if (v is android.widget.Spinner && v.contentDescription?.toString()?.contains("Same as my phone, Light, Dark") == true) return v
+                    if (v is ViewGroup) for (j in 0 until v.childCount) find(v.getChildAt(j))?.let { return it }
+                    return null
+                }
+                val selector = find(App.top!!.window.decorView)
+                assertTrue("all three appearance settings must exist", selector != null)
+                selector!!.setSelection(index)
+            }
+            ins.waitForIdleSync(); Thread.sleep(1800)
+            ins.runOnMainSync {
+                assertTrue("saved appearance", Prefs(ctx).lookMode == mode)
+                assertTrue("resolved palette", Look.dark == wantDark)
+                val dark = App.top!!.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                assertTrue("native activity resources follow theme", (dark == android.content.res.Configuration.UI_MODE_NIGHT_YES) == wantDark)
+            }
+        }
+        choose(1, Look.MODE_LIGHT, false)
+        choose(2, Look.MODE_DARK, true)
+        open(NavShell.TAB_HOME)
+        ins.runOnMainSync {
+            assertTrue("theme saved across screen restart", Prefs(ctx).lookMode == Look.MODE_DARK && Look.dark)
+        }
+        SettingsActivity.open(ctx, "text", "")
+        ins.waitForIdleSync(); Thread.sleep(1200)
+        val device = Look.deviceDark(ctx)
+        choose(0, Look.MODE_DEVICE, device)
+        ins.runOnMainSync { App.top?.finish() }
+    }
+
 }

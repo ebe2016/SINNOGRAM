@@ -29,7 +29,7 @@ import org.json.JSONObject
 import java.util.Calendar
 import java.util.TimeZone
 
-class CarouselCampaignsActivity : Activity() {
+class CarouselCampaignsActivity : LookActivity() {
 
     companion object {
         fun open(ctx: Context) {

@@ -34,7 +34,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.concurrent.Executors
 
-class SearchActivity : Activity() {
+class SearchActivity : LookActivity() {
 
     companion object {
         private const val EX_QUERY = "q"

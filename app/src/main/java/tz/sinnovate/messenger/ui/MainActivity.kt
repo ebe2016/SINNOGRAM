@@ -14,7 +14,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 
-class MainActivity : Activity() {
+class MainActivity : LookActivity() {
 
     companion object {
         // Set when the main screen comes to the front (HomeLaunch checks it after a floating-icon tap)

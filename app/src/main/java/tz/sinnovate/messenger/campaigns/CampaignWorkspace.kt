@@ -185,7 +185,7 @@ object CampaignWorkspace {
     private fun dialog(ctx: Context, title: String) = AlertDialog.Builder(ctx).setTitle(title)
 }
 
-class PostShareActivity : Activity() {
+class PostShareActivity : LookActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Prefs(this).locked || intent.action != Intent.ACTION_SEND || intent.type != "text/plain") {

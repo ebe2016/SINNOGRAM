@@ -26,7 +26,7 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import java.util.concurrent.Executors
 
-class ProfileActivity : Activity() {
+class ProfileActivity : LookActivity() {
 
     companion object {
         const val EXTRA_SECTION = "section"       // profile, pin, backup, export

@@ -15,7 +15,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import android.widget.LinearLayout
 
-class ProjectConnectActivity : Activity() {
+class ProjectConnectActivity : LookActivity() {
     companion object {
         fun open(ctx: Context) = ctx.startActivity(Intent(ctx, ProjectConnectActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
@@ -26,7 +26,7 @@ class ProjectConnectActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)   // the code can approve work
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)   // the code can read private project records
         Look.sync(this)
         col = UiKit.screen(this, "Project sheets", onGear = null, onBack = { finish() }, showGear = false)
         ProjectSheets.watch(redraw)
@@ -48,7 +48,7 @@ class ProjectConnectActivity : Activity() {
         if (on) p.addView(UiKit.button(this, if (ProjectSheets.loading) "Reading…" else "Read the sheets now") { ProjectSheets.refresh(this) })
         c.addView(p)
         val q = UiKit.card(this, if (on) "Change the code" else "Paste the connection code")
-        q.addView(UiKit.label(this, "It comes from your own Google Apps Script. It is kept encrypted on this phone and is not in any backup. Do not share it: it can approve work.", 0.9f, false, UiKit.MUTED))
+        q.addView(UiKit.label(this, "It comes from your own Google Apps Script. It is kept encrypted on this phone and is not in any backup. Do not share it: it can read your project sheets. Writing requires a verified Google owner session.", 0.9f, false, UiKit.MUTED))
         val input = UiKit.input(this, "Connection code", "", secret = true)
         q.addView(input)
         if (note.isNotEmpty()) q.addView(UiKit.label(this, note, 0.9f, true, UiKit.RED))

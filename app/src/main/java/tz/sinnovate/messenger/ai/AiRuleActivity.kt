@@ -34,7 +34,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
-class AiRuleActivity : Activity() {
+class AiRuleActivity : LookActivity() {
 
     companion object { private const val REQ_CONTACTS = 7101 }
 

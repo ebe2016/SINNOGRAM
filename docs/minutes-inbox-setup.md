@@ -6,16 +6,13 @@
 -->
 # Connect the project sheets
 
-1. Open script.google.com in the Google account that owns the sheets, New project, paste `tools/apps-script/ProjectSheets.gs`, save.
-2. Run `connect` once and allow access.
-3. Deploy › New deployment › Web app. Execute as: Me. Who has access: Anyone. Copy the link that ends with `/exec`.
-4. Put that link in place of `PASTE_LINK_HERE`, run `connect` again and copy the connection code it prints.
-5. SINNOGRAM › Projects › Connect: paste the code.
+1. In the Google account that owns the sheets, open script.google.com, create a project, paste `tools/apps-script/ProjectSheets.gs`, and enable the Advanced Google Sheets service (Services → Google Sheets API).
+2. Run `connect` in that account and allow access. It records the authenticated owner email on the server (never accepts an email from a phone).
+3. For **read-only mobile access**, deploy as a web app, Execute as Me, access Anyone. Copy the `/exec` link.
+4. Put that link in place of `PASTE_LINK_HERE`, run `connect` again, and paste the private connection code in SINNOGRAM › Projects › Connect.
 
-"Anyone" is needed because the app is not signed in to Google. Every request still needs the secret in the code. The code can
-read the project sheets and approve work, so keep it private. It is not built into the app: the app file is public.
+The connection code allows reading private sheets, not making decisions. The web app checks Google's actual active-user identity against the configured owner on **every write**; neither a claimed name nor the deployment's effective user counts as the writer. The native HTTP connector has no Google owner login yet. If Google cannot identify the active user, in-app write controls remain disabled and the user can open the source sheet in their authenticated Google browser. Do not bypass this check or deploy a separate write endpoint without an independently authenticated owner flow.
 
-- Reads: the Project Directory, each project's AI Assignment Log and Minutes tab, and the shared rules.
-- Writes: a new row in the project's Minutes tab (made on the first answer). For Approved, Rejected and Accepted it also adds a line
-  to that assignment's Admin decision and Approval evidence, and moves Approval state on. It never removes or reorders anything.
-- Lost phone: run `newSecret`, then `connect`. The old code stops working at once.
+- Reads: live Project Directory, project instructions/assignments/minutes, shared rules. No local persistent duplicate.
+- Authenticated writes: all decision cells and their corresponding new minute are one Sheets API batch; invalid/stale/closed decisions, duplicate assignment IDs, formula cells and changed retry payloads are refused. Google Sheets access and the enabled advanced service must be tested in a fictional project before real deployment.
+- Lost phone: run `newSecret`, then `connect`. The old code stops working. Never embed the connection code in the app or logs visible to others.

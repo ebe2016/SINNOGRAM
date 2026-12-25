@@ -22,7 +22,7 @@ import android.widget.Toast
 import java.io.File
 import java.util.concurrent.Executors
 
-class UnansweredActivity : Activity() {
+class UnansweredActivity : LookActivity() {
 
     companion object {
         // A064: Inbox → Draft reply: open this screen and start the AI draft for one chat (same draft flow as here)

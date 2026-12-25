@@ -3,16 +3,18 @@
  * Purpose: SIN-A08 / SIN-A07 – the one place for the new look: colours (light and dark), fonts and small drawings.
  * What it does: Holds the colours agreed with Ismail on 24 Dec 2026 in the SVT app style. Every colour is read when a
  *               screen is drawn, so the same screen follows light or dark. sync() reads the phone's night mode (or the
- *               choice in Settings, Android 12+) and loads the two fonts, Sora for headings and Plus Jakarta Sans for text
+ *               choice in Settings, all supported versions) and loads the two fonts, Sora for headings and Plus Jakarta Sans for text
  *               (both SIL Open Font License). Text colours and fill colours are separate: text on a card gets lighter
  *               in the dark, a filled button stays dark enough for white words.
  * Created: 2026-12-24 (A099)
  */
 package tz.sinnovate.messenger
 
+import android.app.Activity
 import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -35,8 +37,33 @@ object Look {
     var redrawPanel: (() -> Unit)? = null      // the floating panel, when it is on screen
 
     // Call before drawing: from App (start, and when the phone changes) and from each main screen
+    // Use the saved preference, not the current activity's possibly stale override.
+    fun deviceDark(ctx: Context): Boolean {
+        val system = (if (Build.VERSION.SDK_INT < 31) ctx.applicationContext.resources else Resources.getSystem()).configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val night = if (system == Configuration.UI_MODE_NIGHT_UNDEFINED)
+            ctx.applicationContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK else system
+        return night == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    fun effectiveDark(ctx: Context): Boolean = when (Prefs(ctx).lookMode) {
+        MODE_LIGHT -> false
+        MODE_DARK -> true
+        else -> deviceDark(ctx)
+    }
+
+    // Android 8–11 have no per-application UiModeManager API. Override only the
+    // night bits in the activity/overlay context; never change system-wide settings.
+    fun themedContext(base: Context): Context {
+        if (Build.VERSION.SDK_INT >= 31 || Prefs(base).lookMode == MODE_DEVICE) return base
+        val override = Configuration().apply {
+            uiMode = (base.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                if (effectiveDark(base)) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        }
+        return base.createConfigurationContext(override)
+    }
+
     fun sync(ctx: Context) {
-        dark = (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        dark = effectiveDark(ctx)
         if (fontsLoaded) return
         try {
             regular = ctx.resources.getFont(R.font.jakarta_regular)
@@ -46,18 +73,24 @@ object Look {
         fontsLoaded = true
     }
 
-    // Light / Dark / Same as phone. Android keeps the choice itself from Android 12; older phones follow the phone.
-    fun canChoose(): Boolean = Build.VERSION.SDK_INT >= 31
-
+    // All supported Android versions have the same three choices. Persisted by
+    // Settings before applying. Android 12+ uses the platform app-only API.
     fun apply(ctx: Context, mode: String) {
-        if (Build.VERSION.SDK_INT < 31) return
-        try {
-            (ctx.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).setApplicationNightMode(when (mode) {
-                MODE_LIGHT -> UiModeManager.MODE_NIGHT_NO
-                MODE_DARK -> UiModeManager.MODE_NIGHT_YES
-                else -> UiModeManager.MODE_NIGHT_AUTO
-            })
-        } catch (_: Exception) { }
+        val was = dark
+        if (Build.VERSION.SDK_INT >= 31) {
+            try {
+                (ctx.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).setApplicationNightMode(when (mode) {
+                    MODE_LIGHT -> UiModeManager.MODE_NIGHT_NO
+                    MODE_DARK -> UiModeManager.MODE_NIGHT_YES
+                    else -> UiModeManager.MODE_NIGHT_AUTO
+                })
+            } catch (_: Exception) { }
+        }
+        sync(ctx.applicationContext)
+        if (was != dark) Look.redrawPanel?.invoke()
+        // Settings calls apply only after a changed selection. Recreate even
+        // when the new colour matches the current one, to release a forced context.
+        if (Build.VERSION.SDK_INT < 31 && ctx is Activity) ctx.recreate()
     }
 
     private fun c(light: Long, night: Long): Int = (if (dark) night else light).toInt()

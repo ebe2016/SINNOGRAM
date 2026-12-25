@@ -25,7 +25,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 
-class CustomerButtonsActivity : Activity() {
+class CustomerButtonsActivity : LookActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var store: ChatStore
