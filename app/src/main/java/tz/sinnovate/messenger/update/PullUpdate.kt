@@ -15,7 +15,9 @@ object PullUpdate {
 
     const val THRESHOLD_DP = 96f        // panel height needed for it to stay open on release
     const val MAX_DP = 160f             // the panel never stretches further than this while dragging
-    const val RESISTANCE = 0.5f         // the panel moves half as far as the finger
+    const val STICK_DP = 84f            // B02: it sticks first – this much finger moves it only a little
+    const val STICK_RESISTANCE = 0.1f
+    const val RESISTANCE = 0.42f        // once it lets go, the panel moves less than half as far as the finger
     const val PAST_THRESHOLD = 0.4f     // and even less once past the threshold
     const val UP_TO_DATE_MS = 2500L     // "You're up to date." collapses after this
     const val ANIM_MS = 220L
@@ -26,10 +28,11 @@ object PullUpdate {
     // What the panel shows
     enum class Show { PROMPT, CHECKING, UP_TO_DATE, PROGRESS, INSTALLED, ERROR, NEED_PERMISSION }
 
-    // Panel height for a finger drag of dragPx (resistance, then extra damping past the threshold, then a cap)
-    fun damp(dragPx: Float, thresholdPx: Float, maxPx: Float): Float {
+    // Panel height for a finger drag of dragPx: it sticks, lets go when you insist, then resistance, extra damping past
+    // the threshold and a cap
+    fun damp(dragPx: Float, thresholdPx: Float, maxPx: Float, stickPx: Float): Float {
         if (dragPx <= 0f) return 0f
-        val raw = dragPx * RESISTANCE
+        val raw = if (dragPx <= stickPx) dragPx * STICK_RESISTANCE else stickPx * STICK_RESISTANCE + (dragPx - stickPx) * RESISTANCE
         val h = if (raw <= thresholdPx) raw else thresholdPx + (raw - thresholdPx) * PAST_THRESHOLD
         return minOf(h, maxPx)
     }
@@ -45,7 +48,7 @@ object PullUpdate {
     // A pull starts only from the top of the page, clearly downward (more down than sideways), when allowed
     fun shouldStart(enabled: Boolean, panelHidden: Boolean, topAtDown: Boolean, topNow: Boolean,
                     dx: Float, dy: Float, slopPx: Float): Boolean =
-        enabled && panelHidden && topAtDown && topNow && dy > slopPx && dy > abs(dx) * 1.5f
+        enabled && panelHidden && topAtDown && topNow && dy > slopPx * 2f && dy > abs(dx) * 2f
 
     // Newer release available?
     fun isNewer(latestCode: Int, installedCode: Int): Boolean = latestCode > installedCode

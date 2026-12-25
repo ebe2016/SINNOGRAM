@@ -8,10 +8,10 @@
 -->
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:colorPrimary">#0F437F</item>
-        <item name="android:colorPrimaryDark">#0F437F</item>
+        <item name="android:colorPrimary">#0F2F55</item>
+        <item name="android:colorPrimaryDark">#0F2F55</item>
         <item name="android:colorAccent">#A6CFF8</item>
-        <item name="android:statusBarColor">#0F437F</item>
+        <item name="android:statusBarColor">#0F2F55</item>
         <item name="android:windowBackground">#0D151E</item>
         <item name="android:colorBackground">#182431</item>
         <item name="android:colorBackgroundFloating">#182431</item>

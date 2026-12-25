@@ -115,7 +115,7 @@ for k, name in enumerate(("light", "dark")):
     for w in ("ink", "sub", "brandText", "okText", "badText", "redText", "warnText"):
         for g in ("ground", "card", "soft"): ok(ratio(pal[w][k], pal[g][k]) >= 4.5, "%s: %s on %s %.1f" % (name, w, g, ratio(pal[w][k], pal[g][k])))
     for w, g in (("brandText", "tint"), ("okText", "okBg"), ("warnText", "warnBg"), ("ink", "neutral"), ("ink", "tint")): ok(ratio(pal[w][k], pal[g][k]) >= 4.5, "%s: %s on %s %.1f" % (name, w, g, ratio(pal[w][k], pal[g][k])))
-    for g in ("head", "fill", "fillDeep", "fillGreen", "fillBad"): ok(ratio(0xFFFFFF, pal[g][k]) >= 4.5, "%s: white on %s %.1f" % (name, g, ratio(0xFFFFFF, pal[g][k])))
+    for g in ("fill", "fillDeep", "fillGreen", "fillBad"): ok(ratio(0xFFFFFF, pal[g][k]) >= 4.5, "%s: white on %s %.1f" % (name, g, ratio(0xFFFFFF, pal[g][k])))   # the top bar: test_top_b02.py
 ok(ratio(0x13290A, 0x80CE28) >= 4.5, "dark words on the green mark")
 left = [str(p.relative_to(SRC)) for p in SRC.rglob("*.kt") if re.search(r"128C7E|075E54", p.read_text(encoding="utf-8"))]
 ok(not left, "no old teal left: %s" % left)

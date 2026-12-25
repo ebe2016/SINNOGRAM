@@ -99,7 +99,7 @@ object UiKit {
         }
         bar.addView(TextView(act).apply {
             text = title
-            setTextColor(Color.WHITE)
+            setTextColor(Look.headInk)
             typeface = Look.bold
             setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize(act) * 1.25f)
             setPadding(dp(act, 6), 0, 0, 0)
@@ -124,13 +124,14 @@ object UiKit {
         }
         val ver = TextView(act).apply {
             text = AppVersion.installedLabel(act)
-            setTextColor(0xCCFFFFFF.toInt())
+            setTextColor(Look.headSub)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, TextScale.sp(act, 10f))
             setPadding(dp(act, 2), 0, dp(act, 2), 0)
         }
         InfoMode.mark(ver, "version")
         bar.addView(ver)
         root.addView(bar, full())
+        if (Look.headLine != Look.head) root.addView(View(act).apply { setBackgroundColor(Look.headLine) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(act, 2)))
         val banner = TextView(act).apply {
             tag = "sinno_info_banner"
             text = "Info mode: a short walkthrough of this screen. Next, Back or Exit, or choose Browse to tap any button."
@@ -183,7 +184,7 @@ object UiKit {
     private fun iconButton(ctx: Context, icon: Int, desc: String, onClick: () -> Unit): ImageButton =
         ImageButton(ctx).apply {
             setImageResource(icon)
-            imageTintList = ColorStateList.valueOf(Color.WHITE)
+            imageTintList = ColorStateList.valueOf(Look.headInk)
             setBackgroundColor(Color.TRANSPARENT)
             contentDescription = desc
             val p = dp(ctx, 8)

@@ -598,6 +598,11 @@ class Prefs(ctx: Context) {
     var lookMode: String
         get() = str("look_mode", Look.MODE_DEVICE)
         set(v) = put("look_mode", v)
+
+    // SIN-A07.02 (B02): the top bar – "blue" (low and dark, the default), "white" with a thin blue line, or "grey"
+    var topStyle: String
+        get() = str("top_style", Look.TOP_BLUE)
+        set(v) = put("top_style", v)
     // A063: the Inbox list used last (Waiting, Officer or Handled)
     var inboxTab: String
         get() = str("inbox_tab", "waiting")

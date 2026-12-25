@@ -9,7 +9,7 @@
  *               URL and public (anon) key come from gradle.properties into BuildConfig.
  *               A074: FEATURE_URL / FEATURE_TOKEN (Suggest a feature) from the build environment.
  * Created: 2026-12-05
- * Changed: 2026-12-25 (B01): version name B01, versionCode 1000.
+ * Changed: 2026-12-25 (B02): version name B02, versionCode 1001.
  */
 plugins {
     id("com.android.application")
@@ -24,8 +24,8 @@ android {
         applicationId = "tz.sinnovate.messenger"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1000
-        versionName = "B01"
+        versionCode = 1001
+        versionName = "B02"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"   // only for tools/ui-check.sh
         // A031: Supabase project for sign-up. The anon/publishable key is public by design
         // (Row Level Security protects the data); it is kept in gradle.properties.

@@ -76,6 +76,9 @@ jobs:
         run: |
           V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           echo "v=$V" >> "$GITHUB_OUTPUT"
+          # The release tag keeps three digits (B02 -> B002). Phones on A100 or older understand only three:
+          # they read a tag "B02" as version 2 and never offer it. B01 and later understand both forms.
+          echo "tag=${V:0:1}$(printf '%03d' $((10#${V:1})))" >> "$GITHUB_OUTPUT"
           cp app/build/outputs/apk/debug/app-debug.apk "SINNOGRAM_${V}.apk"
 
       - uses: actions/upload-artifact@v4
@@ -98,7 +101,7 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.ver.outputs.v }}
+          tag_name: ${{ steps.ver.outputs.tag }}
           name: SINNOGRAM ${{ steps.ver.outputs.v }}
           body_path: CURRENT_RELEASE_NOTES.md
           files: SINNOGRAM_*.apk
@@ -117,7 +120,7 @@ jobs:
         with:
           repository: ebe2016/sinno-messenger-releases
           token: ${{ secrets.RELEASES_TOKEN }}
-          tag_name: ${{ steps.ver.outputs.v }}
+          tag_name: ${{ steps.ver.outputs.tag }}
           name: SINNOGRAM ${{ steps.ver.outputs.v }}
           body_path: CURRENT_RELEASE_NOTES.md
           files: SINNOGRAM_*.apk

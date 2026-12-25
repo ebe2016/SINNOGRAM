@@ -15,18 +15,19 @@ def const(name):
     m = re.search(r"const val %s = ([0-9.]+)[fL]?" % name, PU)
     return float(m.group(1)) if m else None
 TH, MX, RES, PAST = const("THRESHOLD_DP"), const("MAX_DP"), const("RESISTANCE"), const("PAST_THRESHOLD")
-ok(TH == 96 and MX == 160 and RES == 0.5 and PAST == 0.4, "constants 96 dp / 160 dp / 0.5 / 0.4")
+STICK, SRES = const("STICK_DP"), const("STICK_RESISTANCE")   # B02: it sticks first
+ok(TH == 96 and MX == 160 and RES == 0.42 and PAST == 0.4 and STICK == 84 and SRES == 0.1, "constants 96 dp / 160 dp / 0.42 / 0.4 / sticks for 84 dp")
 ok(const("UP_TO_DATE_MS") == 2500, "up to date collapses after 2.5 s")
 
 def damp(drag, th, mx):
     if drag <= 0: return 0.0
-    raw = drag * RES
+    raw = drag * SRES if drag <= STICK else STICK * SRES + (drag - STICK) * RES
     h = raw if raw <= th else th + (raw - th) * PAST
     return min(h, mx)
 def on_release(h, th): return "OPEN" if h >= th else "COLLAPSE"
 def reveal(h, th): return 1.0 if th <= 0 else max(0.0, min(1.0, h / th))
 def should_start(enabled, hidden, top_down, top_now, dx, dy, slop):
-    return enabled and hidden and top_down and top_now and dy > slop and dy > abs(dx) * 1.5
+    return enabled and hidden and top_down and top_now and dy > slop * 2 and dy > abs(dx) * 2
 def show(checking, up_to_date, err, started, phase):
     if checking: return "CHECKING"
     if err is not None: return "ERROR"
@@ -38,9 +39,9 @@ def show(checking, up_to_date, err, started, phase):
     return "PROGRESS"
 
 # resistance / threshold / cap (dp units are fine for the mirror)
-ok(damp(-20, TH, MX) == 0 and damp(100, TH, MX) == 50, "panel moves half as far as the finger")
-ok(damp(192, TH, MX) == 96, "192 dp of finger = threshold")
-ok(96 < damp(250, TH, MX) < 125, "damped past the threshold")
+ok(damp(-20, TH, MX) == 0 and damp(84, TH, MX) < 9, "it sticks: 84 dp of finger moves it less than 9 dp")
+ok(damp(280, TH, MX) < 96 < damp(300, TH, MX), "it opens only after about 290 dp of finger")
+ok(96 < damp(350, TH, MX) < 125, "damped past the threshold")
 ok(damp(5000, TH, MX) == MX, "capped at 160 dp")
 ok(all(damp(a, TH, MX) <= damp(a + 10, TH, MX) for a in range(0, 1000, 10)), "monotonic (smooth)")
 

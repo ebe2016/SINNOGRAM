@@ -57,6 +57,7 @@ object SearchIndex {
         Place("What needs you (Bell)", "App › Bell", "🔔", "screen:bell", "bell approve decide accept blocked late needs me"),
         Place("Project sheets connection", "App › Projects › Connection", "🔗", "screen:project_sheets", "connect google sheets connection code apps script"),
         Place("Light or dark", "Settings › Text size", "◐", "settings:text", "dark mode light mode night theme appearance colours"),
+        Place("Top bar", "Settings › Text size", "▔", "settings:text", "header colour blue white grey style appearance"),
         Place("Import chats", "App › Import WhatsApp chats", "📂", "screen:import", "export chat txt history import"),
         Place("App updates", "Settings › App updates", "⬆", "settings:updates", "update version install check"),
         Place("Profile & security", "Settings › Profile & security", "👤", "settings:profile", "pin lock backup restore"),
