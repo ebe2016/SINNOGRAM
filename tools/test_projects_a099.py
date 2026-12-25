@@ -106,7 +106,7 @@ for w in ('openGear("group")', 'openGear("send")', 'openGear("knowledge")', "Bus
 prof = FB.split("private fun openProfileMenu")[1].split("private fun exportCsvNow")[0]
 for w in ('"header_gear"', '"header_menu"', '"info"', '"header_half"', '"header_min"'): ok(w in prof, "profile menu keeps the old title-bar button " + w)
 ok('"Customers", "chats_customers"' in FB and "chats_minutes" in FB and "chats_general" in FB, "Chats has three categories")
-for k in ("nav_projects", "nav_tools", "nav_bell", "nav_posts", "nav_audience", "projects_row", "projects_progress", "projects_refresh", "projects_sheet", "chats_customers", "chats_minutes", "chats_general", "look_mode"):
+for k in ("nav_projects", "nav_tools", "nav_bell", "nav_posts", "nav_audience", "projects_row", "projects_progress", "projects_who", "projects_refresh", "projects_sheet", "chats_customers", "chats_minutes", "chats_general", "look_mode"):
     ok(HELP.count('"%s" to' % k) == 2, "help + title for " + k)
 
 # ---- colours: 4.5:1 for words, light and dark ----

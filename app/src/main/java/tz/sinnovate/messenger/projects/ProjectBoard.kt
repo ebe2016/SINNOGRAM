@@ -40,6 +40,7 @@ object ProjectBoard {
     data class Step(val milestone: String, val title: String, val who: String, val start: String, val end: String, val done: Boolean, val note: String) {
         val mine: Boolean get() = !done && who.trim().equals(OWNER, true)
         val dated: Boolean get() = isDate(start) && isDate(end)
+        fun ongoing(today: String): Boolean = !done && isDate(start) && start.trim() <= today
     }
 
     // The days a chart shows: first day, number of days, and today among them
@@ -115,12 +116,15 @@ object ProjectBoard {
         return Span(all.first(), gap(all.first(), all.last()) + 1, gap(all.first(), today))
     }
 
-    // "Everything", "Not finished" or "Waiting for you"
-    fun stepsFor(steps: List<Step>, show: String): List<Step> = when (show) {
-        "Not finished" -> steps.filter { !it.done }
-        "Waiting for you" -> steps.filter { it.mine }
-        else -> steps
+    // "Everything", "Ongoing" (started, not finished) or "Not finished"; who = "" means everyone
+    fun stepsFor(steps: List<Step>, show: String, who: String, today: String): List<Step> = steps.filter { s ->
+        (who.isEmpty() || s.who.trim().equals(who, true)) && when (show) {
+            "Ongoing" -> s.ongoing(today)
+            "Not finished" -> !s.done
+            else -> true
+        }
     }
+    fun peopleOf(steps: List<Step>): List<String> = steps.map { it.who.trim() }.filter { it.isNotEmpty() }.distinct().sorted()
 
     fun percent(steps: List<Step>): Int = if (steps.isEmpty()) 0 else steps.count { it.done } * 100 / steps.size
     fun doneLine(steps: List<Step>): String =

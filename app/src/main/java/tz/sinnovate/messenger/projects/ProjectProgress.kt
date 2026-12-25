@@ -2,7 +2,7 @@
  * File: ProjectProgress.kt
  * Purpose: SIN-A08.06 – the progress of one project: a ticked checklist with a Gantt chart beside it.
  * What it does: Draws, for each milestone, its assignments with a tick when finished, who does it, and on the right a bar for its
- *               days. Three buttons choose everything, what is not finished, or what waits for Ismail. It shows what ProjectSheets
+ *               days. Buttons choose everything, what is ongoing or not finished, and who does the work. It shows what ProjectSheets
  *               read from the "Project Checklist" tab; the ticks are made in that sheet, so nothing here can change it.
  * Created: 2026-12-25 (B04)
  */
@@ -17,6 +17,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.time.LocalDate
@@ -28,6 +29,7 @@ object ProjectProgress {
     private const val W = ViewGroup.LayoutParams.WRAP_CONTENT
     private const val LIST = 1.35f          // the checklist is a little wider than the chart
     private var show = "Everything"
+    private var who = ""                    // empty = everyone
     private fun dp(c: Context, v: Int) = UiKit.dp(c, v)
 
     // A thin bar that fills with the finished part
@@ -52,18 +54,26 @@ object ProjectProgress {
         head.addView(bar(c, ProjectBoard.percent(steps)), LinearLayout.LayoutParams(M, dp(c, 9)).apply { topMargin = dp(c, 10) })
         b.addView(head, ProjectsUi.wide(bottom = dp(c, 12)))
         // [P002] What to show
+        val people = ProjectBoard.peopleOf(steps)
+        if (who !in people) who = ""
         val chips = LinearLayout(c)
-        listOf("Everything", "Not finished", "Waiting for you").forEachIndexed { n, name ->
-            val on = name == show
-            chips.addView(TextView(c).apply {
-                text = name; typeface = Look.bold; gravity = Gravity.CENTER; minHeight = dp(c, 46); isSelected = on
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, minOf(UiKit.textSize(c) - 1.5f, 15f)); setPadding(dp(c, 4), dp(c, 4), dp(c, 4), dp(c, 4))
-                setTextColor(if (on) 0xFFFFFFFF.toInt() else Look.ink); background = Look.box(c, if (on) Look.fill else Look.neutral, 14)
-                setOnClickListener { if (!InfoMode.on) { show = name; redraw() } }
-            }, LinearLayout.LayoutParams(0, W, if (n == 2) 1.25f else 1f).apply { if (n > 0) leftMargin = dp(c, 6) })
+        listOf("Everything", "Ongoing", "Not finished").forEachIndexed { n, name ->
+            chips.addView(chip(c, name, name == show) { show = name; redraw() }, LinearLayout.LayoutParams(0, W, 1f).apply { if (n > 0) leftMargin = dp(c, 6) })
         }
         InfoMode.mark(chips, "projects_progress")
         b.addView(chips, ProjectsUi.wide(bottom = dp(c, 10)))
+        // Who does the work; the number counts what is left for each
+        b.addView(ProjectsUi.words(c, "Who does it", -2f, Look.sub, bold = true), ProjectsUi.wide(bottom = dp(c, 4)))
+        val names = LinearLayout(c)
+        (listOf("") + people).forEach { n ->
+            val left = steps.count { !it.done && (n.isEmpty() || it.who.trim() == n) }
+            val v = chip(c, (if (n.isEmpty()) "Everyone" else if (n == ProjectBoard.OWNER) "You" else n) + " " + left, n == who) { who = n; redraw() }
+            v.setPadding(dp(c, 14), dp(c, 4), dp(c, 14), dp(c, 4))
+            v.contentDescription = (if (n.isEmpty()) "Everyone" else n) + ", $left not finished"
+            names.addView(v, LinearLayout.LayoutParams(W, W).apply { rightMargin = dp(c, 6) })
+        }
+        InfoMode.mark(names, "projects_who")
+        b.addView(HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(names) }, ProjectsUi.wide(bottom = dp(c, 10)))
         // [P003] The days along the top of the chart
         val span = ProjectBoard.spanOf(steps, today)
         val first = LocalDate.parse(span.first)
@@ -75,7 +85,7 @@ object ProjectProgress {
         var cards = 0
         steps.map { it.milestone }.distinct().forEach { m ->
             val all = steps.filter { it.milestone == m }
-            val rows = ProjectBoard.stepsFor(all, show)
+            val rows = ProjectBoard.stepsFor(all, show, who, today)
             if (rows.isEmpty()) return@forEach
             cards++
             val card = ProjectsUi.panel(c, 14, 6)
@@ -89,6 +99,13 @@ object ProjectProgress {
         }
         if (cards == 0) b.addView(ProjectsUi.panel(c).apply { addView(ProjectsUi.words(c, "Nothing here now.", 0f, Look.sub)) }, ProjectsUi.wide(bottom = dp(c, 12)))
         b.addView(ProjectsUi.words(c, "Green is finished, blue is planned, orange waits for you. The red line is today. Everyone ticks his own work in the Project Checklist sheet.", -2f, Look.sub), ProjectsUi.wide(bottom = dp(c, 6)))
+    }
+
+    private fun chip(c: Context, name: String, on: Boolean, tap: () -> Unit) = TextView(c).apply {
+        text = name; typeface = Look.bold; gravity = Gravity.CENTER; minHeight = dp(c, 46); isSelected = on
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, minOf(UiKit.textSize(c) - 1.5f, 15f)); setPadding(dp(c, 4), dp(c, 4), dp(c, 4), dp(c, 4))
+        setTextColor(if (on) 0xFFFFFFFF.toInt() else Look.ink); background = Look.box(c, if (on) Look.fill else Look.neutral, 14)
+        setOnClickListener { if (!InfoMode.on) tap() }
     }
 
     private fun line(c: Context, left: View, chart: Chart) = LinearLayout(c).apply {

@@ -5,7 +5,7 @@ If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap 
 What is new:
 - Projects: open a project and Progress comes first. Every milestone shows its assignments, with a green tick for each finished one.
 - A Gantt chart stands beside the checklist: a bar for the days of each assignment, and a red line for today.
-- Three buttons: Everything, Not finished, Waiting for you.
+- Buttons: Everything, Ongoing, Not finished. A second row chooses who does the work: Everyone, Claude, Grok, Gemini or You.
 - The list of projects shows how much of each project is finished.
 - It reads the Project Checklist tab of your master sheet, where everyone ticks his own work. Your own connection script needs its new version once.
 - Minutes, Direction, Concerns and Closed are as before, and so are the reply engine and customer messages.
