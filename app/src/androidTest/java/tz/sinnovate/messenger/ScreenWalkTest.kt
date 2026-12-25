@@ -108,7 +108,10 @@ class ScreenWalkTest {
         show(null)
         open(NavShell.TAB_HOME); shot("home-not-connected", "Connect your project sheets", "Chats", "Projects", "Tools")
         show(board())
-        open(NavShell.TAB_HOME); shot("home", "5 things need you", "Train AI", "Posts", "Audience", "Images", "0  Reply", "0  Officer", "5  Minutes", "Apps", "SVT app")
+        open(NavShell.TAB_HOME); shot("home", "SINNOGRAM", "Auto-reply is", "Hello, Test", "0  Reply", "0  Officer", "5  Minutes", "INBOX", "Waiting for reply", "Leads (CRM)", "PROJECTS", "All projects", "Example helper", "2 need you", "RESULTS")
+        ins.runOnMainSync { fun down(v: View): Boolean { if (v is android.widget.ScrollView && v.isShown) { v.fullScroll(View.FOCUS_DOWN); return true }; return v is ViewGroup && (0 until v.childCount).any { down(v.getChildAt(it)) } }; down(App.top!!.window.decorView) }; shot("home-end", "RESULTS")
+        open(NavShell.TAB_HOME); tapWords("Example helper"); shot("home-to-project", "Your turn")
+        open(NavShell.TAB_HOME)
         tapWords("Bell."); shot("bell", "What needs you", "Approve", "Accept the work", "Blocked", "Late", "It does not ring here")
         tapWords("Projects"); shot("projects", "3 of 4 sheets are up to date", "Shared by all projects", "Example helper", "2 need you", "1 needs you")
         tapWords("Example helper"); shot("project", "Your turn", "Waiting for someone else", "Start a new thread")
@@ -118,7 +121,7 @@ class ScreenWalkTest {
         open(NavShell.TAB_WAITING); shot("chats-customers", "Customers", "Projects", "General", "Nobody is waiting")
         tapWords("Projects (4)"); shot("chats-projects", "Open project", "Take the example key out of the code")
         tapWords("General (1)"); shot("chats-general", "Agree one colour for every app")
-        open(NavShell.TOOLS); shot("tools", "SVT app", "Group check", "Knowledge and courses", "Daily stats", "App settings")
+        open(NavShell.TOOLS); shot("tools", "Train AI", "Posts", "Audience", "Images", "Apps", "SVT app", "Group check", "Knowledge and courses", "Daily stats", "App settings")
         tapWords("Train AI"); shot("train-ai")
         ins.runOnMainSync { App.top!!.onBackPressed() }; shot("back-to-tools", "Group check")
         listOf(NavShell.POSTS, NavShell.AUDIENCE, NavShell.IMAGES, NavShell.COLLECTION, NavShell.TAB_QUICK, NavShell.TAB_OFFICER, NavShell.TAB_HANDLED, NavShell.TAB_LEADS)
@@ -136,9 +139,10 @@ class ScreenWalkTest {
         ProjectThreadActivity.open(ctx, "SIN", "SIN-ASG-2"); shot("thread-answered", "Go ahead with step one.", "Claude")
         ProjectConnectActivity.open(ctx); shot("connect", "Paste the connection code")
         SettingsActivity.open(ctx, "text", ""); shot("settings", "Light or dark", "Top bar")
-        for (s in listOf(Look.TOP_WHITE, Look.TOP_GREY)) {
+        for (s in listOf(Look.TOP_WHITE, Look.TOP_GREY, Look.TOP_TEAL)) {
             ins.runOnMainSync { Prefs(ctx).topStyle = s; Look.sync(ctx); App.top!!.finish() }
-            open(NavShell.TAB_HOME); shot("home-top-$s", "Train AI")
+            open(NavShell.TAB_HOME); shot("home-top-$s", "Hello, Test", "RESULTS")
+            open(NavShell.TAB_WAITING); shot("chats-top-$s", "Customers")
             SettingsActivity.open(ctx, "text", ""); shot("settings-top-$s", "Top bar")
         }
         ins.runOnMainSync { Prefs(ctx).topStyle = Look.TOP_BLUE; Look.sync(ctx) }

@@ -599,7 +599,7 @@ class Prefs(ctx: Context) {
         get() = str("look_mode", Look.MODE_DEVICE)
         set(v) = put("look_mode", v)
 
-    // SIN-A07.02 (B02): the top bar – "blue" (low and dark, the default), "white" with a thin blue line, or "grey"
+    // SIN-A07.02 (B02): the top bar – "blue" (muted navy, the first choice since B03), "white" (warm), "grey" (pale blue) or "teal"
     var topStyle: String
         get() = str("top_style", Look.TOP_BLUE)
         set(v) = put("top_style", v)

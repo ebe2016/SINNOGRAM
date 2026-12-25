@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  File: ic_nl_alert.xml
+  Purpose: Line icon "warning" of the agreed look (SIN-A07.03, B03).
+  What it does: Vector drawing (Tabler Icons outline style, MIT licence); tinted in code.
+  Created: 2026-12-25 (B03)
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M12 9v4M12 17v.01M10.3 3.6l-8.1 13.5a2 2 0 0 0 1.7 2.9h16.2a2 2 0 0 0 1.7 -2.9l-8.1 -13.4a2 2 0 0 0 -3.4 -.1z" />
+</vector>

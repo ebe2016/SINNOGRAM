@@ -10,6 +10,7 @@
  *               A074: FEATURE_URL / FEATURE_TOKEN (Suggest a feature) from the build environment.
  * Created: 2026-12-05
  * Changed: 2026-12-25 (B02): version name B02, versionCode 1001.
+ * Changed: 2026-12-25 (B03): version name B03, versionCode 1002.
  */
 plugins {
     id("com.android.application")
@@ -24,8 +25,8 @@ android {
         applicationId = "tz.sinnovate.messenger"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1001
-        versionName = "B02"
+        versionCode = 1002
+        versionName = "B03"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"   // only for tools/ui-check.sh
         // A031: Supabase project for sign-up. The anon/publishable key is public by design
         // (Row Level Security protects the data); it is kept in gradle.properties.

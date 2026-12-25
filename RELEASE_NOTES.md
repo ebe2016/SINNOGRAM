@@ -1,3 +1,18 @@
+B03 – The agreed SINNOGRAM design, without the ball (SIN-A07.03).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new:
+- SINNOGRAM has its own agreed design again. The turning ball is gone from it; it belongs to the SVT app. Quick actions is a plain blue round button with a plus.
+- The top bar is muted navy on a warm page. Settings, Text size, Top bar gives three more: Warm white, Pale blue and Dark green-blue.
+- Home: a blue card with your name and three numbers, what needs attention, your four inbox lists, your projects and your results.
+- The words under the name say if Auto-reply is on. Tap them to change it.
+- Search is now a button at the top. The Bell shows a red dot when something needs you.
+- Train AI, Posts, Audience, Images and the SVT app are in Tools.
+- The reply engine and customer messages work as before.
+
+Package id and signing key are unchanged, so this installs over B02. The release file is SINNOGRAM_B03.apk.
+
 B02 – A low, calm top bar and a round button that turns like a globe (SIN-A07.02).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

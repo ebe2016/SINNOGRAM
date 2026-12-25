@@ -980,7 +980,7 @@ class SettingsActivity : LookActivity() {
         // SIN-A07.02 (B02): the style of the top bar
         val topCard = UiKit.card(this, "Top bar", "▔")
         topCard.addView(UiKit.label(this, "How the top of every SINNOGRAM screen looks.", 0.85f, false, UiKit.MUTED))
-        val topPick = UiKit.dropdown(this, listOf(Look.TOP_BLUE to "Low, dark blue", Look.TOP_WHITE to "White, with a thin blue line", Look.TOP_GREY to "Soft grey-blue"),
+        val topPick = UiKit.dropdown(this, Look.TOPS,
             Prefs(this).topStyle) { if (it != Prefs(this).topStyle) { Prefs(this).topStyle = it; Look.sync(this); Look.redrawPanel?.invoke(); recreate() } }
         InfoMode.mark(topPick, "top_style")
         topCard.addView(topPick)

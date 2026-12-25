@@ -106,6 +106,7 @@ for k in ("nav_projects", "nav_tools", "nav_bell", "nav_posts", "nav_audience", 
 
 # ---- colours: 4.5:1 for words, light and dark ----
 pal = {m.group(1): (int(m.group(2), 16), int(m.group(3), 16)) for m in re.finditer(r"val (\w+): Int get\(\) = c\(0xFF([0-9A-F]{6}), 0xFF([0-9A-F]{6})\)", LK)}
+pal["ground"] = pal["cool"]; pal["warmGround"] = tuple(int(x, 16) for x in re.search(r"val ground: Int get\(\) = if \(warm\) c\(0xFF([0-9A-F]{6}), 0xFF([0-9A-F]{6})\)", LK).groups())   # B03: two pages
 def lum(c):
     f = lambda v: v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
     return 0.2126 * f((c >> 16 & 255) / 255) + 0.7152 * f((c >> 8 & 255) / 255) + 0.0722 * f((c & 255) / 255)
@@ -113,7 +114,7 @@ def ratio(a, b):
     a, b = sorted((lum(a), lum(b)), reverse=True); return (a + 0.05) / (b + 0.05)
 for k, name in enumerate(("light", "dark")):
     for w in ("ink", "sub", "brandText", "okText", "badText", "redText", "warnText"):
-        for g in ("ground", "card", "soft"): ok(ratio(pal[w][k], pal[g][k]) >= 4.5, "%s: %s on %s %.1f" % (name, w, g, ratio(pal[w][k], pal[g][k])))
+        for g in ("ground", "warmGround", "card", "soft"): ok(ratio(pal[w][k], pal[g][k]) >= 4.5, "%s: %s on %s %.1f" % (name, w, g, ratio(pal[w][k], pal[g][k])))
     for w, g in (("brandText", "tint"), ("okText", "okBg"), ("warnText", "warnBg"), ("ink", "neutral"), ("ink", "tint")): ok(ratio(pal[w][k], pal[g][k]) >= 4.5, "%s: %s on %s %.1f" % (name, w, g, ratio(pal[w][k], pal[g][k])))
     for g in ("fill", "fillDeep", "fillGreen", "fillBad"): ok(ratio(0xFFFFFF, pal[g][k]) >= 4.5, "%s: white on %s %.1f" % (name, g, ratio(0xFFFFFF, pal[g][k])))   # the top bar: test_top_b02.py
 ok(ratio(0x13290A, 0x80CE28) >= 4.5, "dark words on the green mark")

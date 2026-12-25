@@ -9,11 +9,11 @@
 -->
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:colorPrimary">#123F73</item>
-        <item name="android:colorPrimaryDark">#123F73</item>
+        <item name="android:colorPrimary">#1C3557</item>
+        <item name="android:colorPrimaryDark">#1C3557</item>
         <item name="android:colorAccent">#1558A8</item>
-        <item name="android:statusBarColor">#123F73</item>
-        <item name="android:windowBackground">#F3F6FA</item>
+        <item name="android:statusBarColor">#1C3557</item>
+        <item name="android:windowBackground">#FAF9F6</item>
         <item name="android:fontFamily">@font/jakarta_regular</item>
     </style>
 
