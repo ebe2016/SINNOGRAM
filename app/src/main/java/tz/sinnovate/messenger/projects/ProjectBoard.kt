@@ -57,6 +57,9 @@ object ProjectBoard {
         fun project(key: String): Project? = projects.firstOrNull { it.key == key }
         fun needs(today: String): List<Pair<Item, Need>> =
             projects.flatMap { p -> p.items.mapNotNull { i -> needOf(i, today)?.let { i to it } } }.sortedBy { it.second.ordinal }
+        // B05: his own unfinished assignments, and the board after one of them was ticked
+        fun mine(): List<Pair<Project, Step>> = projects.flatMap { p -> p.steps.filter { it.mine }.map { p to it } }
+        fun ticked(key: String, s: Step): Board = copy(projects = projects.map { p -> if (p.key != key) p else p.copy(steps = p.steps.map { if (it == s) it.copy(done = true) else it }) })
     }
 
     // Ismail's codes have three letters; longer keys of the directory are shown as they are

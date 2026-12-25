@@ -84,7 +84,10 @@ ok("old ? old + '\\n' + line : line" in GS and "if (cell.getFormula()) return" i
 ok("rows[r][cc] === b.client" in GS and "LockService" in GS and '"client"' in PS and "val client = UUID" in TH, "a retried answer is not written twice")
 ok("stringValue:" in GS and "userEnteredValue" in GS, "words are sent as typed strings, never formulas")
 ok(all("to = '" + state + "'" in GS for state in ("Scope approved", "Declined", "Closed approved")), "only words the Approval state list allows")
-ok("Session.getActiveUser().getEmail()" in GS and "if (!ownerAuthorized_())" in GS and "if (!canWrite)" in PS, "the shared secret cannot authorize a write")
+ok("Session.getActiveUser().getEmail()" in GS and "if (!ownerAuthorized_())" in GS and "if (!canWrite)" in PS, "the shared secret cannot authorize a decision or a minute")
+T = GS.split("function tick_")[1].split("var LOG_COLS")[0]
+ok(T.count(".setValue(") == 2 and "!== 'ismail'" in T and "setValue(true)" in T and "LockService" in T and "b.done" not in T, "the one exception: a tick on his own unfinished row, Done and its date only")
+ok('contentDescription = "A connection code is saved. It is hidden."' in CO and "code(" not in CO, "the connection screen shows dots, never the code")
 ok("Sheets.Spreadsheets.batchUpdate({ requests: requests }, id)" in GS and "updateCells" in GS and "appendCells" in GS, "decision and minute are a single atomic batch")
 ok("Your words are kept" in TH and 'if (err == null)' in TH, "called saved only after the sheet confirmed it")
 ok("It does not release anything by itself" in TH and '"Yes, approve"' in TH, "approving asks once more and says what it does")
@@ -92,7 +95,8 @@ ok("It does not release anything by itself" in TH and '"Yes, approve"' in TH, "a
 # ---- progress (B04, SIN-A08.06) ----
 PP = R("projects/ProjectProgress.kt")
 ok("getSheetByName('Project Checklist')" in GS and "getValue" not in GS.split("function checklist_")[1].split("var LOG_COLS")[0].replace("getDisplayValues", ""), "the checklist is only read")
-ok("ProjectSheets.send" not in PP and "if (p.steps.isEmpty()) emptyList() else listOf(\"Progress\")" in UI, "Progress shows only where there is a checklist, and changes nothing")
+ok(UI.count("refreshRow(c, b)") == 4 and "if (s.mine) card.addView(ProjectsUi.finishButton" in PP, "Refresh is at the top of every list, and only his own rows have a tick")
+ok("ProjectSheets.send" not in PP and "if (p.steps.isEmpty()) emptyList() else listOf(\"Progress\")" in UI, "Progress shows only where there is a checklist")
 
 # ---- notifications ----
 ok("if (!ProjectSheets.connected(ctx)) return" in NO and "first || fresh.size > 3" in NO and "VISIBILITY_PRIVATE" in NO, "bell notifications: only when connected, no flood, private on the lock screen")
@@ -106,7 +110,7 @@ for w in ('openGear("group")', 'openGear("send")', 'openGear("knowledge")', "Bus
 prof = FB.split("private fun openProfileMenu")[1].split("private fun exportCsvNow")[0]
 for w in ('"header_gear"', '"header_menu"', '"info"', '"header_half"', '"header_min"'): ok(w in prof, "profile menu keeps the old title-bar button " + w)
 ok('"Customers", "chats_customers"' in FB and "chats_minutes" in FB and "chats_general" in FB, "Chats has three categories")
-for k in ("nav_projects", "nav_tools", "nav_bell", "nav_posts", "nav_audience", "projects_row", "projects_progress", "projects_who", "projects_refresh", "projects_sheet", "chats_customers", "chats_minutes", "chats_general", "look_mode"):
+for k in ("nav_projects", "nav_tools", "nav_bell", "nav_posts", "nav_audience", "projects_row", "projects_progress", "projects_who", "projects_refresh", "projects_tick", "projects_sheet", "chats_customers", "chats_minutes", "chats_general", "look_mode"):
     ok(HELP.count('"%s" to' % k) == 2, "help + title for " + k)
 
 # ---- colours: 4.5:1 for words, light and dark ----

@@ -1,3 +1,16 @@
+B05 – Refresh at the top, your own ticks, and a clear Connected (SIN-A08.07).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new:
+- Refresh is now at the top of Projects, of each project, of the Bell and of the project chats. Beside it you read when the sheets were last read.
+- Your own unfinished assignments show in the Bell. In the Bell and in Progress each has a button, I finished this: it ticks the assignment in the Project Checklist sheet with today's date. It works only on your own rows and cannot take a tick away.
+- That button needs the new version of your connection script. Until then it says Open the checklist and opens the sheet.
+- Connection: a saved code now shows as dots, with Connected and a Disconnect button. The code itself is never shown.
+- The reply engine and customer messages work as before.
+
+Package id and signing key are unchanged, so this installs over B04. The release file is SINNOGRAM_B05.apk.
+
 B04 – The progress of each project (SIN-A08.06).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

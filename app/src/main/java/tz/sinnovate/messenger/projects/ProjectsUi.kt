@@ -5,6 +5,7 @@
  *               read and marks a sheet that could not be read. Nothing is made up: before the sheets are connected it
  *               says so and offers Connect. A tap on a thread opens ProjectThreadActivity.
  * Created: 2026-12-24 (A099)
+ * Changed: 2026-12-25 (B05): Refresh stands at the top of every list, and the Bell shows his own assignments with a tick (SIN-A08.07).
  * Changed: 2026-12-25 (B04): Progress comes first in a project that has a checklist (SIN-A08.06).
  */
 package tz.sinnovate.messenger
@@ -32,6 +33,7 @@ object ProjectsUi {
     var openProject: String? = null
     private var tab = "Minutes"
     private var filter = "All"
+    private const val TASKS = "Your assignments"
 
     private fun dp(c: Context, v: Int) = UiKit.dp(c, v)
     private fun sp(c: Context, d: Float) = UiKit.textSize(c) + d
@@ -163,12 +165,26 @@ object ProjectsUi {
         return true
     }
 
-    private fun readAgain(c: Context, b: LinearLayout) {
-        val line = action(c, if (ProjectSheets.loading) "Reading…" else "Read the sheets again", 1) { ProjectSheets.refresh(c) }
+    // B05: at the top, so that nobody has to scroll for it. It says when the sheets were read, or why they were not.
+    private fun refreshRow(c: Context, b: LinearLayout) {
+        val r = rowOf(c)
+        val bad = ProjectSheets.error.isNotEmpty()
+        r.addView(words(c, if (bad) ProjectSheets.error else readLine(c), -2f, if (bad) Look.badText else Look.sub), rest().apply { rightMargin = dp(c, 10) })
+        val line = action(c, if (ProjectSheets.loading) "Reading…" else "Refresh", 1) { ProjectSheets.refresh(c) }
+        line.setPadding(dp(c, 18), dp(c, 8), dp(c, 18), dp(c, 8))
         InfoMode.mark(line, "projects_refresh")
-        b.addView(line, wide(top = dp(c, 14)))
-        if (ProjectSheets.error.isNotEmpty())
-            b.addView(words(c, ProjectSheets.error, -2f, Look.badText), wide(top = dp(c, 6)))
+        r.addView(line, LinearLayout.LayoutParams(W, W))
+        b.addView(r, wide(bottom = dp(c, 12)))
+    }
+
+    // B05: finishes one of his own assignments. With an older connection script it opens the checklist instead.
+    fun finishButton(c: Context, p: ProjectBoard.Project, s: ProjectBoard.Step): View {
+        val can = ProjectSheets.canTick
+        val label = if (!can) "Open the checklist" else if (ProjectSheets.ticking == s) "Saving…" else "I finished this"
+        return action(c, label, 1) {
+            if (!can) ProjectSheets.board?.project(ProjectBoard.SHARED)?.url?.takeIf { it.isNotBlank() }?.let { openLink(c, it) }
+            else ProjectSheets.tick(c, p, s) { err -> Toast.makeText(c, if (err == null) "Ticked in the sheet" else "Not ticked. $err", Toast.LENGTH_LONG).show() }
+        }.also { it.contentDescription = "$label: ${s.title}"; InfoMode.mark(it, "projects_tick") }
     }
 
     // [P002] Home (B03): the projects that need you most, each with its count; before the sheets are read, what to do
@@ -224,14 +240,16 @@ object ProjectsUi {
             b.addView(p, wide(bottom = dp(c, 10)))
         }
         if (notReady(c, b)) return
+        refreshRow(c, b)
         val needs = ProjectSheets.needs()
-        val groups = listOf("All") + needs.map { it.second.group }.distinct()
+        val tasks = ProjectSheets.mine()
+        val groups = listOf("All") + needs.map { it.second.group }.distinct() + (if (tasks.isEmpty()) emptyList() else listOf(TASKS))
         if (filter !in groups) filter = "All"
-        if (needs.isNotEmpty()) {
+        if (needs.isNotEmpty() || tasks.isNotEmpty()) {
             val chips = rowOf(c)
             groups.forEach { g ->
                 val on = g == filter
-                val n = if (g == "All") needs.size else needs.count { it.second.group == g }
+                val n = if (g == "All") needs.size + tasks.size else if (g == TASKS) tasks.size else needs.count { it.second.group == g }
                 chips.addView(TextView(c).apply {
                     text = "$g $n"; typeface = Look.bold; gravity = Gravity.CENTER; minHeight = dp(c, 44)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(c, -1f)); setPadding(dp(c, 14), 0, dp(c, 14), 0)
@@ -243,7 +261,7 @@ object ProjectsUi {
             b.addView(HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(chips) }, wide(bottom = dp(c, 12)))
         }
         val shown = needs.filter { filter == "All" || it.second.group == filter }
-        if (needs.isEmpty()) b.addView(panel(c).apply {
+        if (needs.isEmpty() && tasks.isEmpty()) b.addView(panel(c).apply {
             addView(words(c, "Nothing needs you now", 1f, heading = true))
             addView(words(c, readLine(c), -1f, Look.sub), wide(top = dp(c, 4)))
         }, wide())
@@ -264,8 +282,17 @@ object ProjectsUi {
             tap(p, "${ProjectBoard.codeOf(i.project)}. ${i.title}. ${n.label}") { openThread(c, i) }
             b.addView(p, wide(bottom = dp(c, 10)))
         }
+        if (filter == "All" || filter == TASKS) tasks.forEach { (project, s) ->
+            val p = panel(c, 14, 13).apply { orientation = LinearLayout.HORIZONTAL }
+            p.addView(codeTile(c, project.code))
+            val t = column(c)
+            t.addView(words(c, s.title, 0.5f, bold = true))
+            t.addView(words(c, listOf(s.milestone, s.note).filter { it.isNotBlank() }.joinToString(". "), -2f, Look.sub), wide(top = dp(c, 2)))
+            t.addView(finishButton(c, project, s), wide(top = dp(c, 10)))
+            p.addView(t, rest().apply { leftMargin = dp(c, 12) })
+            b.addView(p, wide(bottom = dp(c, 10)))
+        }
         b.addView(words(c, "Everyday talk between the AIs stays in the threads. It does not ring here.", -2f, Look.sub), wide(top = dp(c, 4)))
-        readAgain(c, b)
     }
 
     // [P004] Projects: what they all share on top, then one row per project
@@ -273,6 +300,7 @@ object ProjectsUi {
         if (openProject != null && ProjectSheets.board?.project(openProject!!) != null) { project(c, b, redraw); return }
         openProject = null
         if (notReady(c, b)) return
+        refreshRow(c, b)
         val board = ProjectSheets.board ?: return
         val today = ProjectSheets.today(); val now = System.currentTimeMillis()
         board.project(ProjectBoard.SHARED)?.let { s ->
@@ -314,7 +342,6 @@ object ProjectsUi {
             if (n < rows.size - 1) list.addView(hair(c))
         }
         b.addView(list, wide())
-        readAgain(c, b)
         b.addView(action(c, "Connection", 1) { connect(c) }, wide(top = dp(c, 8)))
     }
 
@@ -326,6 +353,7 @@ object ProjectsUi {
         val names = if (shared) listOf("Minutes", "Rules", "Closed") else (if (p.steps.isEmpty()) emptyList() else listOf("Progress")) + listOf("Minutes", "Direction", "Concerns", "Closed")
         if (tab !in names) tab = "Minutes"
         b.addView(tabs(c, names, tab) { tab = it; redraw() }, wide(bottom = dp(c, 14)))
+        refreshRow(c, b)
         if (!p.ok) b.addView(panel(c).apply {
             addView(words(c, ProjectBoard.statusLine(p, today, System.currentTimeMillis()), 0f, Look.badText, bold = true))
             addView(words(c, p.error, -1f, Look.sub), wide(top = dp(c, 4)))
@@ -362,6 +390,7 @@ object ProjectsUi {
         if (notReady(c, b)) return
         val today = ProjectSheets.today()
         val board = ProjectSheets.board ?: return
+        refreshRow(c, b)
         val groups = board.projects.filter { (it.key == ProjectBoard.SHARED) == general }.map { p -> p to p.items.filter { !ProjectBoard.isClosed(it) } }.filter { it.second.isNotEmpty() }
             .sortedByDescending { (_, items) -> items.count { ProjectBoard.needOf(it, today) != null } }
         if (groups.isEmpty()) b.addView(words(c, if (general) "No open threads that touch all projects." else "No open project discussions.", 0f, Look.sub), wide(bottom = dp(c, 10)))
@@ -388,7 +417,6 @@ object ProjectsUi {
             b.addView(list, wide(bottom = dp(c, 10)))
         }
         if (general) b.addView(action(c, "Start a new thread", 1) { newThread(c, ProjectBoard.SHARED) }, wide())
-        readAgain(c, b)
     }
 
     // Underlined tabs, as in the SVT app

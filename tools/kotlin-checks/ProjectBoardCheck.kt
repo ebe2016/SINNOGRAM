@@ -37,5 +37,7 @@ fun main() {
     ok(ProjectBoard.stepsFor(steps, "Not finished", "", t).size == 2 && ProjectBoard.stepsFor(steps, "Everything", "", t).size == 3 && ProjectBoard.stepsFor(steps, "Everything", "Grok", t).size == 1, "the buttons, and who does the work")
     ok(ProjectBoard.stepsFor(steps, "Ongoing", "", "2026-12-26").isEmpty() && ProjectBoard.stepsFor(steps, "Ongoing", "", "2026-12-27").size == 1, "ongoing begins on its first day")
     ok(ProjectBoard.percent(steps) == 33 && ProjectBoard.doneLine(steps) == "1 of 3 finished" && ProjectBoard.doneLine(steps.take(1)) == "All finished", "how much is finished")
+    val bd = ProjectBoard.Board(listOf(ProjectBoard.Project("X", "X", "", true, "", 0, emptyList(), emptyList(), steps)), 0)
+    ok(bd.mine().size == 1 && bd.ticked("X", steps[1]).mine().isEmpty() && bd.ticked("Y", steps[1]).mine().size == 1 && bd.ticked("X", steps[1]).projects[0].steps[0] == steps[0], "a tick finishes his own row and no other")
     if (bad > 0) { println("$bad failed"); kotlin.system.exitProcess(1) }
 }
