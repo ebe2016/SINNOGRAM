@@ -9,11 +9,15 @@
   "crm_leads_sync.json",
   "customer_registrations.json",
   "customer_state.json",
+  "finding_extras.json",
   "group_add_after_reply.json",
   "group_check_report.txt",
   "group_invited.json",
   "group_joined.json",
   "idea_camera.jpg",
+  "idea_scan.jpg",
+  "index.json",
+  "knowledge_center_proposals.json",
   "log.jsonl",
   "officer.json",
   "profile.jpg",
@@ -103,6 +107,8 @@
   "sinno_instruction_supervision",
   "sinno_messenger",
   "sinno_messenger_chats",
+  "sinno_project_sheets",
+  "sinno_projects_rang",
   "sinno_secure",
   "sinno_setup_scan",
   "sinno_stats",
@@ -213,6 +219,7 @@
   "log_migrated_a045",
   "log_restored",
   "log_sync_status",
+  "look_mode",
   "ma_popup",
   "ma_quiet_end",
   "ma_quiet_on",
@@ -313,5 +320,5 @@
   "work_days_only"
  ],
  "signing_block_sha256": "5e2fab3b90cc978746eaca9b35c3c3f29bedc5cdc7dc6df24873c9c8dbbc6cdf",
- "version_code": 90
+ "version_code": 99
 }

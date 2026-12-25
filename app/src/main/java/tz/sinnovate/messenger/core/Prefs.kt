@@ -593,6 +593,11 @@ class Prefs(ctx: Context) {
     var panelTab: String
         get() = str("panel_tab", "home")
         set(v) = put("panel_tab", v)
+
+    // SIN-A07 (A099): light, dark or the same as the phone
+    var lookMode: String
+        get() = str("look_mode", Look.MODE_DEVICE)
+        set(v) = put("look_mode", v)
     // A063: the Inbox list used last (Waiting, Officer or Handled)
     var inboxTab: String
         get() = str("inbox_tab", "waiting")

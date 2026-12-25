@@ -29,7 +29,7 @@ import android.widget.Toast
 import androidx.browser.customtabs.CustomTabsIntent
 import java.util.concurrent.Executors
 
-class SignUpActivity : Activity() {
+class SignUpActivity : LookActivity() {
 
     companion object {
         const val EXTRA_FIRST = "first_launch"

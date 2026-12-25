@@ -3,16 +3,18 @@
   File: themes.xml
   Purpose: App theme for SINNO MESSENGER.
   What it does: Uses the built-in Material light theme without an action bar (the app draws
-                its own green title bar) and colours the status bar and controls green.
+                its own title bar) and colours the status bar and controls blue (SIN-A08, A099).
+                values-night/themes.xml is the dark twin.
   Created: 2026-12-05
 -->
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:colorPrimary">#128C7E</item>
-        <item name="android:colorPrimaryDark">#075E54</item>
-        <item name="android:colorAccent">#128C7E</item>
-        <item name="android:statusBarColor">#075E54</item>
-        <item name="android:windowBackground">#F0F2F5</item>
+        <item name="android:colorPrimary">#1558A8</item>
+        <item name="android:colorPrimaryDark">#1558A8</item>
+        <item name="android:colorAccent">#1558A8</item>
+        <item name="android:statusBarColor">#1558A8</item>
+        <item name="android:windowBackground">#F3F6FA</item>
+        <item name="android:fontFamily">@font/jakarta_regular</item>
     </style>
 
     <!-- A068 (2026-12-10): see-through version for "SINNOGRAM — save post", so only the save box

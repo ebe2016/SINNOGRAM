@@ -34,7 +34,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
-class AiRuleActivity : Activity() {
+class AiRuleActivity : LookActivity() {
 
     companion object { private const val REQ_CONTACTS = 7101 }
 
@@ -261,8 +261,8 @@ class AiRuleActivity : Activity() {
         InfoMode.mark(sd, "ar_send")
         val warn = UiKit.label(this, "⚠ Sending the same message to many chats can get a WhatsApp number restricted or banned. " +
             "Keep the pool small and send only to people who know you. The phone must stay unlocked while it sends.",
-            0.85f, true, 0xFF8A5200.toInt())
-        warn.setBackgroundColor(0xFFFFF4E0.toInt())
+            0.85f, true, Look.warnText)
+        warn.setBackgroundColor(Look.warnBg)
         val pad = UiKit.dp(this, 8); warn.setPadding(pad, pad, pad, pad)
         sd.addView(warn)
         sd.addView(muted("One chat at a time, ${prefs.cbDelayMin}–${prefs.cbDelayMax} s apart, at most ${prefs.cbBatchCap} people " +

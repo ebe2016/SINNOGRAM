@@ -121,7 +121,7 @@ object InfoMode {
             text = "i"
             gravity = Gravity.CENTER
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, TextScale.sp(ctx, 13f))
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             contentDescription = "Info"
             tag = "sinno_info_btn"
             if (onDark) setTag(R.id.info_on_dark, true)
@@ -139,18 +139,18 @@ object InfoMode {
         val stroke = when {
             onDark && on -> 0xFFFFFFFF.toInt()
             onDark -> 0x99FFFFFF.toInt()
-            on -> 0xFF128C7E.toInt()
+            on -> Look.fill
             else -> 0x9966727F.toInt()
         }
         val fill = when {
             onDark && on -> 0x33FFFFFF
-            on -> 0x33128C7E
+            on -> Look.stroke
             else -> Color.TRANSPARENT
         }
         v.setTextColor(when {
             onDark -> 0xFFFFFFFF.toInt()
-            on -> 0xFF075E54.toInt()
-            else -> 0xFF66727F.toInt()
+            on -> Look.brandText
+            else -> Look.sub
         })
         v.background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
@@ -165,7 +165,7 @@ object InfoMode {
         if (keyOf(v) == null) return
         v.foreground = GradientDrawable().apply {
             setColor(Color.TRANSPARENT)
-            setStroke(dp(v.context, 1), 0x55128C7E)
+            setStroke(dp(v.context, 1), Look.stroke)
             cornerRadius = dp(v.context, 8).toFloat()
         }
     }
@@ -261,7 +261,7 @@ class InfoLayer(ctx: Context) : FrameLayout(ctx) {
     private val dimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99000000.toInt() }
     private val holePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = 0xFF128C7E.toInt()
+        color = Look.fill
         strokeWidth = resources.displayMetrics.density * 3
     }
     private val hole = RectF()
@@ -284,17 +284,17 @@ class InfoLayer(ctx: Context) : FrameLayout(ctx) {
         visibility = GONE
         card.orientation = LinearLayout.VERTICAL
         card.background = GradientDrawable().apply {
-            setColor(Color.WHITE)
+            setColor(Look.card)
             cornerRadius = dp(12).toFloat()
-            setStroke(dp(1), 0x33128C7E)
+            setStroke(dp(1), Look.stroke)
         }
         val p = dp(12)
         card.setPadding(p, p, p, p)
         card.elevation = dp(8).toFloat()
-        titleTv.setTextColor(0xFF075E54.toInt())
-        titleTv.typeface = android.graphics.Typeface.DEFAULT_BOLD
-        bodyTv.setTextColor(0xFF1F2A2E.toInt())
-        countTv.setTextColor(0xFF66727F.toInt())
+        titleTv.setTextColor(Look.brandText)
+        titleTv.typeface = Look.bold
+        bodyTv.setTextColor(Look.ink)
+        countTv.setTextColor(Look.sub)
         nav.orientation = LinearLayout.HORIZONTAL
         nav.gravity = Gravity.END
         card.addView(countTv)

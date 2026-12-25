@@ -72,13 +72,13 @@ internal class UpdatePullPanel(
     // A075 (2026-12-12): pulling down also shows a search box at the top; tapping it opens 🔍 Search SINNOGRAM
     private val searchBox = TextView(context).apply {
         text = "🔍  Search settings, chats, messages, courses…"
-        setTextColor(0xFF5F6B7A.toInt())
+        setTextColor(Look.sub)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize())
         minHeight = dp(46)
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(16), dp(8), dp(16), dp(8))
         background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(Color.WHITE); cornerRadius = dp(23).toFloat(); setStroke(dp(2), 0xFF128C7E.toInt())
+            setColor(Look.card); cornerRadius = dp(23).toFloat(); setStroke(dp(2), Look.fill)
         }
         isClickable = true; isFocusable = true
         contentDescription = "Search SINNOGRAM"
@@ -87,7 +87,7 @@ internal class UpdatePullPanel(
     }
 
     init {
-        setBackgroundColor(0xFFDDF3EC.toInt())          // mint, under the teal header
+        setBackgroundColor(Look.tint)          // mint, under the teal header
         clipChildren = true
         contentDescription = "Update panel"
         content.addView(searchBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -126,8 +126,8 @@ internal class UpdatePullPanel(
         setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize())
         setTextColor(if (primary) Color.WHITE else UiKit.GREEN_DARK)
         background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(if (primary) UiKit.GREEN_DARK else Color.WHITE)
-            setStroke(dp(1), UiKit.GREEN_DARK)
+            setColor(if (primary) Look.fill else Look.card)
+            setStroke(dp(1), Look.fill)
             cornerRadius = dp(10).toFloat()
         }
         setOnClickListener { if (!InfoMode.on) onClick() }

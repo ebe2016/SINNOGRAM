@@ -21,7 +21,7 @@ import java.io.File
 import java.util.concurrent.Executors
 import java.util.zip.ZipInputStream
 
-class ImportActivity : Activity() {
+class ImportActivity : LookActivity() {
 
     private val io = Executors.newSingleThreadExecutor()
     private lateinit var body: LinearLayout

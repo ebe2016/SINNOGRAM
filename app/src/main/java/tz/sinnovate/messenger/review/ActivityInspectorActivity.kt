@@ -27,7 +27,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.concurrent.Executors
 
-class ActivityInspectorActivity : Activity() {
+class ActivityInspectorActivity : LookActivity() {
 
     companion object {
         private const val EX_CHAT = "chat"
@@ -175,12 +175,12 @@ class ActivityInspectorActivity : Activity() {
     private fun stepRow(s: ActivityTrace.Step): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(8), dp(6), dp(8), dp(6))
-        background = GradientDrawable().apply { setColor(0xFFF6F8F9.toInt()); cornerRadius = dp(8).toFloat() }
+        background = GradientDrawable().apply { setColor(Look.soft); cornerRadius = dp(8).toFloat() }
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             .apply { setMargins(0, dp(3), 0, dp(3)) }
         addView(TextView(context).apply {
             text = icon(s.status) + "  " + ActivityTrace.kindLabel(s.kind) + ": " + s.title
-            setTextColor(colour(s.status)); typeface = Typeface.DEFAULT_BOLD
+            setTextColor(colour(s.status)); typeface = Look.bold
             setTextSize(TypedValue.COMPLEX_UNIT_SP, ts() - 1f)
         })
         if (s.detail.isNotBlank()) {

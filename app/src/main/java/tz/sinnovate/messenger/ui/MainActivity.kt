@@ -14,11 +14,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 
-class MainActivity : Activity() {
+class MainActivity : LookActivity() {
 
     companion object {
         // Set when the main screen comes to the front (HomeLaunch checks it after a floating-icon tap)
         @Volatile var lastShownAt = 0L
+
+        const val EXTRA_BELL = "tz.sinnovate.messenger.SHOW_BELL"     // SIN-A08.02: a notification opens the Bell
 
         // Shared by the launcher shortcuts and the floating icon: one launch path (A024)
         fun openHome(ctx: Context): Boolean = HomeLaunch.open(ctx)
@@ -38,6 +40,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        Look.sync(this)
+        openBell(intent)
         if (isOpenFloater(intent)) openFloater(rebuild = false)
         attachHome()
         TextScale.bind(this) { if (home == null) attachHome() else home?.rebuildFromScale() }
@@ -55,6 +59,7 @@ class MainActivity : Activity() {
         setIntent(intent)
         lastShownAt = System.currentTimeMillis()
         HomeLaunch.clearNotification(this)
+        openBell(intent)
         if (isOpenFloater(intent)) openFloater(rebuild = true)
     }
 
@@ -147,6 +152,12 @@ class MainActivity : Activity() {
         if (resultCode != RESULT_OK || uri == null) { afterFirstRun(); return }
         backupBusy = true
         BackupUi.onPicked(this, uri) { backupBusy = false; afterFirstRun() }
+    }
+
+    private fun openBell(i: Intent?) {
+        if (i?.getBooleanExtra(EXTRA_BELL, false) != true) return
+        i.removeExtra(EXTRA_BELL)
+        prefs.panelTab = NavShell.BELL
     }
 
     private fun attachHome() {

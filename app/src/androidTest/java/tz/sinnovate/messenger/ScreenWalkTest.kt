@@ -1,0 +1,197 @@
+/*
+ * File: ScreenWalkTest.kt (androidTest only – never part of the released app)
+ * Purpose: SIN-A08 – walks through the main screens on an emulator and takes a picture of each.
+ * What it does: Puts made-up projects in memory, opens Home, the Bell, Projects, one project, a thread, the three Chats
+ *               categories, every tool, Settings and the connection screen, checks the words that must be there, checks Back,
+ *               and fails if a screen crashes or a place is missing. No real sheet, customer or key is used.
+ * Created: 2026-12-24 (A099)
+ */
+package tz.sinnovate.messenger
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.io.FileOutputStream
+
+@RunWith(AndroidJUnit4::class)
+class ScreenWalkTest {
+    private val ins = InstrumentationRegistry.getInstrumentation()
+    private val ctx = ins.targetContext
+    private val look = InstrumentationRegistry.getArguments().getString("look") ?: "light"
+    private var n = 0
+
+    private fun item(project: String, id: String, req: String, scope: String, ai: String, status: String, approval: String, next: String = "",
+                     blockers: String = "", due: String = "", capability: String = "Accept", minutes: List<ProjectBoard.Minute> = emptyList()) =
+        ProjectBoard.Item(project, id, req, scope, ai, capability, "A made-up reason.", blockers, "It works in the test.", due, status, "", "", "ChatGPT", "", next,
+            approval, "Acknowledged", "Read and understood. This is a made-up reply.", minutes)
+
+    private fun board(): ProjectBoard.Board {
+        val now = System.currentTimeMillis()
+        fun p(key: String, name: String, items: List<ProjectBoard.Item>, ok: Boolean = true) = ProjectBoard.Project(key, name, "https://example.invalid/$key", ok, if (ok) "" else "Made-up: no access", now - 60_000, items)
+        val said = ProjectBoard.Minute(1, "24 Dec 2026, 10:00", "Ismail", "Claude", "Go ahead with step one.", "Approved", "Claude")
+        return ProjectBoard.Board(listOf(
+            ProjectBoard.Project(ProjectBoard.SHARED, "Shared by all projects", "https://example.invalid/all", true, "", now, listOf(
+                item("ALL", "ALL-MIN-001", "", "Agree one colour for every app", "Grok", "Open", "Not needed", minutes = listOf(said.copy(from = "Grok", next = "Ismail", kind = "Answer")))),
+                listOf(ProjectBoard.Rule("GOV-001", "Authority", "A made-up rule text."))),
+            p("ERMS", "Example helper", listOf(
+                item("ERMS", "ERM-ASG-1", "ERM-X01", "Take the example key out of the code. More words follow.", "Claude", "Proposed", "Pending approval", blockers = "A made-up concern."),
+                item("ERMS", "ERM-ASG-2", "ERM-X02", "Review the example build steps", "ChatGPT", "In progress", "Scope approved", next = "ChatGPT reads it"),
+                item("ERMS", "ERM-ASG-3", "ERM-X03", "Old finished example", "Grok", "Closed", "Closed approved"))),
+            p("SIN", "Example messenger", listOf(item("SIN", "SIN-ASG-1", "SIN-X01", "Accept the example screens", "Claude", "Completed", "Scope approved"),
+                item("SIN", "SIN-ASG-2", "SIN-X02", "An example that Ismail answered", "Claude", "Proposed", "Pending approval", minutes = listOf(said)))),
+            p("PEP", "Example forms", listOf(item("PEP", "PEP-ASG-1", "PEP-X01", "Example upload that is stuck", "Grok", "Blocked", "Scope approved"),
+                item("PEP", "PEP-ASG-2", "PEP-X02", "Example that is late", "Grok", "In progress", "Scope approved", due = "2026-01-01"))),
+            p("SCR", "Example reader", emptyList(), ok = false)), now - 60_000)
+    }
+
+    private fun show(b: ProjectBoard.Board?, write: Boolean = b != null) {
+        ProjectSheets::class.java.getDeclaredField("board").apply { isAccessible = true }.set(ProjectSheets, b)
+        // Test-only in-memory fixture; production writes still require the verified owner.
+        ProjectSheets::class.java.getDeclaredField("canWrite").apply { isAccessible = true }.setBoolean(ProjectSheets, write)
+    }
+
+    private fun words(v: View): String = when {
+        v.visibility != View.VISIBLE -> ""
+        v is TextView -> v.text.toString() + "\n"
+        v is ViewGroup -> (0 until v.childCount).joinToString("") { words(v.getChildAt(it)) }
+        else -> ""
+    }
+
+    private fun shot(name: String, vararg must: String) {
+        ins.waitForIdleSync(); Thread.sleep(900)
+        n += 1
+        val dir = File(ctx.getExternalFilesDir(null), "ui-check").apply { mkdirs() }
+        ins.uiAutomation.takeScreenshot()?.let { bmp -> FileOutputStream(File(dir, "%s-%02d-%s.png".format(look, n, name))).use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) } }
+        var all = ""
+        ins.runOnMainSync { all = App.top?.window?.decorView?.let { words(it) } ?: "" }
+        must.forEach { assertTrue("$name should show \"$it\" but shows:\n$all", all.contains(it)) }
+    }
+
+    private fun open(tab: String) {
+        ins.runOnMainSync { Prefs(ctx).panelTab = tab }
+        val i = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        ctx.startActivity(i)
+        ins.waitForIdleSync(); Thread.sleep(900)
+        ins.runOnMainSync { App.top?.let { SetupScanUi.release(it) } }      // the setup reminder of an empty phone
+    }
+
+    private fun tapWords(s: String) {
+        var hit: View? = null
+        fun find(v: View) { if (hit != null || v.visibility != View.VISIBLE) return
+            if (v is TextView && v.text.toString() == s || v.contentDescription?.toString()?.startsWith(s) == true && v.isClickable) { hit = v; return }
+            if (v is ViewGroup) for (k in 0 until v.childCount) find(v.getChildAt(k)) }
+        ins.runOnMainSync {
+            find(App.top!!.window.decorView)
+            var v = hit
+            while (v != null && !v.hasOnClickListeners()) v = v.parent as? View
+            assertTrue("could not tap $s", v != null)
+            v!!.performClick()
+        }
+        ins.waitForIdleSync(); Thread.sleep(500)
+    }
+
+    @Test fun walk() {
+        // first-run cards out of the way
+        ins.runOnMainSync {
+            FirstRun.done(ctx); AuthStore.setPromptShown(ctx)
+            Prefs(ctx).lookMode = Look.MODE_DEVICE; Look.apply(ctx, Look.MODE_DEVICE)
+            Prefs(ctx).profName = "Test Person"
+        }
+        show(null)
+        open(NavShell.TAB_HOME); shot("home-not-connected", "Connect your project sheets", "Chats", "Projects", "Tools")
+        show(board())
+        open(NavShell.TAB_HOME); shot("home", "5 things need you", "Train AI", "Posts", "Audience", "Images")
+        tapWords("Bell."); shot("bell", "What needs you", "Approve", "Accept the work", "Blocked", "Late", "It does not ring here")
+        tapWords("Projects"); shot("projects", "3 of 4 sheets are up to date", "Shared by all projects", "Example helper")
+        tapWords("Example helper"); shot("project", "Your turn", "Waiting for someone else", "Start a new thread")
+        tapWords("Concerns"); shot("project-concerns", "A made-up concern.")
+        tapWords("Closed"); shot("project-closed", "Old finished example")
+        ins.runOnMainSync { App.top!!.onBackPressed() }; shot("back-to-projects", "Shared by all projects")
+        open(NavShell.TAB_WAITING); shot("chats-customers", "Customers", "Projects", "General", "Nobody is waiting")
+        tapWords("Projects (4)"); shot("chats-projects", "Open project", "Take the example key out of the code")
+        tapWords("General (1)"); shot("chats-general", "Agree one colour for every app")
+        open(NavShell.TOOLS); shot("tools", "Group check", "Knowledge and courses", "Daily stats", "App settings")
+        tapWords("Train AI"); shot("train-ai")
+        ins.runOnMainSync { App.top!!.onBackPressed() }; shot("back-to-tools", "Group check")
+        listOf(NavShell.POSTS, NavShell.AUDIENCE, NavShell.IMAGES, NavShell.COLLECTION, NavShell.TAB_QUICK, NavShell.TAB_OFFICER, NavShell.TAB_HANDLED, NavShell.TAB_LEADS)
+            .forEach { open(it); shot(it) }
+        open(NavShell.TAB_HOME); tapWords("Quick actions"); shot("quick-actions", "Create post")
+        open(NavShell.TAB_HOME); tapWords("Profile"); shot("profile-menu", "All modules", "Settings for this screen", "Half screen")
+        ProjectThreadActivity.open(ctx, "ERMS", "ERM-ASG-1"); shot("thread", "Minutes, ERM-X01", "You, to approve", "Approve", "Write an answer", "Reject")
+        tapWords("Approve"); shot("thread-confirm")
+        ins.runOnMainSync { App.top!!.finish() }
+        show(board(), false)
+        ProjectThreadActivity.open(ctx, "ERMS", "ERM-ASG-1")
+        shot("thread-read-only", "Owner Google sign-in required", "Open source sheet to record a decision")
+        ins.runOnMainSync { App.top!!.finish() }
+        show(board())
+        ProjectThreadActivity.open(ctx, "SIN", "SIN-ASG-2"); shot("thread-answered", "Go ahead with step one.", "Claude")
+        ProjectConnectActivity.open(ctx); shot("connect", "Paste the connection code")
+        SettingsActivity.open(ctx, "text", ""); shot("settings", "Light or dark")
+        assertTrue(NavShell.BAR.size == 5)
+    }
+
+    // Exercise the actual Settings selector and native resources, including Android 8–11.
+    @Test fun chooseAppearanceAndReopen() {
+        ins.runOnMainSync {
+            FirstRun.done(ctx); AuthStore.setPromptShown(ctx)
+            Prefs(ctx).lookMode = Look.MODE_DEVICE
+            Look.apply(ctx, Look.MODE_DEVICE)
+        }
+        open(NavShell.TAB_HOME)
+        SettingsActivity.open(ctx, "text", "")
+        ins.waitForIdleSync(); Thread.sleep(1200)
+        fun choose(index: Int, mode: String, wantDark: Boolean) {
+            ins.runOnMainSync {
+                fun find(v: View): android.widget.Spinner? {
+                    if (v is android.widget.Spinner && v.contentDescription?.toString()?.contains("Same as my phone, Light, Dark") == true) return v
+                    if (v is ViewGroup) for (j in 0 until v.childCount) find(v.getChildAt(j))?.let { return it }
+                    return null
+                }
+                val selector = find(App.top!!.window.decorView)
+                assertTrue("all three appearance settings must exist", selector != null)
+                selector!!.setSelection(index)
+            }
+            // Native per-app configuration is applied asynchronously on Android 12+.
+            // Wait for BOTH the visible activity theme and palette, not a fixed delay.
+            var matched = false
+            val deadline = android.os.SystemClock.uptimeMillis() + 12_000
+            do {
+                ins.waitForIdleSync()
+                ins.runOnMainSync {
+                    val configuration = App.top?.resources?.configuration?.uiMode
+                    val visibleDark = configuration?.let { (it and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES }
+                    matched = Prefs(ctx).lookMode == mode && Look.dark == wantDark && visibleDark == wantDark
+                }
+                if (!matched) Thread.sleep(250)
+            } while (!matched && android.os.SystemClock.uptimeMillis() < deadline)
+            ins.runOnMainSync {
+                assertTrue("saved appearance $mode", Prefs(ctx).lookMode == mode)
+                assertTrue("resolved palette $mode: expected=$wantDark actual=${Look.dark}", Look.dark == wantDark)
+                val dark = App.top!!.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                assertTrue("native activity resources $mode: expected=$wantDark actual=$dark", (dark == android.content.res.Configuration.UI_MODE_NIGHT_YES) == wantDark)
+            }
+        }
+        choose(1, Look.MODE_LIGHT, false)
+        choose(2, Look.MODE_DARK, true)
+        open(NavShell.TAB_HOME)
+        ins.runOnMainSync {
+            assertTrue("theme saved across screen restart", Prefs(ctx).lookMode == Look.MODE_DARK && Look.dark)
+        }
+        SettingsActivity.open(ctx, "text", "")
+        ins.waitForIdleSync(); Thread.sleep(1200)
+        // ui-check.sh independently sets the emulator's system night mode before
+        // each run. Never derive the expected result from the forced-dark app.
+        choose(0, Look.MODE_DEVICE, look == "dark")
+        ins.runOnMainSync { App.top?.finish() }
+    }
+
+}

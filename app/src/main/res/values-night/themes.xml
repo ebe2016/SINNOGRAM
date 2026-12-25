@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  File: themes.xml
+  Purpose: The dark twin of the app theme (SIN-A07 / SIN-A08).
+  What it does: Uses the built-in Material dark theme without an action bar (the app draws
+                its own title bar) and colours the status bar and controls blue (SIN-A08, A099).
+  Created: 2026-12-24 (A099)
+-->
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#0F437F</item>
+        <item name="android:colorPrimaryDark">#0F437F</item>
+        <item name="android:colorAccent">#A6CFF8</item>
+        <item name="android:statusBarColor">#0F437F</item>
+        <item name="android:windowBackground">#0D151E</item>
+        <item name="android:colorBackground">#182431</item>
+        <item name="android:colorBackgroundFloating">#182431</item>
+        <item name="android:fontFamily">@font/jakarta_regular</item>
+    </style>
+</resources>

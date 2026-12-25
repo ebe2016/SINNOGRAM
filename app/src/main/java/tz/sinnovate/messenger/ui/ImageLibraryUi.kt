@@ -88,7 +88,7 @@ object ImageLibraryUi {
         studio.addView(studioStatus)
 
         val polishRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false
             setPadding(0, dp(6), 0, 0)
         }
         lateinit var polishBtn: android.widget.Button
@@ -180,7 +180,7 @@ object ImageLibraryUi {
 
         // Add image row (gallery + screenshot)
         val addRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false
             setPadding(0, dp(6), 0, 0)
         }
         addRow.addView(
@@ -229,7 +229,7 @@ object ImageLibraryUi {
         val replyCount = ImageLibraryStore.filterEntries(allEntries, ImageLibraryStore.FILTER_REPLY).size
 
         val chipRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false
             setPadding(0, dp(4), 0, dp(8))
         }
         val filters = listOf(
@@ -244,12 +244,12 @@ object ImageLibraryUi {
                 text = label
                 gravity = Gravity.CENTER
                 setTextColor(if (active) Color.WHITE else UiKit.GREEN_DARK)
-                typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                typeface = if (active) Look.bold else Look.regular
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 setPadding(dp(8), dp(6), dp(8), dp(6))
                 background = GradientDrawable().apply {
                     cornerRadius = dp(16).toFloat()
-                    setColor(if (active) UiKit.GREEN_DARK else 0xFFE6F4F1.toInt())
+                    setColor(if (active) Look.fill else Look.tint)
                 }
                 setOnClickListener {
                     activeFilter = key
@@ -275,7 +275,7 @@ object ImageLibraryUi {
                     setPadding(dp(10), dp(8), dp(10), dp(8))
                     background = GradientDrawable().apply {
                         cornerRadius = dp(10).toFloat()
-                        setColor(0xFFFFF8E1.toInt())
+                        setColor(Look.warnBg)
                         setStroke(dp(1), 0xFFFFE082.toInt())
                     }
                     layoutParams = LinearLayout.LayoutParams(
@@ -285,7 +285,7 @@ object ImageLibraryUi {
                 }
                 box.addView(UiKit.label(ctx, q.title, scale = 0.95f, bold = true))
                 box.addView(UiKit.label(ctx, q.prompt, scale = 0.85f, color = UiKit.MUTED))
-                val qRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6), 0, 0) }
+                val qRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; setPadding(0, dp(6), 0, 0) }
                 val runBtn = UiKit.button(ctx, "Generate (${AiImageStudio.providerLabel(q.provider).substringBefore(' ')})") {
                     val prov = q.provider.ifBlank { selectedProvider }
                     Toast.makeText(ctx.applicationContext, "Generating with ${AiImageStudio.providerLabel(prov)}…", Toast.LENGTH_SHORT).show()
@@ -329,7 +329,7 @@ object ImageLibraryUi {
             var i = 0
             while (i < images.size) {
                 val row = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.HORIZONTAL
+                    orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -363,14 +363,14 @@ object ImageLibraryUi {
             setPadding(dp(6), dp(6), dp(6), dp(6))
             background = GradientDrawable().apply {
                 cornerRadius = dp(10).toFloat()
-                setColor(0xFFF8FAFB.toInt())
-                setStroke(dp(1), 0xFFE2E8F0.toInt())
+                setColor(Look.soft)
+                setStroke(dp(1), Look.line)
             }
             setOnClickListener { showPreviewModal(ctx, prefs, io, entry, onRefresh) }
         }
         val iv = ImageView(ctx).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            setBackgroundColor(0xFFE2E8F0.toInt())
+            setBackgroundColor(Look.line)
         }
         val thumb = ImageLibraryStore.decodeThumbnail(ctx, entry, maxPx = 320)
         if (thumb != null) iv.setImageBitmap(thumb)

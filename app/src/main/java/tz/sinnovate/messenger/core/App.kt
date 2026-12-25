@@ -22,7 +22,9 @@ class App : Application() {
         AiAlerts.init(this)   // A034: AI failures for the 🔔 bell
         AiPolishIcon.install(this)   // ✨ AI polish icon on the text fields the user writes in
         ReplyReview.schedule(this)   // A060: hourly reply review + daily report (WorkManager; nothing if off)
-        MinutesInboxNotify.schedule(this)   // IN-002: notify when a minute needs Ismail
+        if (Prefs(this).lookMode != Look.MODE_DEVICE) Look.apply(this, Prefs(this).lookMode)
+        Look.sync(this)   // SIN-A08: light or dark, and the fonts, before anything is drawn
+        ProjectsNotify.schedule(this)   // SIN-A08.02: notify when a project needs Ismail
         // A087 (LRN-01): migrate the instructions into the register, sync with the Google Sheet every 30 min
         try { InstructionRegister.migrateIfNeeded(this); InstructionRegister.schedule(this); InstructionRegister.syncSoon(this) } catch (_: Exception) { }
         GroupGuardUpgrade.purgeIfNeeded(this)
@@ -51,6 +53,14 @@ class App : Application() {
             override fun onActivitySaveInstanceState(a: Activity, s: Bundle) {}
             override fun onActivityDestroyed(a: Activity) { drop(a) }
         })
+    }
+
+    // SIN-A07: the phone or the choice in Settings changed between light and dark
+    override fun onConfigurationChanged(c: android.content.res.Configuration) {
+        super.onConfigurationChanged(c)
+        val was = Look.dark
+        Look.sync(this)
+        if (was != Look.dark) Look.redrawPanel?.invoke()
     }
 
     companion object {

@@ -71,7 +71,7 @@ object KnowledgeCenterUi {
             )
         )
         val toolRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false
             setPadding(0, dp(8), 0, 0)
         }
         val shotBtn = UiKit.button(ctx, "📷 Screenshot & teach") {
@@ -140,7 +140,7 @@ object KnowledgeCenterUi {
         } else {
             for (item in cloudItems.take(25)) {
                 val box = itemBox(ctx)
-                box.addView(sourceBadge(ctx, KnowledgeCenterStore.sourceLabel(item.source), 0xFFE3F2FD.toInt(), 0xFF0D47A1.toInt()))
+                box.addView(sourceBadge(ctx, KnowledgeCenterStore.sourceLabel(item.source), Look.tint, Look.brandText))
                 if (item.reason.isNotBlank()) {
                     box.addView(UiKit.label(ctx, item.reason, scale = 0.82f, color = UiKit.MUTED))
                 }
@@ -149,7 +149,7 @@ object KnowledgeCenterUi {
                         setPadding(0, dp(4), 0, dp(6))
                     }
                 )
-                val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+                val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false }
                 row.addView(
                     UiKit.button(ctx, "Send to proposals ↓") {
                         KnowledgeCenterStore.sendToProposals(ctx, item)
@@ -197,7 +197,7 @@ object KnowledgeCenterUi {
         } else {
             for (p in proposals) {
                 val box = itemBox(ctx)
-                box.addView(sourceBadge(ctx, KnowledgeCenterStore.sourceLabel(p.source), 0xFFE8F5E9.toInt(), UiKit.GREEN_DARK))
+                box.addView(sourceBadge(ctx, KnowledgeCenterStore.sourceLabel(p.source), Look.okBg, UiKit.GREEN_DARK))
                 if (p.reason.isNotBlank()) {
                     box.addView(UiKit.label(ctx, p.reason, scale = 0.82f, color = UiKit.MUTED))
                 }
@@ -211,7 +211,7 @@ object KnowledgeCenterUi {
                 }
                 AiPolishIcon.attach(editor)   // ✨ AI polish icon
                 box.addView(editor)
-                val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+                val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false }
                 row.addView(
                     UiKit.button(ctx, "Accept") {
                         val edited = editor.text.toString().trim()
@@ -265,7 +265,7 @@ object KnowledgeCenterUi {
         } else {
             for (rule in approvedRules.takeLast(30).reversed()) {
                 val box = itemBox(ctx)
-                box.addView(sourceBadge(ctx, "${rule.id} · ${rule.source}", 0xFFF1F8E9.toInt(), UiKit.GREEN_DARK))
+                box.addView(sourceBadge(ctx, "${rule.id} · ${rule.source}", Look.okBg, UiKit.GREEN_DARK))
                 box.addView(UiKit.label(ctx, rule.text, scale = 0.9f, color = UiKit.INK).apply {
                     setPadding(0, dp(3), 0, dp(4))
                 })
@@ -503,8 +503,8 @@ object KnowledgeCenterUi {
             setPadding(dp(10), dp(8), dp(10), dp(8))
             background = GradientDrawable().apply {
                 cornerRadius = dp(10).toFloat()
-                setColor(0xFFF8FAFB.toInt())
-                setStroke(dp(1), 0xFFE2E8F0.toInt())
+                setColor(Look.soft)
+                setStroke(dp(1), Look.line)
             }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -518,7 +518,7 @@ object KnowledgeCenterUi {
         return TextView(ctx).apply {
             text = label
             setTextColor(fg)
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             setPadding(dp(8), dp(2), dp(8), dp(2))
             background = GradientDrawable().apply {

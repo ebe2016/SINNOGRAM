@@ -22,7 +22,7 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 
-class MistakeAlertsActivity : Activity() {
+class MistakeAlertsActivity : LookActivity() {
 
     companion object {
         private const val PICK_SOUND = 7820

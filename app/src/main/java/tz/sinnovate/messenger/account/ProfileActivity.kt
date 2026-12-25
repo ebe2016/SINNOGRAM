@@ -26,7 +26,7 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import java.util.concurrent.Executors
 
-class ProfileActivity : Activity() {
+class ProfileActivity : LookActivity() {
 
     companion object {
         const val EXTRA_SECTION = "section"       // profile, pin, backup, export
@@ -122,7 +122,7 @@ class ProfileActivity : Activity() {
             val d = UiKit.dp(this@ProfileActivity, 88)
             layoutParams = LinearLayout.LayoutParams(d, d).apply { setMargins(0, UiKit.dp(this@ProfileActivity, 8), 0, UiKit.dp(this@ProfileActivity, 4)) }
             scaleType = ImageView.ScaleType.CENTER_CROP
-            setBackgroundColor(0xFFE3EEEC.toInt())
+            setBackgroundColor(Look.neutral)
             val p = UiKit.dp(this@ProfileActivity, 4)
             setPadding(p, p, p, p)
         }

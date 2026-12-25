@@ -41,16 +41,17 @@ ok(badge(0) == "" and badge(7) == "7" and badge(150) == "99+", "Inbox count badg
 ok('fun showBar(embedded: Boolean, mode: String): Boolean = embedded || mode == "full"' in NS, "NavShell.showBar matches")
 ok("TAB_OFFICER, TAB_WAITING, TAB_HANDLED, TAB_LEADS -> INBOX" in NS and "if (lastInbox == TAB_OFFICER || lastInbox == TAB_HANDLED || lastInbox == TAB_LEADS) lastInbox else TAB_WAITING" in NS, "NavShell.itemFor / tabFor match (A064: + Handled, SIN-A01: + Leads)")
 ok("if (barShown && tab != TAB_HOME) TAB_HOME else null" in NS, "NavShell.backTarget matches")
-ok("val BAR = listOf(HOME, INBOX, ACTIONS, POSTS, AUDIENCE, TRAIN_AI, IMAGES)" in NS, "seven-button blueprint order (+ Train AI, Images)")
+ok("val BAR = listOf(HOME, INBOX, ACTIONS, PROJECTS, TOOLS)" in NS, "five places, Quick actions in the middle (A099, SIN-A08)")
 
 # ---- wiring ----
 ok("barShown = NavShell.showBar(embedded, m)" in FB and "root.addView(bar," in FB, "bar pinned under the scrolling body")
 ok("ins.systemWindowInsetBottom" in FB, "bar stays above Android's navigation buttons")
-ok("minHeight = dp(52)" in FB and "contentDescription = NavShell.label(item)" in FB, "bar buttons: ≥48 dp and spoken names (TalkBack)")
+NB = R("ui/NavBarView.kt")
+ok("const val SLAB_DP = 72" in NB and "contentDescription = NavShell.label(item)" in NB, "bar buttons: ≥48 dp and spoken names (TalkBack)")
 ok("if (tabNow == NavShell.TAB_HOME) { renderHome(b)" in FB, "Home page rendered for the home tab")
 ok(".filter { (id, _) -> NavShell.itemFor(id) == NavShell.itemFor(tabNow) }" in FB, "Inbox shows Officer + Waiting chips; Actions shows Quick actions")
 home = FB.split("private fun renderHome")[1].split("private fun goTab")[0]
-for k in ("store.waitingUnanswered()", "store.officerList()", "AutoReplyLog.statusLine", "Photo could not be read", "AiAlerts.count", "stopInviting()", "Stats.day(ctx, 0)"):
+for k in ("store.waitingUnanswered()", "store.officerList()", "AutoReplyLog.statusLine", "Photo could not be read", "stopInviting()", "Stats.day(ctx, 0)"):
     ok(k in home, "Home reuses existing data: " + k)
 ok("prefs.inboxTab = id" in FB and "fun setTab(id: String)" in FB, "Officer / Waiting remembered for Inbox")
 ok("home?.navBack() == true" in MA and "InfoMode.consumeBack()" in MA, "MainActivity Back goes through the shell")

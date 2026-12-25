@@ -1,0 +1,82 @@
+# File: .github/workflows/check-pr.yml
+# Purpose: Checks a change before it reaches main (main publishes to the phones by itself).
+# What it does: On a pull request it runs every tools/test_*.py, builds the app WITHOUT releasing it, then starts an Android
+#               emulator and lets app/src/androidTest walk through the main screens with made-up data, in light and dark.
+#               The pictures and the build log go to the branch ci/ui-check so a reviewer can look at them.
+#               It uses no secrets and never publishes an APK.
+# Created: 2026-12-24 (SIN-A08, A099)
+name: Check pull request
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: check-pr
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Static checks
+        id: static
+        continue-on-error: true
+        run: |
+          mkdir -p out
+          git branch -f main origin/main
+          bad=0
+          for t in tools/test_*.py; do python3 "$t" > /tmp/o 2>&1 || { bad=1; echo "== FAIL $t" >> out/static.txt; tail -15 /tmp/o >> out/static.txt; }; done
+          echo "static failures: $bad" >> out/static.txt
+          exit $bad
+      - name: Build (no release)
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon 2>&1 | tee /tmp/build.log
+      - name: Keep the build result
+        if: always()
+        run: |
+          grep -E "^e: |^w: .*(projects|NavBarView|Look)|error:|BUILD|FAILURE|What went wrong" -A3 /tmp/build.log | tail -150 > out/build.txt || true
+      - name: Allow the emulator to run fast
+        if: steps.build.outcome == 'success'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Walk through the screens
+        id: ui
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          disable-animations: true
+          script: bash tools/ui-check.sh
+      - name: Put the results on ci/ui-check
+        if: always()
+        run: |
+          git config user.name "ui-check"; git config user.email "ui-check@users.noreply.github.com"
+          echo "commit ${{ github.event.pull_request.head.sha }} static=${{ steps.static.outcome }} build=${{ steps.build.outcome }} ui=${{ steps.ui.outcome }}" > out/result.txt
+          cp -r out /tmp/out; git checkout --orphan ci-ui-check; git rm -rfq --cached .; git clean -fdxq; cp -r /tmp/out/. .
+          git add -A; git commit -qm "UI check of ${{ github.event.pull_request.head.sha }}"; git push -f origin HEAD:refs/heads/ci/ui-check
+      - name: Result
+        if: steps.static.outcome != 'success' || steps.build.outcome != 'success' || steps.ui.outcome != 'success'
+        run: exit 1

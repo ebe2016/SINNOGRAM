@@ -132,20 +132,22 @@ class FloatingBubble(
             return mode == AppOpsManager.MODE_ALLOWED
         }
 
-        private const val GREEN = 0xFF128C7E.toInt()
-        private const val GREEN_DARK = 0xFF075E54.toInt()
-        private const val GREEN_LIGHT = 0xFFE7F5F2.toInt()
-        // A066: the blueprint's colours on the new screens: dark teal = primary actions, pale mint = selected, amber = can be fixed
-        private const val MINT = 0xFFDDF3EC.toInt()
-        private const val AMBER = 0xFFB26A00.toInt()
-        private const val AMBER_TEXT = 0xFF8A5200.toInt()
-        private const val AMBER_BG = 0xFFFFF4E0.toInt()
-        private const val RED = 0xFFD93025.toInt()
-        private const val INK = 0xFF1F2933.toInt()
-        private const val MUTED = 0xFF66727F.toInt()
+        // A099 (SIN-A08): word colours from Look (light / dark); filled shapes use Look.fill / Look.head
+        private val GREEN: Int get() = Look.okText
+        private val GREEN_DARK: Int get() = Look.brandText
+        private val GREEN_LIGHT: Int get() = Look.tint
+        private val MINT: Int get() = Look.tint                 // selected
+        private val AMBER: Int get() = Look.warnEdge            // can be fixed
+        private val AMBER_TEXT: Int get() = Look.warnText
+        private val AMBER_BG: Int get() = Look.warnBg
+        private val RED: Int get() = Look.redText
+        private const val RED_FILL = 0xFFD93025.toInt()         // behind white words
+        private val INK: Int get() = Look.ink
+        private val MUTED: Int get() = Look.sub
     }
 
-    private val ctx = ContextThemeWrapper(host, R.style.AppTheme)
+    private var ctx = ContextThemeWrapper(Look.themedContext(host), R.style.AppTheme)
+    private var ctxDark = Look.dark
     private val wm = host.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val prefs = Prefs(host)
     private val store = ChatStore(host)
@@ -301,7 +303,9 @@ class FloatingBubble(
     private var barShown = false
     // A065: what the compact panel (small card / half screen) shows: its Actions, the Inbox or More actions
     private var compactView = ActionsSheet.VIEW_ACTIONS
-    private var navBar: LinearLayout? = null
+    private var navBar: NavBarView? = null
+    private var projectWatch: (() -> Unit)? = null       // A099: redraw when the project sheets were read
+    private var appHead: LinearLayout? = null            // A099: header of the app screen, repainted with the body
     private var shellView: FrameLayout? = null
     private var headView: View? = null
     private var updateHost: LinearLayout? = null
@@ -935,9 +939,9 @@ class FloatingBubble(
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, TextScale.sp(ctx, 13f))
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = GradientDrawable().apply { setColor(RED); cornerRadius = dp(18).toFloat(); setStroke(dp(1), Color.WHITE) }
+            background = GradientDrawable().apply { setColor(RED_FILL); cornerRadius = dp(18).toFloat(); setStroke(dp(1), Color.WHITE) }
             elevation = dp(9).toFloat()
             contentDescription = STOP_LABEL
             setOnClickListener { stopInviting() }
@@ -958,7 +962,7 @@ class FloatingBubble(
         val sleeping = SleepSchedule.isSleeping(prefs)
         bubbleMoon?.visibility = if (sleeping) View.VISIBLE else View.GONE
         (bubbleCircle?.background as? GradientDrawable)?.setColor(
-            if (sleeping) 0xFF1B3A4B.toInt() else GREEN_DARK)
+            if (sleeping) 0xFF1B3A4B.toInt() else Look.fill)
         ReplyStatus.refresh(statusChip)
     }
 
@@ -970,7 +974,7 @@ class FloatingBubble(
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(GREEN_DARK)
+                setColor(Look.fill)
                 setStroke(dp(2), Color.WHITE)
             }
             elevation = dp(6).toFloat()
@@ -991,11 +995,11 @@ class FloatingBubble(
         val b = TextView(ctx).apply {
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, TextScale.sp(ctx, 11f))
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             gravity = Gravity.CENTER
             minWidth = dp(20)
             setPadding(dp(5), 0, dp(5), 0)
-            background = GradientDrawable().apply { setColor(RED); cornerRadius = dp(10).toFloat(); setStroke(dp(1), Color.WHITE) }
+            background = GradientDrawable().apply { setColor(RED_FILL); cornerRadius = dp(10).toFloat(); setStroke(dp(1), Color.WHITE) }
             elevation = dp(8).toFloat()
         }
         box.addView(b, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(20), Gravity.TOP or Gravity.END))
@@ -1327,6 +1331,8 @@ class FloatingBubble(
         shellView = null; headView = null; updateHost = null
         sheetView = null; sheetScrim = null; sheetKind = null
         statusChip = null
+        projectWatch?.let { ProjectSheets.unwatch(it) }
+        projectWatch = null
     }
 
     private fun hideAll() {
@@ -1363,7 +1369,7 @@ class FloatingBubble(
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
-                setColor(Color.WHITE)
+                setColor(if (embedded || m == "full") Look.ground else Look.card)
                 cornerRadius = if (embedded || m == "full") 0f else dp(18).toFloat()
                 if (!embedded) setStroke(dp(1), 0x22000000)
             }
@@ -1447,8 +1453,16 @@ class FloatingBubble(
         val minBtn = imgBtn(R.drawable.ic_minimize, "Minimize", false) { minimizeFromHeader() }
         InfoMode.mark(minBtn, "header_min")
         head.addView(minBtn)
-        val headWrap = FrameLayout(ctx).apply { setBackgroundColor(GREEN_DARK) }
+        val headWrap = FrameLayout(ctx).apply { setBackgroundColor(Look.head) }
         headWrap.addView(head, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // A099 (SIN-A08): the app screen has the new header; the small card, half screen and floating panel keep the one above
+        appHead = null
+        if (embedded) {
+            headWrap.removeAllViews()
+            val h = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(8), dp(12), dp(8)) }
+            headWrap.addView(h, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            appHead = h
+        }
         // A026: double-tap the header of the half-screen panel to restore full screen
         if (cycleHalf && !embedded) {
             headWrap.isClickable = false
@@ -1476,9 +1490,9 @@ class FloatingBubble(
 
         val banner = TextView(ctx).apply {
             text = "Info mode: a short walkthrough of this tab. Next, Back or Exit, or choose Browse to tap any button."
-            setTextColor(0xFF075E54.toInt())
+            setTextColor(Look.brandText)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, size() - 2f)
-            setBackgroundColor(0x33128C7E)
+            setBackgroundColor(Look.stroke)
             setPadding(dp(12), dp(6), dp(12), dp(6))
             visibility = if (InfoMode.on) View.VISIBLE else View.GONE
         }
@@ -1499,27 +1513,18 @@ class FloatingBubble(
         barShown = NavShell.showBar(embedded, m)
         navBar = null
         if (barShown) {
-            val navRow = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            val bar = android.widget.HorizontalScrollView(ctx).apply {
-                isFillViewport = true
-                isHorizontalScrollBarEnabled = false
-                setBackgroundColor(Color.WHITE)
-                elevation = dp(8).toFloat()
-                setPadding(dp(4), dp(4), dp(4), dp(4))
+            val bar = NavBarView(ctx).apply {
                 // stay above Android's own navigation buttons / gesture bar
                 setOnApplyWindowInsetsListener { v, ins ->
                     @Suppress("DEPRECATION")
-                    v.setPadding(dp(4), dp(4), dp(4), dp(4) + ins.systemWindowInsetBottom)
+                    v.setPadding(0, 0, 0, ins.systemWindowInsetBottom)
                     ins
                 }
-                addView(navRow, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             }
             InfoMode.mark(bar, "nav_bar")
-            navBar = navRow
-            root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            navBar = bar
+            root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = -dp(NavBarView.RISE_DP) })
         }
         body = b
         renderBody()
@@ -1553,7 +1558,11 @@ class FloatingBubble(
         shellView = shell
         applyInfoChrome()
         infoListener?.let { InfoMode.removeOnChange(it) }
-        infoListener = { applyInfoChrome() }
+        projectWatch?.let { ProjectSheets.unwatch(it) }
+        if (!embedded) Look.redrawPanel = { main.post { rebuildFromScale() } }
+        projectWatch = if (barShown) ({ onSheetsRead() }) else null
+        projectWatch?.let { ProjectSheets.watch(it) }
+        infoListener = { applyInfoChrome(); if (appHead != null) paintAppHead() }
         InfoMode.addOnChange(infoListener!!)
 
 
@@ -1669,6 +1678,10 @@ class FloatingBubble(
     }
 
     fun rebuildFromScale() {
+        if (ctxDark != Look.dark) {
+            ctx = ContextThemeWrapper(Look.themedContext(host), R.style.AppTheme)
+            ctxDark = Look.dark
+        }
         if (embedded) {
             try { refreshUpdateBanner(); renderBody(); refreshBadge() } catch (_: Exception) {
                 rebuildPanel()
@@ -1691,12 +1704,31 @@ class FloatingBubble(
         val b = body ?: return
         b.removeAllViews()
         paintNav()
+        paintAppHead()
+        ProjectsUi.leaving = { if (!embedded) minimize() }
+        // A099: Home draws its own blue top; the round button of the bar rises over the last lines, so leave room
+        val homeTop = barShown && !prefs.locked && !gearOpen && page == null && shownTab() == NavShell.TAB_HOME
+        if (homeTop) b.setPadding(0, 0, 0, dp(40))
+        else b.setPadding(dp(if (barShown) 16 else 12), dp(if (barShown) 14 else 8), dp(if (barShown) 16 else 12), dp(if (barShown) 40 else 8))
         if (prefs.locked) { renderLocked(b); return }
         if (gearOpen) { renderGear(b); return }
         page?.let { renderPage(b, it); return }
         val tabNow = shownTab()
         if (tabNow == NavShell.TAB_HOME) { renderHome(b); applyInfoChrome(); return }
         when (tabNow) {
+            NavShell.BELL -> {
+                ProjectSheets.refreshIfOld(ctx)
+                ProjectsUi.bell(workspaceContext(), b, phoneProblems(), { openApp { AiAlertsUi.open(host) } }, ::renderBody)
+                applyInfoChrome(); return
+            }
+            NavShell.PROJECTS -> { ProjectSheets.refreshIfOld(ctx); ProjectsUi.projects(workspaceContext(), b, ::renderBody); applyInfoChrome(); return }
+            NavShell.TAB_MINUTES, NavShell.TAB_GENERAL -> {
+                ProjectSheets.refreshIfOld(ctx)
+                chatCategories(b, tabNow)
+                ProjectsUi.discussions(workspaceContext(), b, general = tabNow == NavShell.TAB_GENERAL) { goTab(NavShell.PROJECTS) }
+                applyInfoChrome(); return
+            }
+            NavShell.TOOLS -> { renderTools(b); applyInfoChrome(); return }
             NavShell.POSTS -> { CampaignWorkspace.posts(workspaceContext(), b, ::renderBody); applyInfoChrome(); return }
             NavShell.AUDIENCE -> { CampaignWorkspace.audience(workspaceContext(), b); applyInfoChrome(); return }
             NavShell.COLLECTION -> { CampaignWorkspace.collection(workspaceContext(), b, ::renderBody); applyInfoChrome(); return }
@@ -1714,6 +1746,7 @@ class FloatingBubble(
         // A065: the small card / half screen open on the compact Actions panel (no tab chips)
         if (!barShown && compactView == ActionsSheet.VIEW_ACTIONS) { renderCompact(b); applyInfoChrome(); return }
 
+        if (barShown && NavShell.itemFor(tabNow) == NavShell.INBOX) chatCategories(b, tabNow)
         val off = store.officerList()
         val wait = store.waiting()
         val waitRed = store.waitingUnanswered()
@@ -1758,7 +1791,7 @@ class FloatingBubble(
             val name = when (tabId) { "quick" -> "Quick actions"; "officer" -> "Officer"; else -> "Waiting" }
             val cell = FrameLayout(ctx)
             cell.addView(c, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            val g = gearButton(gid, "$name settings", touch = 36, onChip = tabNow == tabId).apply {
+            val g = gearButton(gid, "$name settings", touch = 36, onChip = tabNow == tabId && !(inboxBar || !barShown)).apply {
                 setPadding(dp(14), dp(4), dp(6), dp(16))
                 setOnClickListener {
                     if (tabNow != tabId) { setTab(tabId); listGearOpen = false; quickGear = gid; setPanelFocusable(sleepNowOpen); renderBody() }
@@ -1944,7 +1977,7 @@ class FloatingBubble(
             minHeight = dp(48)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, size() - 2f)
             setTextColor(GREEN_DARK)
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             setPadding(dp(6), dp(4), dp(6), dp(4))
             background = GradientDrawable().apply { setColor(MINT); cornerRadius = dp(12).toFloat() }
             contentDescription = "$label, $who"
@@ -2011,7 +2044,7 @@ class FloatingBubble(
             }
             v.minHeight = dp(48)
             v.contentDescription = label.replace(Regex("^[^A-Za-z]+"), "")
-            if (id == ActionsSheet.STOP) v.background = GradientDrawable().apply { setColor(RED); cornerRadius = dp(12).toFloat() }
+            if (id == ActionsSheet.STOP) v.background = GradientDrawable().apply { setColor(RED_FILL); cornerRadius = dp(12).toFloat() }
             if (id == ActionsSheet.REPLY || id == ActionsSheet.COURSE) styleQuickAction(v, busy = quickBusy)
             InfoMode.mark(v, when (id) {
                 ActionsSheet.STOP -> "stop_inviting"
@@ -2185,7 +2218,7 @@ class FloatingBubble(
         if (GroupAddAfterReply.workActive(ctx) || groupCheck?.running == true) {
             val queued = GroupAddAfterReply.queued(ctx)
             val stopBtn = pill(STOP_LABEL, true) { stopInviting() }.apply {
-                setBackground(GradientDrawable().apply { setColor(RED); cornerRadius = dp(12).toFloat() })
+                setBackground(GradientDrawable().apply { setColor(RED_FILL); cornerRadius = dp(12).toFloat() })
                 contentDescription = "$STOP_LABEL ($queued waiting)"
             }
             InfoMode.mark(stopBtn, "stop_inviting")
@@ -2417,7 +2450,7 @@ class FloatingBubble(
                 text = "Auto-reply"
                 isChecked = prefs.enabled
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, size())
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = Look.bold
                 setOnCheckedChangeListener { _, on -> prefs.enabled = on; toast(if (on) "Auto-reply ON" else "Auto-reply OFF"); svc?.onAutoReplyToggled() }
             }
             InfoMode.mark(sw, "auto_reply")
@@ -2437,9 +2470,9 @@ class FloatingBubble(
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10), dp(8), dp(10), dp(8))
             background = GradientDrawable().apply {
-                setColor(if (selected) GREEN_LIGHT else Color.WHITE)
+                setColor(if (selected) GREEN_LIGHT else Look.card)
                 cornerRadius = dp(10).toFloat()
-                if (selected) setStroke(dp(1), GREEN)
+                if (selected) setStroke(dp(1), Look.fill)
             }
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -3064,10 +3097,10 @@ class FloatingBubble(
             studioTabButtons.forEach { (k, tv) ->
                 val on = k == tabKey
                 tv.setTextColor(if (on) Color.WHITE else GREEN_DARK)
-                tv.typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                tv.typeface = if (on) Look.bold else Look.regular
                 tv.background = GradientDrawable().apply {
                     cornerRadius = dp(14).toFloat()
-                    setColor(if (on) GREEN_DARK else 0xFFE6F4F1.toInt())
+                    setColor(if (on) Look.fill else Look.tint)
                 }
             }
             if (tabKey == "train") refreshTrainPane()
@@ -3439,7 +3472,7 @@ class FloatingBubble(
         box.addView(View(ctx).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
                 .apply { setMargins(0, 0, 0, dp(10)) }
-            setBackgroundColor(0x33128C7E)
+            setBackgroundColor(Look.stroke)
         })
         box.addView(body)
         if (collapsed) body.visibility = View.GONE
@@ -3462,7 +3495,7 @@ class FloatingBubble(
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(6), dp(8), dp(6))
             background = GradientDrawable().apply {
-                setColor(Color.WHITE); cornerRadius = dp(12).toFloat(); setStroke(dp(1), 0x55128C7E)
+                setColor(Look.card); cornerRadius = dp(12).toFloat(); setStroke(dp(1), Look.stroke)
             }
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { setMargins(0, dp(8), 0, dp(8)) }
@@ -3500,7 +3533,7 @@ class FloatingBubble(
                 text = "Auto-reply"
                 isChecked = prefs.enabled
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, size())
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = Look.bold
                 setOnCheckedChangeListener { _, on -> prefs.enabled = on; toast(if (on) "Auto-reply ON" else "Auto-reply OFF"); svc?.onAutoReplyToggled() }
             })
             if (prefs.coexistActive) body.addView(text("Backup mode: Cloud API bot is active", size() - 2f, RED, false))
@@ -3914,13 +3947,13 @@ class FloatingBubble(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(4), 0, dp(4))
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(Look.card)
         }
         val status = TextView(ctx).apply {
             text = if (unanswered) "✖" else "✓"
             setTextColor(if (unanswered) RED else GREEN)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, size() + 2f)
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             gravity = Gravity.CENTER
             width = dp(28)
             contentDescription = if (unanswered) "Not answered" else "Already answered"
@@ -3932,7 +3965,7 @@ class FloatingBubble(
             text = "Clear"
             setTextColor(GREEN_DARK)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, size() - 2f)
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             setPadding(dp(10), dp(10), dp(8), dp(10))
         }
         ConfirmClear.bind(clear, prefs, "Clear", overlayHint = true) { onClear() }
@@ -3982,7 +4015,7 @@ class FloatingBubble(
             text = "Auto-reply"
             isChecked = prefs.enabled
             setTextSize(TypedValue.COMPLEX_UNIT_SP, size())
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             setOnCheckedChangeListener { _, on -> prefs.enabled = on; toast(if (on) "Auto-reply ON" else "Auto-reply OFF"); svc?.onAutoReplyToggled() }
         })
         if (prefs.coexistActive) ctl.addView(text("Backup mode: Cloud API bot is active", size() - 2f, RED, false))
@@ -4099,7 +4132,7 @@ class FloatingBubble(
         text = s
         setTextColor(color)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
-        if (bold) typeface = Typeface.DEFAULT_BOLD
+        if (bold) typeface = Look.bold
     }
 
     private fun iconBtn(s: String, desc: String, color: Int = Color.WHITE, onClick: () -> Unit) = TextView(ctx).apply {
@@ -4116,7 +4149,7 @@ class FloatingBubble(
         orientation = LinearLayout.VERTICAL
         setPadding(dp(12), dp(12), dp(12), dp(12))
         background = GradientDrawable().apply {
-            setColor(0xFFF7F9FA.toInt()); cornerRadius = dp(14).toFloat(); setStroke(dp(1), 0x33128C7E)
+            setColor(Look.soft); cornerRadius = dp(14).toFloat(); setStroke(dp(1), Look.stroke)
         }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { setMargins(0, dp(4), 0, dp(16)) }
@@ -4131,7 +4164,7 @@ class FloatingBubble(
     private fun row(title: String, sub: String, onClick: () -> Unit, unanswered: Boolean? = null) = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(8), dp(7), dp(8), dp(7))
-        background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(10).toFloat() }
+        background = GradientDrawable().apply { setColor(Look.card); cornerRadius = dp(10).toFloat() }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { setMargins(0, dp(3), 0, dp(3)) }
         addView(text("💬 $title", size(), INK, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
@@ -4196,13 +4229,13 @@ class FloatingBubble(
         gravity = Gravity.CENTER
         setTextSize(TypedValue.COMPLEX_UNIT_SP, size() - 1f)
         setTextColor(if (on && !mint) Color.WHITE else GREEN_DARK)
-        typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        typeface = if (on) Look.bold else Look.regular
         setPadding(dp(6), dp(7), dp(6), dp(7))
         minHeight = dp(44)
         isSelected = on
         background = GradientDrawable().apply {
-            setColor(if (on) (if (mint) MINT else GREEN) else Color.WHITE); cornerRadius = dp(18).toFloat()
-            setStroke(dp(if (on && mint) 2 else 1), if (mint) GREEN_DARK else GREEN)
+            setColor(if (on) (if (mint) MINT else Look.fill) else Look.card); cornerRadius = dp(18).toFloat()
+            setStroke(dp(if (on && mint) 2 else 1), Look.fill)
         }
         setOnClickListener { onClick() }
     }
@@ -4213,10 +4246,10 @@ class FloatingBubble(
         gravity = Gravity.CENTER
         setTextSize(TypedValue.COMPLEX_UNIT_SP, size() - 1f)
         setTextColor(if (primary) Color.WHITE else GREEN_DARK)
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = Look.bold
         setPadding(dp(8), dp(9), dp(8), dp(9))
         background = GradientDrawable().apply {
-            setColor(if (primary) (if (dark) GREEN_DARK else GREEN) else Color.WHITE); cornerRadius = dp(12).toFloat(); setStroke(dp(1), if (dark) GREEN_DARK else GREEN)
+            setColor(if (primary) Look.fill else Look.card); cornerRadius = dp(12).toFloat(); setStroke(dp(1), Look.fill)
         }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { setMargins(0, dp(6), 0, 0) }
@@ -4683,7 +4716,7 @@ class FloatingBubble(
             text = "Sleep schedule on"
             isChecked = prefs.sleepEnabled
             setTextSize(TypedValue.COMPLEX_UNIT_SP, size())
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Look.bold
         }
         box.addView(on)
         val times = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
@@ -4726,7 +4759,7 @@ class FloatingBubble(
             val row = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setBackgroundColor(0x33128C7E)
+                setBackgroundColor(Look.stroke)
                 setPadding(dp(10), dp(4), dp(6), dp(4))
             }
             row.addView(text("Floating icon is closed", size() - 1f, GREEN_DARK, true),
@@ -4752,7 +4785,7 @@ class FloatingBubble(
             val row = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setBackgroundColor(0x33128C7E)
+                setBackgroundColor(Look.stroke)
                 setPadding(dp(10), dp(4), dp(6), dp(4))
             }
             row.addView(text("⬆  Update $tag is ready", size() - 1f, GREEN_DARK, true),
@@ -4772,9 +4805,9 @@ class FloatingBubble(
         }
         val row = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(4), dp(6), dp(6))
+            setPadding(dp(10), 0, dp(6), 0)
         }
-        UpdateProgress.attachUi(host, row)
+        UpdateProgress.attachUi(host, row, quiet = tag == null)
         if (row.childCount > 0) h.addView(row)
     }
 
@@ -4795,7 +4828,7 @@ class FloatingBubble(
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
-                setColor(Color.WHITE); cornerRadius = dp(12).toFloat(); setStroke(dp(1), 0x22000000)
+                setColor(Look.card); cornerRadius = dp(12).toFloat(); setStroke(dp(1), 0x22000000)
             }
             elevation = dp(16).toFloat()
             setPadding(dp(8), dp(8), dp(8), dp(8))
@@ -4857,47 +4890,171 @@ class FloatingBubble(
         if (id in NavShell.INBOX_TABS) prefs.inboxTab = id
     }
 
-    // A063: the bottom bar, repainted with every body render (selected button, Inbox count)
+    // A063: the bottom bar, repainted with every body render (selected place, chats count)
     private fun paintNav() {
         val bar = navBar ?: return
-        bar.removeAllViews()
-        val sel = NavShell.itemFor(shownTab())
         val waitN = try { store.waitingUnanswered().size } catch (_: Exception) { 0 }
-        NavShell.BAR.forEach { item ->
-            val on = item == sel
-            val raised = item == NavShell.ACTIONS
-            val badge = if (item == NavShell.INBOX) NavShell.inboxBadge(waitN) else ""
-            val btn = TextView(ctx).apply {
-                text = NavShell.icon(item) + "\n" + NavShell.label(item) + (if (badge.isNotEmpty()) " ($badge)" else "")
-                gravity = Gravity.CENTER
-                maxLines = 3
-                minHeight = dp(52)
-                minWidth = dp(56)
-                setPadding(dp(4), dp(2), dp(4), dp(2))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, minOf(size() - 2f, 11.5f))
-                typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                setTextColor(if (raised) Color.WHITE else if (on) GREEN_DARK else MUTED)
-                contentDescription = NavShell.label(item) + (if (badge.isNotEmpty()) ", $badge waiting" else "")
-                isSelected = on                      // A066: TalkBack says "selected"
-                isFocusable = true
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(if (raised) 26 else 14).toFloat()
-                    setColor(if (raised) (if (on) GREEN else GREEN_DARK) else if (on) 0xFFDDF3EC.toInt() else Color.TRANSPARENT)
-                }
-                if (raised) elevation = dp(6).toFloat()
-                setOnClickListener { navTap(item) }
-            }
-            InfoMode.mark(btn, when (item) {
-                NavShell.HOME -> "nav_home"
-                NavShell.INBOX -> "nav_inbox"
-                NavShell.TRAIN_AI -> "nav_train_ai"
-                NavShell.IMAGES -> "nav_images"
-                else -> "nav_actions"
-            })
-            bar.addView(btn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                setMargins(dp(2), if (raised) 0 else dp(2), dp(2), dp(2))
-            })
+        bar.paint(NavShell.itemFor(shownTab()), waitN) { navTap(it) }
+    }
+
+    // A099: new sheet data – redraw the places that show it, keeping the scroll position; other places only get the new count
+    private fun onSheetsRead() {
+        if (panelView == null || gearOpen || page != null || sheetKind != null || InfoMode.on) { paintAppHead(); return }
+        val tab = shownTab()
+        if (tab != NavShell.TAB_HOME && tab != NavShell.BELL && tab != NavShell.PROJECTS && tab !in NavShell.PROJECT_CHATS) { paintAppHead(); return }
+        val scroll = body?.parent as? ScrollView
+        val y = scroll?.scrollY ?: 0
+        renderBody()
+        scroll?.post { scroll.scrollTo(0, y) }
+    }
+
+    // A099 (SIN-A08): AI problems and reply findings of SINNOGRAM itself; the same list as before, opened from the Bell
+    private fun phoneProblems(): Int = try { AiAlerts.count(ctx) + ReplyReview.bellCount(ctx) } catch (_: Exception) { 0 }
+
+    // A099: the header of the app screen – logo or title, one true line, the Bell with its count, the profile menu
+    private fun paintAppHead() {
+        val h = appHead ?: return
+        h.removeAllViews()
+        val tab = shownTab()
+        val home = tab == NavShell.TAB_HOME && !gearOpen && page == null
+        val inProject = tab == NavShell.PROJECTS && ProjectsUi.openProject != null
+        fun round(icon: Int, desc: String, help: String, onTap: () -> Unit) = ImageView(ctx).apply {
+            setImageResource(icon); setColorFilter(Color.WHITE); contentDescription = desc
+            setPadding(dp(10), dp(10), dp(10), dp(10)); isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(dp(46), dp(46))
+            InfoMode.mark(this, help)
+            setOnClickListener { onTap() }
         }
+        if (home) h.addView(FrameLayout(ctx).apply {
+            background = Look.box(ctx, Color.WHITE, 12)
+            addView(ImageView(ctx).apply { setImageResource(R.drawable.sinnovate_logo); contentDescription = "Sinnovate" },
+                FrameLayout.LayoutParams(dp(31), dp(31), Gravity.CENTER))
+        }, LinearLayout.LayoutParams(dp(42), dp(42)).apply { leftMargin = dp(8) })
+        else if (inProject || gearOpen || page != null || tab == NavShell.BELL || tab in NavShell.IN_TOOLS || tab == NavShell.TAB_QUICK)
+            h.addView(round(R.drawable.ic_back, "Back", "nav_home") { if (InfoMode.on) return@round; navBack() })
+        val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val project = if (inProject) ProjectSheets.board?.project(ProjectsUi.openProject ?: "") else null
+        col.addView(text(if (gearOpen) "Settings" else if (page != null) "SINNOGRAM" else project?.name ?: NavShell.title(tab), minOf(size() + 4f, 22f), Color.WHITE, true).apply {
+            typeface = Look.heading; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+            if (android.os.Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+        })
+        val line = when {
+            home || gearOpen || page != null -> "Version " + AppVersion.installedLabel(ctx)
+            tab == NavShell.BELL -> ProjectsUi.readLine(ctx)
+            project != null -> project.code + ", " + ProjectBoard.needLine(project.items.count { ProjectBoard.needOf(it, ProjectSheets.today()) != null }).replaceFirstChar { it.lowercase() }
+            tab == NavShell.PROJECTS || tab in NavShell.PROJECT_CHATS -> ProjectsUi.projectsLine(ctx)
+            NavShell.itemFor(tab) == NavShell.INBOX -> NavShell.waitingLine(store.waitingUnanswered().size)
+            else -> ""
+        }
+        if (line.isNotEmpty()) col.addView(text(line, size() - 3f, Look.HEAD_SUB, false).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; if (home) InfoMode.mark(this, "version") })
+        h.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(10) })
+        (statusChip?.parent as? ViewGroup)?.removeView(statusChip)
+        statusChip?.let { h.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = dp(2) }) }
+        infoBtnView?.let { i ->
+            (i.parent as? ViewGroup)?.removeView(i)
+            if (InfoMode.on) h.addView(i)                 // only while Info mode is on, to leave it
+        }
+        val n = ProjectSheets.needs().size + phoneProblems()
+        val bell = FrameLayout(ctx)
+        bell.addView(round(R.drawable.ic_nl_bell, "Bell. " + ProjectBoard.needLine(n), "nav_bell") { if (!InfoMode.on && !prefs.locked) { closeSheet(); goTab(NavShell.BELL) } })
+        if (n > 0) bell.addView(TextView(ctx).apply {
+            text = if (n > 99) "99+" else "$n"; gravity = Gravity.CENTER; typeface = Look.bold
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f); setTextColor(Look.ON_ACCENT); setPadding(dp(5), 0, dp(5), 0)
+            minWidth = dp(19); background = Look.box(ctx, Look.ACCENT, 10)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(19), Gravity.TOP or Gravity.END).apply { topMargin = dp(2) })
+        h.addView(bell)
+        val letters = prefs.profName.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.let { w -> if (w.isEmpty()) "" else w.first().take(1) + (if (w.size > 1) w.last().take(1) else "") }.uppercase()
+        val photo = Profile.loadPhoto(host)
+        val me: View = if (photo != null || letters.isEmpty()) profileButton() else TextView(ctx).apply {
+            text = letters; gravity = Gravity.CENTER; typeface = Look.bold; setTextColor(0xFF1558A8.toInt()); setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
+            background = Look.box(ctx, Color.WHITE, 21); contentDescription = "Profile, settings and all modules"; isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { leftMargin = dp(4) }
+            InfoMode.mark(this, "header_profile"); setOnClickListener { openProfileMenu() }
+        }
+        h.addView(me)
+    }
+
+    // A099: the category menu of Chats – customers, projects and general matters never share a list
+    private fun chatCategories(b: LinearLayout, tab: String) {
+        val r = LinearLayout(ctx)
+        val needs = ProjectSheets.needs()
+        fun count(n: Int) = if (n > 0) " ($n)" else ""
+        listOf(Triple("", "Customers", "chats_customers"),
+            Triple(NavShell.TAB_MINUTES, "Projects" + count(needs.count { it.first.project != ProjectBoard.SHARED }), "chats_minutes"),
+            Triple(NavShell.TAB_GENERAL, "General" + count(needs.count { it.first.project == ProjectBoard.SHARED }), "chats_general")
+        ).forEachIndexed { n, (target, name, help) ->
+            val on = if (target.isEmpty()) tab !in NavShell.PROJECT_CHATS else tab == target
+            val v = text(name, size() - 0.5f, if (on) Color.WHITE else INK, true).apply {
+                gravity = Gravity.CENTER; minHeight = dp(46); isSelected = on; isFocusable = true
+                background = Look.box(ctx, if (on) Look.fill else Look.neutral, 23)
+                setOnClickListener { if (!InfoMode.on) goTab(target.ifEmpty { NavShell.tabFor(NavShell.INBOX, prefs.inboxTab) }) }
+            }
+            InfoMode.mark(v, help)
+            r.addView(v, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (n > 0) leftMargin = dp(8) })
+        }
+        b.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) })
+    }
+
+    // A099: coloured tiles, three in a row (two with large text)
+    private data class Tile(val name: String, val note: String, val icon: Int, val color: Int, val help: String, val go: () -> Unit)
+
+    private fun tiles(b: LinearLayout, list: List<Tile>) {
+        val per = if (ctx.resources.configuration.screenWidthDp < 350 || size() >= 18f || ctx.resources.configuration.fontScale >= 1.3f || list.size == 4) 2 else 3
+        list.chunked(per).forEach { part ->
+            val r = LinearLayout(ctx)
+            part.forEachIndexed { n, t ->
+                val v = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL; minimumHeight = dp(108); setPadding(dp(12), dp(12), dp(8), dp(10))
+                    background = Look.box(ctx, t.color, 16); isClickable = true; isFocusable = true; contentDescription = t.name + ". " + t.note
+                    setOnClickListener { if (!InfoMode.on) t.go() }
+                }
+                v.addView(ImageView(ctx).apply { setImageResource(t.icon); setColorFilter(Color.WHITE) }, LinearLayout.LayoutParams(dp(27), dp(27)))
+                v.addView(View(ctx), LinearLayout.LayoutParams(1, 0, 1f))
+                v.addView(text(t.name, size() - 1f, Color.WHITE, true).apply { maxLines = 2 })
+                v.addView(text(t.note, size() - 3f, Look.HEAD_SUB, false).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
+                InfoMode.mark(v, t.help)
+                r.addView(v, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (n > 0) leftMargin = dp(10) })
+            }
+            repeat(per - part.size) { r.addView(View(ctx), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { leftMargin = dp(10) }) }
+            b.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
+        }
+    }
+
+    private fun mainTools(): List<Tile> = listOf(
+        Tile("Train AI", "Teach replies", R.drawable.ic_nl_train, Look.fillDeep, "nav_train_ai") { goTab(NavShell.TRAIN_AI) },
+        Tile("Posts", "Campaigns", R.drawable.ic_nl_posts, Look.fillDeep, "nav_posts") { goTab(NavShell.POSTS) },
+        Tile("Audience", "Groups, leads", R.drawable.ic_nl_audience, Look.fill, "nav_audience") { goTab(NavShell.AUDIENCE) },
+        Tile("Images", "Your library", R.drawable.ic_nl_images, Look.fillGreen, "nav_images") { goTab(NavShell.IMAGES) })
+
+    // A099: Tools – the four tools on top, then every other module once, in groups (the old ☰ list)
+    private fun renderTools(b: LinearLayout) {
+        tiles(b, mainTools())
+        fun group(name: String, vararg rows: View) {
+            b.addView(section(name, INK).apply { typeface = Look.heading; setPadding(dp(2), dp(8), 0, dp(6)) })
+            val c = ProjectsUi.panel(ctx, 6, 4)
+            rows.forEachIndexed { n, v -> if (n > 0) c.addView(ProjectsUi.hair(ctx)); c.addView(v) }
+            b.addView(c, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) })
+        }
+        fun item(name: String, help: String, sub: String? = null, go: () -> Unit) = menuItem(name, help, sub = sub) { if (!InfoMode.on) go() }
+        group("Customers",
+            item("Group check", "drawer_group", "Who is in the WhatsApp groups") { openGear("group") },
+            item("Auto-reply and send mode", "drawer_send") { openGear("send") },
+            item("Select & Sender", "nav_actions", "Review saved posts and share to WhatsApp") { goTab(NavShell.COLLECTION) },
+            item("More quick actions", "drawer_quick", "Pause AI, sleep schedule and group tools") { goTab(NavShell.TAB_QUICK) },
+            item("Business registration intake (preview)", "drawer_biz_intake", "Practice interview with fictional data; not connected to live chats") { openApp { BusinessIntakeActivity.open(host) } })
+        group("Knowledge",
+            item("Knowledge and courses", "drawer_knowledge") { openGear("knowledge") })
+        group("Reports",
+            item("Daily stats", "profile_stats", "Replies sent, waiting, answered today") { openPage("stats") },
+            item("Working hours summary", "profile_hours", "When SINNO answers and when it sleeps") { openPage("hours") },
+            item("Issue history", "home_history", "Old and open problems") { openPage("issues") })
+        group("App",
+            item("Search app settings", "settings_search") { openApp { SettingsActivity.openSearch(host) } },
+            item("App settings", "drawer_settings") { openApp { SettingsActivity.open(host) } },
+            item("Check setup", "drawer_check_setup", "Finds anything SINNOGRAM still needs") { openApp { SetupScanUi.openManual(host) } },
+            item("Help", "drawer_help", "Turns on Info mode: tap any control to read what it does") { InfoMode.enter(body, TabSettings.introKey(shownTab())) },
+            item("About", "drawer_about") { openPage("about") })
     }
 
     private fun navTap(item: String) {
@@ -4908,6 +5065,7 @@ class FloatingBubble(
         }
         closeSheet()
         quickGear = null
+        if (item == NavShell.PROJECTS) ProjectsUi.openProject = null
         val target = NavShell.tabFor(item, prefs.inboxTab)
         if (target == shownTab() && !gearOpen && page == null) { renderBody(); return }
         goTab(target)
@@ -4946,12 +5104,12 @@ class FloatingBubble(
                     chips.addView(TextView(ctx).apply {
                         text = t.name
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, size() - 2f)
-                        typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                        typeface = if (on) Look.bold else Look.regular
                         setTextColor(if (on) Color.WHITE else GREEN_DARK)
                         setPadding(dp(14), dp(7), dp(14), dp(7))
                         isSelected = on
                         background = GradientDrawable().apply {
-                            setColor(if (on) GREEN_DARK else Color.WHITE); cornerRadius = dp(16).toFloat(); setStroke(dp(1), GREEN_DARK)
+                            setColor(if (on) Look.fill else Look.card); cornerRadius = dp(16).toFloat(); setStroke(dp(1), Look.fill)
                         }
                         setOnClickListener {
                             if (!on) { QuickActionTabs.setSelected(ctx, t.id); showQuickActionsSheet(reopen = true) }
@@ -5003,6 +5161,7 @@ class FloatingBubble(
         if (!barShown) return false
         if (sheetKind != null) { closeSheet(); return true }
         if (gearOpen || page != null) { goTab(shownTab()); return true }
+        if (shownTab() == NavShell.PROJECTS && ProjectsUi.openProject != null) { ProjectsUi.openProject = null; renderBody(); return true }
         val to = NavShell.backTarget(shownTab(), barShown) ?: return false
         goTab(to)
         return true
@@ -5010,15 +5169,16 @@ class FloatingBubble(
 
     // A063: Home – what needs attention, Auto-reply status and recent results. Every line opens the place to act.
     private fun renderHome(b: LinearLayout) {
-        b.addView(section("Home", GREEN_DARK))
+        val outer = b
+        val b = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(6), dp(16), 0) }
         // tone: 0 = normal, 1 = active / fine (pale mint), 2 = needs attention (amber, can be fixed)
         fun homeCard(title: String, sub: String, color: Int, help: String, tone: Int = 0, onTap: () -> Unit): LinearLayout {
             val c = card()
             c.minimumHeight = dp(56)
             c.background = GradientDrawable().apply {
-                setColor(when (tone) { 2 -> AMBER_BG; 1 -> 0xFFEAF7F2.toInt(); else -> 0xFFF7F9FA.toInt() })
+                setColor(when (tone) { 2 -> AMBER_BG; 1 -> Look.tint; else -> Look.soft })
                 cornerRadius = dp(14).toFloat()
-                setStroke(dp(if (tone == 2) 2 else 1), if (tone == 2) AMBER else 0x33128C7E)
+                setStroke(dp(if (tone == 2) 2 else 1), if (tone == 2) AMBER else Look.stroke)
             }
             c.addView(text(title, size() + 0.5f, if (tone == 2) AMBER_TEXT else color, true))
             if (sub.isNotBlank()) c.addView(text(sub, size() - 2f, if (tone == 2) INK else MUTED, false).apply { setPadding(0, dp(2), 0, 0) })
@@ -5046,34 +5206,53 @@ class FloatingBubble(
             }
             card.addView(row)
         }
-        // 1. Auto-reply
+        // 1. Auto-reply: the blue top with one switch
         val st = AutoReplyLog.statusLine(ctx, prefs, store)
         val autoErr = st.contains("Error:") && prefs.lastAutoErrorText.isNotBlank()
-        homeCard(NavShell.autoLine(prefs.enabled, prefs.autoSendScreen), st + "  ·  Pause or change settings",
-            if (!prefs.enabled) MUTED else if (autoErr) RED else GREEN_DARK, "home_auto", tone = if (prefs.enabled && !autoErr) 1 else 0) {
-            if (autoErr) showAutoErrorSheet() else openGear("send")
+        val top = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(Look.head); setPadding(dp(16), dp(6), dp(12), dp(62)) }
+        val topWords = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; isClickable = true; isFocusable = true; minimumHeight = dp(48) }
+        topWords.addView(text(NavShell.autoLine(prefs.enabled, prefs.autoSendScreen), size() + 1f, Color.WHITE, true))
+        topWords.addView(text(st, size() - 1.5f, if (autoErr) 0xFFFFD9D0.toInt() else Look.HEAD_SUB, false).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
+        topWords.setOnClickListener { if (!InfoMode.on) { if (autoErr) showAutoErrorSheet() else openGear("send") } }
+        InfoMode.mark(topWords, "home_auto")
+        top.addView(topWords, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val on = prefs.enabled
+        val sw = LinearLayout(ctx).apply {
+            gravity = Gravity.CENTER_VERTICAL or (if (on) Gravity.END else Gravity.START); setPadding(dp(3), 0, dp(3), 0)
+            background = Look.box(ctx, if (on) Look.ACCENT else 0x66FFFFFF, 16)
+            addView(View(ctx).apply { background = Look.box(ctx, Color.WHITE, 13) }, LinearLayout.LayoutParams(dp(26), dp(26)))
         }
-        // 2. Waiting and Officer (the Inbox)
+        top.addView(FrameLayout(ctx).apply {
+            addView(sw, FrameLayout.LayoutParams(dp(54), dp(32), Gravity.CENTER)); isFocusable = true
+            contentDescription = if (on) "Auto-reply is on. Turn it off" else "Auto-reply is off. Turn it on"
+            InfoMode.mark(this, "home_auto")
+            setOnClickListener {
+                if (InfoMode.on) return@setOnClickListener
+                prefs.enabled = !on
+                toast(if (!on) "Auto-reply ON" else "Auto-reply OFF")
+                svc?.onAutoReplyToggled()
+                renderBody()
+            }
+        }, LinearLayout.LayoutParams(dp(62), dp(48)))
+        outer.addView(top)
+        // 2. What needs Ismail, over the blue (SIN-A08)
+        ProjectSheets.refreshIfOld(ctx)
+        ProjectsUi.homeCard(workspaceContext(), outer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { setMargins(dp(16), -dp(50), dp(16), dp(10)) }) { goTab(NavShell.BELL) }
+        outer.addView(b)
+        // Tools: Chats and Projects first, then the four tools
         val waitN = store.waitingUnanswered().size
-        homeCard(NavShell.waitingLine(waitN), if (waitN > 0) "Review waiting chats" else "Open Waiting",
-            if (waitN > 0) INK else MUTED, "home_waiting") { goTab(NavShell.TAB_WAITING); prefs.inboxTab = NavShell.TAB_WAITING }
         val offN = store.officerList().size
-        homeCard(NavShell.officerLine(offN), if (offN > 0) "Open the Officer list" else "Open Officer",
-            if (offN > 0) INK else MUTED, "home_officer") { goTab(NavShell.TAB_OFFICER); prefs.inboxTab = NavShell.TAB_OFFICER }
-        // IN-002: minutes that need Ismail, kept beside the WhatsApp Inbox cards
-        val minutesNeed = try {
-            MinutesInboxSources.current().load(ctx).threads.count { MinutesInbox.needsIsmail(it) }
-        } catch (_: Exception) { 0 }
-        homeCard(
-            if (minutesNeed == 0) "No minute thread needs you"
-            else if (minutesNeed == 1) "1 minute thread needs you"
-            else "$minutesNeed minute threads need you",
-            "Open the minutes inbox",
-            if (minutesNeed > 0) INK else MUTED, "home_minutes",
-            tone = if (minutesNeed > 0) 2 else 0
-        ) { openApp { MinutesInboxActivity.open(host) } }
+        b.addView(section("Tools", INK).apply { typeface = Look.heading; setPadding(dp(2), dp(4), 0, dp(8)) })
+        tiles(b, listOf(
+            Tile("Chats", if (waitN > 0) "$waitN waiting" else if (offN > 0) "$offN for the Officer" else "Nobody waiting", R.drawable.ic_nl_chats, Look.fill, "home_waiting") {
+                goTab(if (waitN == 0 && offN > 0) NavShell.TAB_OFFICER else NavShell.TAB_WAITING) },
+            Tile("Projects", ProjectSheets.needs().size.let { if (it > 0) "$it need you" else "Minutes" }, R.drawable.ic_nl_projects, Look.fillGreen, "nav_projects") {
+                ProjectsUi.openProject = null; goTab(NavShell.PROJECTS) }) + mainTools())
+        if (offN > 0) homeCard(NavShell.officerLine(offN), "Open the Officer list", INK, "home_officer") { goTab(NavShell.TAB_OFFICER) }
         // 3. Needs attention (amber = can be fixed; each with its cause, date and ONE next action)
-        b.addView(section("Needs attention", AMBER_TEXT).apply { setPadding(dp(2), dp(6), 0, dp(2)) })
+        val attention = section("Needs attention on this phone", AMBER_TEXT).apply { setPadding(dp(2), dp(6), 0, dp(2)) }
+        b.addView(attention)
         var issues = 0
         if (GroupAddAfterReply.workActive(ctx) || groupCheck?.running == true) {
             issues++
@@ -5091,13 +5270,6 @@ class FloatingBubble(
                 Triple(IssueLog.photoFixLabel(fix), true, { runPhotoFix(fix, line) }),
                 Triple("Dismiss", false, { prefs.dismissIssue(IssueLog.PHOTO); renderBody() }))
         }
-        val alerts = AiAlerts.count(ctx)
-        if (alerts > 0) {
-            issues++
-            homeCard(if (alerts == 1) "1 AI problem" else "$alerts AI problems", "Open the 🔔 list", AMBER_TEXT, "home_alerts", tone = 2) {
-                openApp { AiAlertsUi.open(host) }
-            }
-        }
         prefs.lastGroupCheckLine.takeIf { it.isNotBlank() }?.let { line ->
             val stale = StatusExplain.isStale(prefs.lastGroupCheckAt, prefs.lastGroupCheckVersion, AppVersion.installedLabel(ctx), System.currentTimeMillis())
             if (!stale && StatusExplain.groupProblem(StatusExplain.splitGroupLine(line).what) &&
@@ -5109,24 +5281,11 @@ class FloatingBubble(
                     Triple("Dismiss", false, { prefs.dismissIssue(IssueLog.GROUP); renderBody() }))
             }
         }
-        if (issues == 0) b.addView(text("Nothing needs attention.", size() - 1f, MUTED, false).apply { setPadding(dp(4), 0, 0, dp(6)) })
-        val hist = text("Show old issues in history  ›", size() - 1f, GREEN_DARK, true).apply {
-            minHeight = dp(48); gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), dp(4), dp(4), dp(8))
-            contentDescription = "Show old issues in history"
-            setOnClickListener { if (!InfoMode.on) { page = "issues"; renderBody() } }
-        }
-        InfoMode.mark(hist, "home_history")
-        b.addView(hist)
+        if (issues == 0) b.removeView(attention)
         // 4. Recent results
         val today = try { Stats.day(ctx, 0).replies } catch (_: Exception) { 0 }
         val week = try { Stats.repliesLast7Days(ctx) } catch (_: Exception) { 0 }
         homeCard("Recent results", NavShell.resultsLine(today, week), INK, "home_results") { openGear("log") }
-        // 5. The raised ＋ opens Actions (the quick actions for the open WhatsApp chat)
-        b.addView(pill("＋  Actions: reply, course link, group check…", true, dark = true) { navTap(NavShell.ACTIONS) }.apply {
-            minHeight = dp(48)
-            InfoMode.mark(this, "nav_actions")
-        })
     }
 
     // A066: the one fix for "Photo could not be read" (same actions as the Quick actions card)
@@ -5164,8 +5323,8 @@ class FloatingBubble(
             val tag = if (isCurrent && IssueLog.isOpen(current[e.kind] ?: 0L, dismissed[e.kind] ?: 0L)) "Open" else "Old"
             val c = card()
             c.background = GradientDrawable().apply {
-                setColor(if (tag == "Open") AMBER_BG else 0xFFF7F9FA.toInt()); cornerRadius = dp(14).toFloat()
-                setStroke(dp(if (tag == "Open") 2 else 1), if (tag == "Open") AMBER else 0x33128C7E)
+                setColor(if (tag == "Open") AMBER_BG else Look.soft); cornerRadius = dp(14).toFloat()
+                setStroke(dp(if (tag == "Open") 2 else 1), if (tag == "Open") AMBER else Look.stroke)
             }
             c.addView(text((if (tag == "Open") "● " else "✓ ") + e.title + " · " + tag, size(), if (tag == "Open") AMBER_TEXT else GREEN_DARK, true))
             c.addView(text(e.text, size() - 2f, INK, false).apply { setPadding(0, dp(2), 0, 0) })
@@ -5445,7 +5604,7 @@ class FloatingBubble(
         main.post { minimize(); block() }
     }
 
-    private fun toggleDrawer() = openSheet("drawer", left = true, widthDp = 250, topPx = headHeight()) { box ->
+    private fun toggleDrawer(): Unit = openSheet("drawer", left = true, widthDp = 250, topPx = headHeight()) { box ->
         box.addView(text("SINNOGRAM", size() + 1f, GREEN_DARK, true).apply { setPadding(dp(10), dp(4), dp(10), 0) })
         box.addView(text("Version " + AppVersion.installedLabel(ctx), size() - 3f, MUTED, false)
             .apply { setPadding(dp(10), 0, dp(10), dp(6)) })
@@ -5466,9 +5625,9 @@ class FloatingBubble(
             openApp { BusinessIntakeActivity.open(host) }
         })
         // IN-002: Ismail's minutes inbox sits beside the WhatsApp Inbox, not inside Waiting / Officer / Handled / Leads
-        box.addView(menuItem("📝  Minutes inbox", "drawer_minutes_inbox",
-            sub = "AI minute threads that need you to reply or close") {
-            openApp { MinutesInboxActivity.open(host) }
+        box.addView(menuItem("📝  Projects and minutes", "drawer_minutes_inbox",
+            sub = "Every project's threads, from its own sheet") {
+            if (embedded) goTab(NavShell.PROJECTS) else openApp { prefs.panelTab = NavShell.PROJECTS; HomeLaunch.open(host) }
         })
         box.addView(menuItem("👤  Profile (app-wide settings)", "header_profile") { openProfileMenu() })
         box.addView(menuItem("⚙  App settings", "drawer_settings") { openApp { SettingsActivity.open(host) } })
@@ -5510,7 +5669,7 @@ class FloatingBubble(
         else openApp { SettingsActivity.openProfile(host) }
     }
 
-    private fun openProfileMenu() = openSheet("profile", left = false, widthDp = 270, topPx = headHeight()) { box ->
+    private fun openProfileMenu(): Unit = openSheet("profile", left = false, widthDp = 270, topPx = headHeight()) { box ->
         box.addView(text(prefs.profName.ifBlank { "Profile" }, size() + 1f, GREEN_DARK, true)
             .apply { setPadding(dp(10), dp(4), dp(10), 0) })
         box.addView(text(Profile.summary(prefs), size() - 3f, MUTED, false).apply { setPadding(dp(10), 0, dp(10), dp(6)) })
@@ -5545,6 +5704,18 @@ class FloatingBubble(
             // A052: General settings opens the full App settings screen (not the Profile steps list)
             openApp { SettingsActivity.openAppSettings(host) }
         })
+        if (embedded) {
+            // A099: these were small icons in the old title bar
+            box.addView(menuItem("⚙  Settings for this screen", "header_gear") { openApp { SettingsActivity.openFilter(host, TabSettings.filterForTab(shownTab())) } })
+            box.addView(menuItem("☰  All modules", "header_menu") { toggleDrawer() })
+            box.addView(menuItem("ℹ  Help on this screen", "info", sub = "Info mode: tap any control to read what it does") { InfoMode.enter(body, TabSettings.introKey(shownTab())) })
+            box.addView(menuItem("◧  Half screen", "header_half") {
+                val live = svc ?: WaListenerService.instance
+                if (prefs.bubbleOn && canOverlay(host) && live != null) live.showOverlayHalf()
+                else toast("Half screen needs the floating icon on and \"Display over other apps\" allowed")
+            })
+            box.addView(menuItem("—  Minimize to the floating icon", "header_min") { minimizeFromHeader() })
+        }
         box.addView(menuHeading("Tools"))
         box.addView(menuItem("📊  Daily stats", "profile_stats", sub = "Replies sent, waiting, answered today") { openPage("stats") })
         box.addView(menuItem("🕒  Working hours summary", "profile_hours", sub = "When SINNO answers and when it sleeps") { openPage("hours") })

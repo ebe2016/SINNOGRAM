@@ -111,7 +111,7 @@ object ReplyStatus {
         }
         val lab = TextView(ctx).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, TextScale.sp(ctx, if (compact) 10f else 11f))
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             maxLines = 1
         }
         box.addView(icon, LinearLayout.LayoutParams(px(13), px(13)).apply { rightMargin = px(3) })

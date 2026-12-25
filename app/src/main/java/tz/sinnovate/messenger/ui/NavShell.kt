@@ -8,6 +8,9 @@
  *               The compact floating card and the half-screen panel keep their tab chips (no bar there).
  * Created: 2026-12-09 (A063)
  * Changed: 2026-12-18 (SIN-A01.02, A089): Inbox gains a fourth list, Leads (CRM), after Handled.
+ * Changed: 2026-12-24 (SIN-A08, A099): five places – Home, Chats (the old Inbox), the round Quick actions button, Projects,
+ *               Tools. Posts, Audience, Train AI and Images moved into Tools (and Home). Chats has three categories: Customers,
+ *               Projects and General (matters of all projects); the last two show the same threads as the Projects place. The Bell is a page of Home. Stored tab values are unchanged; new ones were added.
  */
 package tz.sinnovate.messenger
 
@@ -20,6 +23,9 @@ object NavShell {
     const val COLLECTION = "collection"
     const val TRAIN_AI = "train_ai"
     const val IMAGES = "images"
+    const val PROJECTS = "projects"            // SIN-A08.04
+    const val TOOLS = "tools"                  // everything that is not Home, Chats or Projects
+    const val BELL = "bell"                    // SIN-A08.02: what needs Ismail (opened from the header, lights Home)
 
     // Stored panel_tab values (unchanged meaning; "home" added in A063)
     const val TAB_HOME = "home"
@@ -29,29 +35,38 @@ object NavShell {
     const val TAB_HANDLED = "handled"          // A064: Inbox → Handled (bar screens only)
     const val TAB_LEADS = "leads"              // SIN-A01.02: Inbox → Leads (CRM, bar screens only)
 
+    const val TAB_MINUTES = "project_minutes"  // SIN-A08: Chats → Projects (the same threads as in the Projects place)
+    const val TAB_GENERAL = "project_general"  // SIN-A08: Chats → General (threads that touch all projects)
+    val PROJECT_CHATS = listOf(TAB_MINUTES, TAB_GENERAL)
+
     // A064: the Inbox lists, in the order shown
     val INBOX_TABS = listOf(TAB_WAITING, TAB_OFFICER, TAB_HANDLED, TAB_LEADS)
 
-    val BAR = listOf(HOME, INBOX, ACTIONS, POSTS, AUDIENCE, TRAIN_AI, IMAGES)
+    val BAR = listOf(HOME, INBOX, ACTIONS, PROJECTS, TOOLS)
+    val IN_TOOLS = listOf(POSTS, AUDIENCE, COLLECTION, TRAIN_AI, IMAGES)
 
     fun label(item: String): String = when (item) {
         HOME -> "Home"
-        INBOX -> "Inbox"
+        INBOX -> "Chats"
+        PROJECTS -> "Projects"
+        TOOLS -> "Tools"
         POSTS -> "Posts"
         AUDIENCE -> "Audience"
         TRAIN_AI -> "Train AI"
         IMAGES -> "Images"
-        else -> "Actions"
+        else -> "Quick actions"
     }
 
-    fun icon(item: String): String = when (item) {
-        HOME -> "🏠"
-        INBOX -> "📥"
-        POSTS -> "▤"
-        AUDIENCE -> "♟"
-        TRAIN_AI -> "🧠"
-        IMAGES -> "🖼"
-        else -> "＋"
+    fun icon(item: String): Int = when (item) {
+        HOME -> R.drawable.ic_nl_home
+        INBOX -> R.drawable.ic_nl_chats
+        PROJECTS -> R.drawable.ic_nl_projects
+        TOOLS -> R.drawable.ic_nl_tools
+        POSTS -> R.drawable.ic_nl_posts
+        AUDIENCE -> R.drawable.ic_nl_audience
+        TRAIN_AI -> R.drawable.ic_nl_train
+        IMAGES -> R.drawable.ic_nl_images
+        else -> R.drawable.ic_nl_plus
     }
 
     // The bar is on the app screen and the full-height floating panel; never on the small card / half screen
@@ -59,11 +74,10 @@ object NavShell {
 
     // Which bar button a stored tab lights up
     fun itemFor(tab: String?): String = when (tab) {
-        TAB_HOME -> HOME
-        POSTS -> POSTS
-        AUDIENCE -> AUDIENCE
-        TRAIN_AI -> TRAIN_AI
-        IMAGES -> IMAGES
+        TAB_HOME, BELL -> HOME
+        PROJECTS -> PROJECTS
+        TOOLS, POSTS, AUDIENCE, COLLECTION, TRAIN_AI, IMAGES -> TOOLS
+        TAB_MINUTES, TAB_GENERAL -> INBOX
         TAB_OFFICER, TAB_WAITING, TAB_HANDLED, TAB_LEADS -> INBOX
         else -> ACTIONS
     }
@@ -71,6 +85,8 @@ object NavShell {
     // Where a bar tap goes. Inbox reopens the list used last (Waiting first time).
     fun tabFor(item: String, lastInbox: String?): String = when (item) {
         HOME -> TAB_HOME
+        PROJECTS -> PROJECTS
+        TOOLS -> TOOLS
         POSTS -> POSTS
         AUDIENCE -> AUDIENCE
         TRAIN_AI -> TRAIN_AI
@@ -83,13 +99,28 @@ object NavShell {
     fun tabWithoutBar(tab: String?): String = when (tab) {
         null, TAB_HOME -> TAB_QUICK
         TAB_HANDLED, TAB_LEADS -> TAB_WAITING   // the small card / half screen keep their three chips
-        TRAIN_AI, IMAGES -> TAB_QUICK
+        TRAIN_AI, IMAGES, PROJECTS, TOOLS, BELL, TAB_MINUTES, TAB_GENERAL -> TAB_QUICK
         else -> tab
     }
 
     // System Back on the app screen: Inbox / Actions go to Home first; on Home Back leaves the app as before
     fun backTarget(tab: String?, barShown: Boolean): String? =
-        if (barShown && tab != TAB_HOME) TAB_HOME else null
+        if (barShown && tab in IN_TOOLS) TOOLS else if (barShown && tab != TAB_HOME) TAB_HOME else null
+
+    // The words at the top of each place (Home shows the logo)
+    fun title(tab: String?): String = when (tab) {
+        TAB_HOME, null -> "SINNOGRAM"
+        BELL -> "What needs you"
+        TAB_OFFICER, TAB_WAITING, TAB_HANDLED, TAB_LEADS, TAB_MINUTES, TAB_GENERAL -> "Chats"
+        PROJECTS -> "Projects"
+        TOOLS -> "Tools"
+        POSTS -> "Posts"
+        AUDIENCE -> "Audience"
+        COLLECTION -> "Select & Sender"
+        TRAIN_AI -> "Train AI"
+        IMAGES -> "Images"
+        else -> "Quick actions"
+    }
 
     // ---- Home lines (illustrative wording from the blueprint, with real counts) ----
     fun waitingLine(n: Int): String = when (n) {

@@ -51,7 +51,7 @@ class SwipeRevealRow(ctx: Context) : FrameLayout(ctx) {
         bin = TextView(ctx).apply {
             text = "Delete"
             setTextColor(Color.WHITE)
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Look.bold
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, TextScale.sp(context, 13f))
             gravity = Gravity.CENTER
             contentDescription = "Delete"
@@ -59,7 +59,7 @@ class SwipeRevealRow(ctx: Context) : FrameLayout(ctx) {
         }
         behind.addView(bin)
         addView(behind)
-        front.setBackgroundColor(Color.WHITE)
+        front.setBackgroundColor(Look.card)
         front.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
         addView(front)
     }
