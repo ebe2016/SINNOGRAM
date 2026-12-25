@@ -4939,6 +4939,7 @@ class FloatingBubble(
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
             // B03: thin outlined circles, 40 dp to see and 48 dp to tap
             if (help != "nav_home") background = android.graphics.drawable.InsetDrawable(Look.box(ctx, Look.headRound, 20, Look.headRing), dp(4))
+            setPadding(dp(14), dp(14), dp(14), dp(14))      // after the background: an inset background clears it
             InfoMode.mark(this, help)
             setOnClickListener { onTap() }
         }
@@ -5243,7 +5244,7 @@ class FloatingBubble(
             r.addView(ProjectsUi.icon(ctx, if (tone == 2) R.drawable.ic_nl_alert else R.drawable.ic_nl_trend, if (tone == 2) AMBER_TEXT else Look.okTileInk).apply {
                 background = Look.box(ctx, if (tone == 2) AMBER_BG else Look.okTile, 12); setPadding(dp(9), dp(9), dp(9), dp(9)) }, LinearLayout.LayoutParams(dp(42), dp(42)))
             val w = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-            w.addView(text(title, size(), INK, tone == 2))
+            w.addView(text(title, if (tone == 2) size() else size() - 1.5f, INK, tone == 2))
             if (sub.isNotBlank()) w.addView(text(sub, size() - 2f, MUTED, false).apply { setPadding(0, dp(1), 0, 0) })
             r.addView(w, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12); rightMargin = dp(6) })
             r.addView(ProjectsUi.icon(ctx, R.drawable.ic_nl_chevron, Look.sub, 20))
@@ -5313,7 +5314,7 @@ class FloatingBubble(
         val ai = phoneProblems()
         if (ai > 0) {
             issues++
-            homeCard(if (ai == 1) "1 AI problem or reply finding" else "$ai AI problems or reply findings", "Open the Bell to see the cause and the fix", AMBER_TEXT, "home_alerts", tone = 2) { goTab(NavShell.BELL) }
+            homeCard(if (ai == 1) "1 AI problem or reply finding" else "$ai AI problems or reply findings", "Open the Bell to fix it", AMBER_TEXT, "home_alerts", tone = 2) { goTab(NavShell.BELL) }
         }
         if (autoErr) {
             issues++
