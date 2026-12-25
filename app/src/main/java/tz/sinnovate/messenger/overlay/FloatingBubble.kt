@@ -964,6 +964,7 @@ class FloatingBubble(
         (bubbleCircle?.background as? GradientDrawable)?.setColor(
             if (sleeping) 0xFF1B3A4B.toInt() else Look.fill)
         ReplyStatus.refresh(statusChip)
+        paintStatus()
     }
 
     // [P004] The round icon
@@ -1463,9 +1464,9 @@ class FloatingBubble(
             headWrap.addView(h, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             appHead = h
         }
-        // B02: the white top bar ends with a thin blue line
+        // B03: a light top bar ends with a thin line
         if (Look.headLine != Look.head) headWrap.addView(View(ctx).apply { setBackgroundColor(Look.headLine) },
-            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2), Gravity.BOTTOM))
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1), Gravity.BOTTOM))
         // A026: double-tap the header of the half-screen panel to restore full screen
         if (cycleHalf && !embedded) {
             headWrap.isClickable = false
@@ -4934,8 +4935,11 @@ class FloatingBubble(
         val inProject = tab == NavShell.PROJECTS && ProjectsUi.openProject != null
         fun round(icon: Int, desc: String, help: String, onTap: () -> Unit) = ImageView(ctx).apply {
             setImageResource(icon); setColorFilter(Look.headInk); contentDescription = desc
-            setPadding(dp(10), dp(10), dp(10), dp(10)); isFocusable = true
-            layoutParams = LinearLayout.LayoutParams(dp(46), dp(46))
+            setPadding(dp(12), dp(12), dp(12), dp(12)); isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+            // B03: thin outlined circles, 40 dp to see and 48 dp to tap
+            if (help != "nav_home") background = android.graphics.drawable.InsetDrawable(Look.box(ctx, Look.headRound, 20, Look.headRing), dp(4))
+            setPadding(dp(14), dp(14), dp(14), dp(14))      // after the background: an inset background clears it
             InfoMode.mark(this, help)
             setOnClickListener { onTap() }
         }
@@ -4948,45 +4952,67 @@ class FloatingBubble(
             h.addView(round(R.drawable.ic_back, "Back", "nav_home") { if (InfoMode.on) return@round; navBack() })
         val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         val project = if (inProject) ProjectSheets.board?.project(ProjectsUi.openProject ?: "") else null
-        col.addView(text(if (gearOpen) "Settings" else if (page != null) "SINNOGRAM" else project?.name ?: NavShell.title(tab), minOf(size() + 4f, 22f), Look.headInk, true).apply {
+        col.addView(text(if (gearOpen) "Settings" else if (page != null) "SINNOGRAM" else if (home && Look.top == Look.TOP_WHITE) hello() else project?.name ?: NavShell.title(tab), minOf(size() + 3f, 20f), Look.headInk, true).apply {
             typeface = Look.heading; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
             if (android.os.Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
         })
         val line = when {
-            home || gearOpen || page != null -> "Version " + AppVersion.installedLabel(ctx)
+            home -> statusWords()
+            gearOpen || page != null -> "Version " + AppVersion.installedLabel(ctx)
             tab == NavShell.BELL -> ProjectsUi.readLine(ctx)
             project != null -> project.code + ", " + ProjectBoard.needLine(project.items.count { ProjectBoard.needOf(it, ProjectSheets.today()) != null }).replaceFirstChar { it.lowercase() }
             tab == NavShell.PROJECTS || tab in NavShell.PROJECT_CHATS -> ProjectsUi.projectsLine(ctx)
             NavShell.itemFor(tab) == NavShell.INBOX -> NavShell.waitingLine(store.waitingUnanswered().size)
             else -> ""
         }
-        if (line.isNotEmpty()) col.addView(text(line, size() - 3f, Look.headSub, false).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; if (home) InfoMode.mark(this, "version") })
+        homeStatus = null
+        if (line.isNotEmpty()) col.addView(text(line, size() - 3f, Look.headSub, false).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; if (home) { homeStatus = this; paintStatus() } })
+        // B03: the auto-reply state is one line under the name; a tap opens its setting (Auto-reply itself is set in Settings)
+        if (home) {
+            col.minimumHeight = dp(48); col.gravity = Gravity.CENTER_VERTICAL; col.isFocusable = true
+            col.contentDescription = (if (Look.top == Look.TOP_WHITE) hello() else "SINNOGRAM") + ". " + statusWords() + ". Tap to change it"
+            col.setOnClickListener { if (!InfoMode.on && !prefs.locked) { closeSheet(); openGear(if (ReplyStatus.of(prefs).kind in listOf(ReplyStatus.Kind.SLEEPING, ReplyStatus.Kind.QUIET)) "sleep" else "send") } }
+            InfoMode.mark(col, "home_auto")
+        }
         h.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(10) })
-        (statusChip?.parent as? ViewGroup)?.removeView(statusChip)
-        statusChip?.let { h.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = dp(2) }) }
         infoBtnView?.let { i ->
             (i.parent as? ViewGroup)?.removeView(i)
             if (InfoMode.on) h.addView(i)                 // only while Info mode is on, to leave it
         }
         val n = ProjectSheets.needs().size + phoneProblems()
+        h.addView(round(R.drawable.ic_nl_search, "Search SINNOGRAM", "header_search") { if (!InfoMode.on && !prefs.locked) { closeSheet(); openApp { SearchActivity.open(host) } } })
         val bell = FrameLayout(ctx)
         bell.addView(round(R.drawable.ic_nl_bell, "Bell. " + ProjectBoard.needLine(n), "nav_bell") { if (!InfoMode.on && !prefs.locked) { closeSheet(); goTab(NavShell.BELL) } })
-        if (n > 0) bell.addView(TextView(ctx).apply {
-            text = if (n > 99) "99+" else "$n"; gravity = Gravity.CENTER; typeface = Look.bold
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f); setTextColor(Look.ON_ACCENT); setPadding(dp(5), 0, dp(5), 0)
-            minWidth = dp(19); background = Look.box(ctx, Look.ACCENT, 10)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(19), Gravity.TOP or Gravity.END).apply { topMargin = dp(2) })
+        if (n > 0) bell.addView(View(ctx).apply {       // a red dot: something needs you (the number is on Home and in the Bell)
+            background = Look.box(ctx, 0xFFE5484D.toInt(), 7, Look.head, 2); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, FrameLayout.LayoutParams(dp(14), dp(14), Gravity.TOP or Gravity.END).apply { topMargin = dp(6); rightMargin = dp(6) })
         h.addView(bell)
         val letters = prefs.profName.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.let { w -> if (w.isEmpty()) "" else w.first().take(1) + (if (w.size > 1) w.last().take(1) else "") }.uppercase()
         val photo = Profile.loadPhoto(host)
         val me: View = if (photo != null || letters.isEmpty()) profileButton() else TextView(ctx).apply {
-            text = letters; gravity = Gravity.CENTER; typeface = Look.bold; setTextColor(if (Look.top == Look.TOP_BLUE) 0xFF1558A8.toInt() else Color.WHITE); setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
-            background = Look.box(ctx, if (Look.top == Look.TOP_BLUE) Color.WHITE else Look.fill, 21); contentDescription = "Profile, settings and all modules"; isFocusable = true
+            text = letters; gravity = Gravity.CENTER; typeface = Look.bold; setTextColor(Look.meInk); setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
+            background = Look.box(ctx, Look.me, 21); contentDescription = "Profile, settings and all modules"; isFocusable = true
             layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { leftMargin = dp(4) }
             InfoMode.mark(this, "header_profile"); setOnClickListener { openProfileMenu() }
         }
         h.addView(me)
+    }
+
+    // B03: the words at the top of Home
+    private var homeStatus: TextView? = null
+    private fun hello(): String = prefs.profName.trim().split(Regex("\\s+")).first().let { if (it.isEmpty()) "Hello" else "Hello, $it" }
+    private fun statusWords(): String = when (ReplyStatus.of(prefs).kind) {
+        ReplyStatus.Kind.SLEEPING -> "Auto-reply is sleeping"
+        ReplyStatus.Kind.QUIET -> "Quiet hours, no auto-reply"
+        else -> NavShell.autoLine(prefs.enabled, prefs.autoSendScreen)
+    }
+
+    private fun paintStatus() {
+        val v = homeStatus ?: return
+        val awake = ReplyStatus.of(prefs).kind == ReplyStatus.Kind.AWAKE
+        v.text = statusWords()
+        val dot = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (awake) 0xFF35B45F.toInt() else 0xFF93A1B0.toInt()); setSize(dp(8), dp(8)) }
+        v.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null); v.compoundDrawablePadding = dp(6)
     }
 
     // A099: the category menu of Chats – customers, projects and general matters never share a list
@@ -5211,13 +5237,18 @@ class FloatingBubble(
         fun homeCard(title: String, sub: String, color: Int, help: String, tone: Int = 0, onTap: () -> Unit): LinearLayout {
             val c = card()
             c.minimumHeight = dp(56)
-            c.background = GradientDrawable().apply {
-                setColor(when (tone) { 2 -> AMBER_BG; 1 -> Look.tint; else -> Look.soft })
-                cornerRadius = dp(14).toFloat()
-                setStroke(dp(if (tone == 2) 2 else 1), if (tone == 2) AMBER else Look.stroke)
-            }
-            c.addView(text(title, size() + 0.5f, if (tone == 2) AMBER_TEXT else color, true))
-            if (sub.isNotBlank()) c.addView(text(sub, size() - 2f, if (tone == 2) INK else MUTED, false).apply { setPadding(0, dp(2), 0, 0) })
+            val face = Look.box(ctx, Look.card, 16, Look.line)
+            c.background = if (tone != 2) face else android.graphics.drawable.LayerDrawable(arrayOf(Look.box(ctx, AMBER, 16), Look.box(ctx, Look.card, 14, Look.line))).apply { setLayerInset(1, dp(5), 0, 0, 0) }
+            c.elevation = dp(1).toFloat()
+            val r = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL }
+            r.addView(ProjectsUi.icon(ctx, if (tone == 2) R.drawable.ic_nl_alert else R.drawable.ic_nl_trend, if (tone == 2) AMBER_TEXT else Look.okTileInk).apply {
+                background = Look.box(ctx, if (tone == 2) AMBER_BG else Look.okTile, 12); setPadding(dp(9), dp(9), dp(9), dp(9)) }, LinearLayout.LayoutParams(dp(42), dp(42)))
+            val w = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            w.addView(text(title, if (tone == 2) size() else size() - 1.5f, INK, tone == 2))
+            if (sub.isNotBlank()) w.addView(text(sub, size() - 2f, MUTED, false).apply { setPadding(0, dp(1), 0, 0) })
+            r.addView(w, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12); rightMargin = dp(6) })
+            r.addView(ProjectsUi.icon(ctx, R.drawable.ic_nl_chevron, Look.sub, 20))
+            c.addView(r)
             c.isClickable = true
             c.isFocusable = true
             c.contentDescription = (if (tone == 2) "Needs attention. " else "") + "$title. $sub"
@@ -5248,33 +5279,43 @@ class FloatingBubble(
         val autoErr = st.contains("Error:") && prefs.lastAutoErrorText.isNotBlank()
         val waitN = store.waitingUnanswered().size
         val offN = store.officerList().size
-        // A100: the three numbers that matter, each one opens its list
-        val first = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(6), dp(12), dp(0)) }
-        val counts = LinearLayout(ctx).apply { setPadding(0, dp(8), dp(4), 0) }
+        // B03: the blue card with the three numbers that matter; each one opens its list
+        val card = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(14), dp(16), dp(14)); elevation = dp(4).toFloat()
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF1A63B8.toInt(), 0xFF1C4A86.toInt())).apply { cornerRadius = dp(20).toFloat() }
+        }
+        if (Look.top != Look.TOP_WHITE) card.addView(text(hello(), size() + 4f, Color.WHITE, true).apply { typeface = Look.heading; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, 0, 0, dp(10)) })
+        val counts = LinearLayout(ctx)
         listOf(Triple(waitN, "Reply", NavShell.TAB_WAITING), Triple(offN, "Officer", NavShell.TAB_OFFICER), Triple(ProjectSheets.needs().size, "Minutes", NavShell.BELL)).forEachIndexed { n, (count, name, to) ->
-            val v = text("$count  $name", size(), Look.ink, true).apply {
-                gravity = Gravity.CENTER; minHeight = dp(48); maxLines = 1; isClickable = true; isFocusable = true
-                background = Look.box(ctx, Look.card, 13, Look.edge)
+            val words = android.text.SpannableString("$count  $name").apply { setSpan(android.text.style.RelativeSizeSpan(1.35f), 0, "$count".length, 0); setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, "$count".length, 0) }
+            val v = text("", size() - 0.5f, Color.WHITE, false).apply {
+                text = words
+                gravity = Gravity.CENTER; minHeight = dp(52); maxLines = 1; isClickable = true; isFocusable = true
+                background = Look.box(ctx, 0x26FFFFFF, 13, 0x4DFFFFFF)
                 contentDescription = "$count $name. Open the list"
                 setOnClickListener { if (!InfoMode.on) goTab(to) }
             }
             InfoMode.mark(v, "home_counts")
             counts.addView(v, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (n > 0) leftMargin = dp(8) })
         }
-        first.addView(counts)
-        outer.addView(first)
-        // 2. What needs Ismail (SIN-A08)
-        ProjectSheets.refreshIfOld(ctx)
-        ProjectsUi.homeCard(workspaceContext(), outer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            .apply { setMargins(dp(16), dp(12), dp(16), dp(10)) }) { goTab(NavShell.BELL) }
+        card.addView(counts)
+        outer.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(16), dp(12), dp(16), dp(4)) })
         outer.addView(b)
-        b.addView(section("Tools", INK).apply { typeface = Look.heading; setPadding(dp(2), dp(4), 0, dp(8)) })
-        tiles(b, mainTools())      // B02: Chats and Projects are in the bottom bar, so they are not repeated here
-        renderApps(b)
+        fun title(name: String, link: String = "", go: () -> Unit = {}): View {
+            val r = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(if (link.isEmpty()) 34 else 48) }
+            r.addView(section(name.uppercase(), MUTED).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, size() - 2.5f); letterSpacing = .08f; setPadding(dp(2), 0, 0, 0) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (link.isNotEmpty()) r.addView(text("$link  ›", size() - 1.5f, Look.brandText, true).apply { gravity = Gravity.CENTER; minHeight = dp(48); setPadding(dp(10), 0, dp(2), 0); isFocusable = true; contentDescription = link; setOnClickListener { if (!InfoMode.on) go() } })
+            return r
+        }
         // 3. Needs attention (amber = can be fixed; each with its cause, date and ONE next action)
-        val attention = section("Needs attention on this phone", AMBER_TEXT).apply { setPadding(dp(2), dp(6), 0, dp(2)) }
+        val attention = title("Needs attention on this phone")
         b.addView(attention)
         var issues = 0
+        val ai = phoneProblems()
+        if (ai > 0) {
+            issues++
+            homeCard(if (ai == 1) "1 AI problem or reply finding" else "$ai AI problems or reply findings", "Open the Bell to fix it", AMBER_TEXT, "home_alerts", tone = 2) { goTab(NavShell.BELL) }
+        }
         if (autoErr) {
             issues++
             homeCard("Auto-reply has a problem", "Tap to see the cause and the fix", AMBER_TEXT, "home_auto", tone = 2) { showAutoErrorSheet() }
@@ -5307,10 +5348,44 @@ class FloatingBubble(
             }
         }
         if (issues == 0) b.removeView(attention)
-        // 4. Recent results
+        // 4. Inbox: the four lists
+        b.addView(title("Inbox"))
+        val leadsN = try { Leads.all(host).count { it.status != Leads.LOST } } catch (_: Exception) { 0 }
+        val tiles = listOf(
+            HomeCount(waitN, "Waiting for reply", Look.tint, Look.brandText, "home_waiting", NavShell.TAB_WAITING),
+            HomeCount(offN, "Officer", Look.plumTile, Look.plumInk, "home_officer", NavShell.TAB_OFFICER),
+            HomeCount(store.handledRecent().size, "Handled · ${InboxLogic.HANDLED_DAYS} days", Look.okTile, Look.okTileInk, "home_handled", NavShell.TAB_HANDLED),
+            HomeCount(leadsN, "Leads (CRM)", AMBER_BG, AMBER_TEXT, "home_leads", NavShell.TAB_LEADS))
+        tiles.chunked(if (ctx.resources.configuration.fontScale >= 1.3f || size() >= 20f) 1 else 2).forEach { part ->
+            val r = LinearLayout(ctx)
+            part.forEachIndexed { n, t -> r.addView(countTile(t), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (n > 0) leftMargin = dp(10) }) }
+            b.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
+        }
+        // 5. Projects
+        ProjectSheets.refreshIfOld(ctx)
+        b.addView(title("Projects", "All projects") { ProjectsUi.openProject = null; goTab(NavShell.PROJECTS) })
+        ProjectsUi.homeCard(workspaceContext(), b, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) { key -> ProjectsUi.openProject = key; goTab(NavShell.PROJECTS) }
+        // 6. Results
         val today = try { Stats.day(ctx, 0).replies } catch (_: Exception) { 0 }
         val week = try { Stats.repliesLast7Days(ctx) } catch (_: Exception) { 0 }
-        homeCard("Recent results", NavShell.resultsLine(today, week), INK, "home_results") { openGear("log") }
+        b.addView(title("Results"), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+        homeCard(NavShell.resultsLine(today, week), "", INK, "home_results") { openGear("log") }
+    }
+
+    private class HomeCount(val n: Int, val name: String, val back: Int, val ink: Int, val help: String, val to: String)
+
+    private fun countTile(t: HomeCount): View = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(12)); elevation = dp(1).toFloat()
+        background = Look.box(ctx, Look.card, 16, Look.line); isClickable = true; isFocusable = true
+        contentDescription = "${t.n} ${t.name}. Open"
+        val top = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL }
+        top.addView(text(if (t.n > 999) "999+" else "${t.n}", size() + 2f, t.ink, true).apply { gravity = Gravity.CENTER; minWidth = dp(40); minHeight = dp(40); setPadding(dp(8), 0, dp(8), 0); background = Look.box(ctx, t.back, 11) })
+        top.addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f))
+        top.addView(text("Open  ›", size() - 2.5f, Look.brandText, true).apply { background = Look.box(ctx, Look.tint, 13); setPadding(dp(10), dp(4), dp(10), dp(4)); maxLines = 1 })
+        addView(top)
+        addView(text(t.name, size() - 0.5f, INK, true).apply { setPadding(0, dp(8), 0, 0); maxLines = 2 })
+        InfoMode.mark(this, t.help)
+        setOnClickListener { if (!InfoMode.on) goTab(t.to) }
     }
 
     // A066: the one fix for "Photo could not be read" (same actions as the Quick actions card)

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  File: ic_nl_trend.xml
+  Purpose: Line icon "results going up" of the agreed look (SIN-A07.03, B03).
+  What it does: Vector drawing (Tabler Icons outline style, MIT licence); tinted in code.
+  Created: 2026-12-25 (B03)
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M3 17l6 -6l4 4l8 -8M14 7h7v7" />
+</vector>

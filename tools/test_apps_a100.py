@@ -17,7 +17,7 @@ MA, LK, PU, FB, HELP, BD = (read(p) for p in ("ui/MiniApps.kt", "ui/Look.kt", "p
 urls = re.findall(r'MiniApp\("[^"]+", "[^"]+", "([^"]+)"', MA)
 ok(urls and all(u.startswith("https://") and "?" not in u and "@" not in u for u in urls), "apps open over https, with nothing private in the address")
 ok("CustomTabsIntent" in MA and "WebView" not in MA and not re.search(r"password\s*=|setText|cookie", MA, re.I), "the browser holds the sign-in, not SINNOGRAM")
-ok(FB.count("renderApps(b)") == 2 and "openApp { MiniApps.open(host, app) }" in FB, "SVT app on Home and in Tools")
+ok(FB.count("renderApps(b)") == 1 and "openApp { MiniApps.open(host, app) }" in FB, "SVT app in Tools (B03: the agreed Home has no app cards)")
 def lum(c):
     f = lambda v: v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
     return 0.2126 * f((c >> 16 & 255) / 255) + 0.7152 * f((c >> 8 & 255) / 255) + 0.0722 * f((c & 255) / 255)

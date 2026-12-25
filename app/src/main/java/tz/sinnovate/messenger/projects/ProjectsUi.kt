@@ -170,36 +170,38 @@ object ProjectsUi {
             b.addView(words(c, ProjectSheets.error, -2f, Look.badText), wide(top = dp(c, 6)))
     }
 
-    // [P002] Home: "N things need you" with the first three
-    fun homeCard(c: Context, b: LinearLayout, margin: LinearLayout.LayoutParams, onAll: () -> Unit) {
-        val p = panel(c).apply { setPadding(dp(c, 16), dp(c, 16), dp(c, 16), dp(c, 6)); background = Look.box(c, Look.card, 20); elevation = dp(c, 6).toFloat() }
+    // [P002] Home (B03): the projects that need you most, each with its count; before the sheets are read, what to do
+    fun homeCard(c: Context, b: LinearLayout, margin: LinearLayout.LayoutParams, onOpen: (String) -> Unit) {
+        val board = ProjectSheets.board
+        val p = panel(c, 14, if (board == null) 14 else 4)
         InfoMode.mark(p, "home_minutes")
-        if (ProjectSheets.board == null) {
+        if (board == null) {
             val on = ProjectSheets.connected(c)
-            p.addView(words(c, if (!on) "Connect your project sheets" else if (ProjectSheets.loading) "Reading your projects…" else "Your projects were not read", 2f, heading = true))
-            p.addView(words(c, if (!on) "Then everything that needs your yes shows here." else ProjectSheets.error.ifBlank { "This can take up to a minute." }, -1f, Look.sub),
-                wide(top = dp(c, 4), bottom = dp(c, 10)))
-            if (!on) p.addView(action(c, "Connect") { connect(c) }, wide(bottom = dp(c, 10)))
-            else if (!ProjectSheets.loading) p.addView(action(c, "Try again") { ProjectSheets.refresh(c) }, wide(bottom = dp(c, 10)))
+            p.addView(words(c, if (!on) "Connect your project sheets" else if (ProjectSheets.loading) "Reading your projects…" else "Your projects were not read", 1f, heading = true))
+            p.addView(words(c, if (!on) "Then your projects and what needs you show here." else ProjectSheets.error.ifBlank { "This can take up to a minute." }, -1f, Look.sub),
+                wide(top = dp(c, 4)))
+            if (!on) p.addView(action(c, "Connect") { connect(c) }, wide(top = dp(c, 10)))
+            else if (!ProjectSheets.loading) p.addView(action(c, "Try again") { ProjectSheets.refresh(c) }, wide(top = dp(c, 10)))
         } else {
-            val needs = ProjectSheets.needs()
-            p.addView(words(c, ProjectBoard.needLine(needs.size), 2f, heading = true))
-            if (needs.isEmpty()) p.addView(words(c, readLine(c), -1f, Look.sub), wide(top = dp(c, 4), bottom = dp(c, 10)))
-            needs.take(3).forEach { (i, n) ->
+            val today = ProjectSheets.today()
+            val rows = board.projects.map { it to it.items.count { i -> ProjectBoard.needOf(i, today) != null } }.sortedByDescending { it.second }.take(3)
+            rows.forEachIndexed { n, (project, count) ->
                 val r = rowOf(c).apply { minimumHeight = dp(c, 62); setPadding(0, dp(c, 8), 0, dp(c, 8)) }
-                r.addView(codeTile(c, ProjectBoard.codeOf(i.project)))
+                r.addView(codeTile(c, project.code))
                 val t = column(c)
-                t.addView(words(c, i.title, 0f, bold = true, lines = 2))
-                t.addView(words(c, n.label + " · " + i.showId, -2f, Look.sub, lines = 1))
+                t.addView(words(c, project.name, 0f, bold = true, lines = 1))
+                t.addView(words(c, project.items.firstOrNull { ProjectBoard.needOf(it, today) != null }?.title ?: ProjectBoard.statusLine(project, today, System.currentTimeMillis()),
+                    -2f, if (project.ok) Look.sub else Look.badText, lines = 1))
                 r.addView(t, rest().apply { leftMargin = dp(c, 12); rightMargin = dp(c, 6) })
+                if (count > 0) r.addView(TextView(c).apply {
+                    text = ProjectBoard.needTag(count); typeface = Look.bold; gravity = Gravity.CENTER; setTextColor(Look.warnText); maxLines = 1
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(c, -2.5f)); setPadding(dp(c, 9), dp(c, 4), dp(c, 9), dp(c, 4)); background = Look.box(c, Look.warnBg, 13)
+                })
                 r.addView(icon(c, R.drawable.ic_nl_chevron, Look.sub, 20))
-                tap(r, "${ProjectBoard.codeOf(i.project)}. ${n.label}. ${i.title}") { openThread(c, i) }
+                tap(r, "${project.name}. ${ProjectBoard.needLine(count)}") { onOpen(project.key) }
                 p.addView(r, wide())
-                p.addView(hair(c))
+                if (n < rows.size - 1) p.addView(hair(c))
             }
-            if (needs.isNotEmpty()) p.addView(words(c, "See all ${needs.size}", 0f, Look.brandText, bold = true).apply {
-                gravity = Gravity.CENTER; minHeight = dp(c, 48); tap(this, "See all ${needs.size}", onAll)
-            }, wide())
         }
         b.addView(p, margin)
     }
