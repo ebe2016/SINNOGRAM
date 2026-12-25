@@ -40,8 +40,8 @@ def check_ids(text, where):
     for m in re.finditer(r"\bINS-(\d+)\b", text):
         ok(len(m.group(1)) >= 4, "%s: instruction ID needs 4 digits: %s" % (where, m.group(0)))
 
-# newest release-notes entry = text up to the second line that starts with a version "A### –"
-heads = [m.start() for m in re.finditer(r"(?m)^[A-Z]\d{3} – ", RN)]
+# newest release-notes entry = text up to the second line that starts with a version "A### –" or "B01 –"
+heads = [m.start() for m in re.finditer(r"(?m)^(?:A\d{3}|[B-Z]\d{2}) – ", RN)]
 newest = RN[heads[0]:heads[1]] if len(heads) > 1 else RN
 check_ids(newest, "RELEASE_NOTES newest entry")
 check_ids(STD, "numbering standard")

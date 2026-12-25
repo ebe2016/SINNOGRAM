@@ -2,10 +2,11 @@
  * File: Updater.kt
  * Purpose: Lets SINNO MESSENGER update itself from the public GitHub releases repo.
  * What it does: Reads the latest release of ebe2016/sinno-messenger-releases, compares its
- *               version (e.g. A018, or an older ver017) with the installed one, downloads the APK, and hands it
+ *               version (e.g. A018, A100, B01, or an older ver017) with the installed one, downloads the APK, and hands it
  *               to Android's installer. If Android has not yet allowed this app to install
  *               apps, it opens that exact permission screen first (one switch to turn on).
  * Created: 2026-12-05
+ * Changed: 2026-12-25 (B01): Check for update reads B01 as newer than A099 and A100.
  */
 package tz.sinnovate.messenger
 
@@ -30,7 +31,7 @@ object Updater {
     // Latest release found online
     data class Release(val version: String, val apkUrl: String, val notes: String)
 
-    // [P001] Version number from a tag: "A018" -> 18, "B001" -> 1000, old "ver017" -> 17 (0 if none)
+    // [P001] Version number from a tag: "A018" -> 18, "A100" -> 100, "B01" -> 1000, old "ver017" -> 17 (0 if none)
     fun versionNumber(v: String): Int = AppVersion.code(v)
 
     // The installed version as shown to people (A017, A018, …), taken from Android's versionCode

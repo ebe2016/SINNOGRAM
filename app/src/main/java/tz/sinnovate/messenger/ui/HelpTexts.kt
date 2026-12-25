@@ -4,6 +4,7 @@
  * What it does: One key per control or settings section. Texts describe the real behaviour
  *               and are shown in a small popup while Info mode is on (taps do not run the action).
  * Created: 2026-12-06 (ver015)
+ * Changed: 2026-12-25 (B01): version help text counts B01, B02 … B99, then C01.
  */
 package tz.sinnovate.messenger
 
@@ -255,7 +256,7 @@ object HelpTexts {
         "setup_accessibility" to "Recommended. Needed so SINNOGRAM can auto-reply on the chat that is open on screen, swipe-to-quote a customer's message, and run group checks. On Android 13+ (app installed from a file) first tap Step 1: Allow restricted settings, then in App info tap ⋮ (top right) → Allow restricted settings and confirm with your PIN or fingerprint. Come back and tap Step 2: Turn on Accessibility, then Installed apps → SINNOGRAM → switch On → Allow. On older Android there is only Turn on Accessibility.",
         "setup_account" to "Recommended. Sign in so your activity log can be backed up and will survive a reinstall or a new phone, and so you stay signed in on this phone. SINNOGRAM still works if you skip this. Tap Sign in / Sign up, then enter a valid email and, if you want, a mobile number. A 6-digit code is sent to your email; use it to sign in (or use Sign in with Google).",
         "setup_invite_link" to "Recommended. The switch to check SINNOVATE INSTITUTE GROUP 2 after each reply is on, but no invite link is saved. Tap Add invite link, paste the group invite link and Save.",
-        "version" to "The version of SINNOGRAM installed on this phone. Versions count A017, A018 … A999, then B001 … Z999.",
+        "version" to "The version of SINNOGRAM installed on this phone. Versions count A017, A018 … A099, A100, then B01, B02 … B99, then C01.",
         "status_sleeping" to "SINNO is asleep, so it will not send automatic replies. This is on while the sleep schedule window is running, or after you tap Sleep now. Tap the badge to open the sleep editor (turn the schedule off, change Start and End, or tap Wake now).",
         "status_quiet" to "Quiet hours are on, so automatic replies are paused for this part of the day. Tap the badge to open the Quiet hours setting, where you can turn it off or change the hours.",
         "status_auto_off" to "The 😴 badge means the Auto-reply switch is off: SINNO records messages but does not answer them by itself. Tap it to go to the Auto-reply switch in Waiting settings.",

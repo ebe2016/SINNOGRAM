@@ -80,7 +80,7 @@ Rules
 | `tools/test_ui_a053.py` | A053: gears inside buttons/cards, quiet-hours windows, random delay, Group check card + groups list. |
 | `tools/test_update_progress.py` | A027: install progress starts from the first tap and is used by every entry point.""" |
 | `tools/test_upgrade_keeps_data.py` | UPGRADE CHECK (from the release check): installing a new version over the previous one must keep the user's |
-| `tools/test_versioning.py` | Checks the A017..A999, B001..Z999 version numbering against how the apps read release tags. |
+| `tools/test_versioning.py` | Checks the A017..A100, B01..B99, C01.. version numbering against how the apps read release tags. |
 | `tools/test_waiting_scan.py` | A045: Scan Waiting list, Reply to all now, progress + badges, smaller inline gears.""" |
 | `tools/test_mistake_alerts_a082.py` | NTF-01 / NTF-02 (A082) – checks the material-mistake alerts without a phone. |
 | `tools/test_activity_inspector_a083.py` | AUD-01 (A083) – checks the AI Activity Inspector without a phone. |

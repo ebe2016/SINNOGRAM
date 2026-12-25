@@ -1,3 +1,14 @@
+B01 – Version names roll from A099 to B01.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new:
+- After A099 the version name is B01, then B02, and so on up to B99, then C01. A100 stays a readable older name.
+- Check for update reads B01 as newer than A099 and A100. Android's versionCode is 1000, so B01 installs over A099 or A100.
+- The reply engine, customer messages, package id and signing key work as before.
+
+Package id and signing key are unchanged, so this installs over A099 or A100. The release file is SINNOGRAM_B01.apk.
+
 A100 – Polished look and the SVT app (SIN-A07, SIN-A08).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

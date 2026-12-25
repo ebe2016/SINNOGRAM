@@ -5,6 +5,7 @@
 #               The pictures and the build log go to the branch ci/ui-check so a reviewer can look at them.
 #               It uses no secrets and never publishes an APK.
 # Created: 2026-12-24 (SIN-A08, A099)
+# Changed: 2026-12-25 (B01): pull requests also check the B01 version numbering.
 name: Check pull request
 
 on:
@@ -31,6 +32,25 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Check the version numbering
+        run: |
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          C=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
+          if echo "$V" | grep -Eq '^A[0-9]{3}$'; then
+            N=$((10#${V:1}))
+            [ "$N" -ge 1 ] && [ "$N" -le 999 ] || { echo "the number part of $V must be 001-999"; exit 1; }
+            EXPECT=$N
+          elif echo "$V" | grep -Eq '^[B-Z][0-9]{2}$'; then
+            L=$(printf '%d' "'${V:0:1}")
+            N=$((10#${V:1}))
+            [ "$N" -ge 1 ] && [ "$N" -le 99 ] || { echo "the number part of $V must be 01-99"; exit 1; }
+            EXPECT=$(( (L - 65) * 999 + N ))
+          else
+            echo "versionName $V must look like A018 / A100, or B01 / B02 … B99, then C01"
+            exit 1
+          fi
+          [ "$C" -eq "$EXPECT" ] || { echo "versionCode $C should be $EXPECT for $V"; exit 1; }
+          echo "version $V -> versionCode $C OK"
       - name: Static checks
         id: static
         continue-on-error: true
