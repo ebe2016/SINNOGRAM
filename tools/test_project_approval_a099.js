@@ -74,3 +74,10 @@ test('blocked assignment cannot be approved by an unrelated button',()=>{log[1][
 test('duplicate assignment IDs and formula cells fail closed',()=>{log.push(log[1].slice());reject();log.pop();formulas.add(4);reject();assert.equal(calls.length,0)});
 test('historical inconsistent minute does not return false success',()=>{minutes.push(['DEMO-001',1,'25 Dec 2026, 10:00','Ismail','Claude','=not a formula','Approved','Claude','SINNOGRAM TEST','fixture-123']);reject();assert.equal(calls.length,0)});
 test('missing Sheets API fails before a write',()=>{ctx.Sheets=undefined;reject();ctx.Sheets={Spreadsheets:{batchUpdate:applyBatch}}});
+test('the checklist goes to its own project and only ticked rows are done',()=>{
+  const rows=[['Project Checklist','','','','','','','',''],['Project','Milestone','Assignment','Who','Start','End','Done','Done on','Note'],
+    ['SVT ERP','Demo','First','Claude','2026-01-01','2026-01-02','TRUE','2026-01-02','Live'],['Svt-erp','Demo','Second','Ismail','','','FALSE','',''],['OTHER','Demo','Third','Grok','','','','',''],['SVT ERP','Demo','','','','','','','']];
+  const old=ctx.SpreadsheetApp;ctx.SpreadsheetApp={openById:()=>({getSheetByName:n=>n==='Project Checklist'?{getDataRange:()=>({getDisplayValues:()=>rows})}:null})};
+  const got=copy(ctx.checklist_());ctx.SpreadsheetApp=old;
+  assert.deepEqual(got.svterp.map(x=>[x.title,x.done]),[['First',true],['Second',false]]);assert.equal(got.other.length,1);
+  ctx.SpreadsheetApp={openById:()=>({getSheetByName:()=>null})};assert.deepEqual(copy(ctx.checklist_()),{});ctx.SpreadsheetApp=old;});

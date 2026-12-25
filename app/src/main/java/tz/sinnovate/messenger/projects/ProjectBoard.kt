@@ -7,6 +7,7 @@
  *               Once Ismail has written the last minute of a thread it is somebody else's turn.
  *               Mirrored by tools/test_projects_a099.py; also run directly with tools/kotlin-checks/ProjectBoardCheck.kt.
  * Created: 2026-12-24 (A099)
+ * Changed: 2026-12-25 (B04): the milestones and assignments of the Project Checklist, with their dates (SIN-A08.06).
  */
 package tz.sinnovate.messenger
 
@@ -35,9 +36,20 @@ object ProjectBoard {
 
     data class Rule(val id: String, val topic: String, val text: String)
 
+    // One row of the Project Checklist: an assignment under a milestone. Dates are yyyy-MM-dd or empty
+    data class Step(val milestone: String, val title: String, val who: String, val start: String, val end: String, val done: Boolean, val note: String) {
+        val mine: Boolean get() = !done && who.trim().equals(OWNER, true)
+        val dated: Boolean get() = isDate(start) && isDate(end)
+    }
+
+    // The days a chart shows: first day, number of days, and today among them
+    data class Span(val first: String, val days: Int, val today: Int) {
+        fun at(date: String): Int = gap(first, date)
+    }
+
     data class Project(
         val key: String, val name: String, val url: String, val ok: Boolean, val error: String,
-        val readAt: Long, val items: List<Item>, val rules: List<Rule> = emptyList()
+        val readAt: Long, val items: List<Item>, val rules: List<Rule> = emptyList(), val steps: List<Step> = emptyList()
     ) { val code: String get() = codeOf(key) }
 
     data class Board(val projects: List<Project>, val readAt: Long) {
@@ -94,6 +106,25 @@ object ProjectBoard {
             else -> null
         }
     }
+
+    private fun gap(a: String, b: String): Int =
+        java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.parse(a.trim()), java.time.LocalDate.parse(b.trim())).toInt()
+
+    fun spanOf(steps: List<Step>, today: String): Span {
+        val all = (steps.filter { it.dated }.flatMap { listOf(it.start.trim(), it.end.trim()) } + today).sorted()
+        return Span(all.first(), gap(all.first(), all.last()) + 1, gap(all.first(), today))
+    }
+
+    // "Everything", "Not finished" or "Waiting for you"
+    fun stepsFor(steps: List<Step>, show: String): List<Step> = when (show) {
+        "Not finished" -> steps.filter { !it.done }
+        "Waiting for you" -> steps.filter { it.mine }
+        else -> steps
+    }
+
+    fun percent(steps: List<Step>): Int = if (steps.isEmpty()) 0 else steps.count { it.done } * 100 / steps.size
+    fun doneLine(steps: List<Step>): String =
+        if (steps.isNotEmpty() && steps.all { it.done }) "All finished" else "${steps.count { it.done }} of ${steps.size} finished"
 
     fun isDate(s: String): Boolean = Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(s.trim())
 
@@ -158,7 +189,7 @@ object ProjectBoard {
         return new.copy(projects = new.projects.map { p ->
             val before = old.project(p.key)
             if (p.ok || before == null || before.items.isEmpty()) p
-            else p.copy(items = before.items, rules = before.rules, readAt = before.readAt)
+            else p.copy(items = before.items, rules = before.rules, steps = p.steps.ifEmpty { before.steps }, readAt = before.readAt)
         })
     }
 

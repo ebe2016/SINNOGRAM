@@ -30,5 +30,11 @@ fun main() {
     val m = ProjectBoard.merge(old, ProjectBoard.Board(listOf(p(false, emptyList(), 9000)), 9000)).projects[0]
     ok(m.items.size == 1 && !m.ok && m.readAt == 1000L, "a sheet that was not read keeps its old lines and its old time")
     ok(ProjectBoard.statusLine(p(false, emptyList(), 0), t, 0).startsWith("Sheet not read"), "never silent about a sheet that was not read")
+    fun s(who: String, done: Boolean, a: String = "", b: String = "") = ProjectBoard.Step("M", "T", who, a, b, done, "")
+    val steps = listOf(s("Claude", true, "2026-12-23", "2026-12-24"), s("Ismail", false), s("Grok", false, "2026-12-27", "2027-01-02"))
+    ok(ProjectBoard.spanOf(steps, "2026-12-25") == ProjectBoard.Span("2026-12-23", 11, 2) && ProjectBoard.spanOf(steps, "2026-12-25").at("2027-01-02") == 10, "the chart runs from the first to the last day, over New Year")
+    ok(ProjectBoard.spanOf(emptyList(), t) == ProjectBoard.Span(t, 1, 0), "no dates: the chart shows today")
+    ok(ProjectBoard.stepsFor(steps, "Waiting for you").size == 1 && ProjectBoard.stepsFor(steps, "Not finished").size == 2 && ProjectBoard.stepsFor(steps, "Everything").size == 3, "the three buttons")
+    ok(ProjectBoard.percent(steps) == 33 && ProjectBoard.doneLine(steps) == "1 of 3 finished" && ProjectBoard.doneLine(steps.take(1)) == "All finished", "how much is finished")
     if (bad > 0) { println("$bad failed"); kotlin.system.exitProcess(1) }
 }

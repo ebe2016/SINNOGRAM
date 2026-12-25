@@ -1,3 +1,17 @@
+B04 – The progress of each project (SIN-A08.06).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new:
+- Projects: open a project and Progress comes first. Every milestone shows its assignments, with a green tick for each finished one.
+- A Gantt chart stands beside the checklist: a bar for the days of each assignment, and a red line for today.
+- Three buttons: Everything, Not finished, Waiting for you.
+- The list of projects shows how much of each project is finished.
+- It reads the Project Checklist tab of your master sheet, where everyone ticks his own work. Your own connection script needs its new version once.
+- Minutes, Direction, Concerns and Closed are as before, and so are the reply engine and customer messages.
+
+Package id and signing key are unchanged, so this installs over B03. The release file is SINNOGRAM_B04.apk.
+
 B03 – The agreed SINNOGRAM design, without the ball (SIN-A07.03).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

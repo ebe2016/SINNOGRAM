@@ -33,6 +33,13 @@ class ScreenWalkTest {
         ProjectBoard.Item(project, id, req, scope, ai, capability, "A made-up reason.", blockers, "It works in the test.", due, status, "", "", "ChatGPT", "", next,
             approval, "Acknowledged", "Read and understood. This is a made-up reply.", minutes)
 
+    // Made-up assignments around today, so that the chart has bars, a today line and one without a date
+    private fun steps(): List<ProjectBoard.Step> {
+        fun d(n: Long) = java.time.LocalDate.now().plusDays(n).toString()
+        return listOf(ProjectBoard.Step("Example design", "Draw the example screens", "Claude", d(-2), d(-2), true, "Shown"), ProjectBoard.Step("Example design", "Say yes to the example drawing", "Ismail", d(-1), d(1), false, "Waiting for you"),
+            ProjectBoard.Step("Example build", "Build the example and test it on a phone", "Grok", d(1), d(3), false, "After the yes"), ProjectBoard.Step("Example build", "Write the example guide", "Claude", "", "", false, ""))
+    }
+
     private fun board(): ProjectBoard.Board {
         val now = System.currentTimeMillis()
         fun p(key: String, name: String, items: List<ProjectBoard.Item>, ok: Boolean = true) = ProjectBoard.Project(key, name, "https://example.invalid/$key", ok, if (ok) "" else "Made-up: no access", now - 60_000, items)
@@ -46,7 +53,7 @@ class ScreenWalkTest {
                 item("ERMS", "ERM-ASG-2", "ERM-X02", "Review the example build steps", "ChatGPT", "In progress", "Scope approved", next = "ChatGPT reads it"),
                 item("ERMS", "ERM-ASG-3", "ERM-X03", "Old finished example", "Grok", "Closed", "Closed approved"))),
             p("SIN", "Example messenger", listOf(item("SIN", "SIN-ASG-1", "SIN-X01", "Accept the example screens", "Claude", "Completed", "Scope approved"),
-                item("SIN", "SIN-ASG-2", "SIN-X02", "An example that Ismail answered", "Claude", "Proposed", "Pending approval", minutes = listOf(said)))),
+                item("SIN", "SIN-ASG-2", "SIN-X02", "An example that Ismail answered", "Claude", "Proposed", "Pending approval", minutes = listOf(said)))).copy(steps = steps()),
             p("PEP", "Example forms", listOf(item("PEP", "PEP-ASG-1", "PEP-X01", "Example upload that is stuck", "Grok", "Blocked", "Scope approved"),
                 item("PEP", "PEP-ASG-2", "PEP-X02", "Example that is late", "Grok", "In progress", "Scope approved", due = "2026-01-01"))),
             p("SCR", "Example reader", emptyList(), ok = false)), now - 60_000)
@@ -118,6 +125,9 @@ class ScreenWalkTest {
         tapWords("Concerns"); shot("project-concerns", "A made-up concern.")
         tapWords("Closed"); shot("project-closed", "Old finished example")
         ins.runOnMainSync { App.top!!.onBackPressed() }; shot("back-to-projects", "Shared by all projects")
+        tapWords("Example messenger"); shot("project-progress", "25%", "1 of 4 finished", "1 waiting for you", "Example design", "Draw the example screens", "Example build")
+        tapWords("Waiting for you"); shot("project-waiting", "Say yes to the example drawing")
+        tapWords("Everything"); tapWords("Minutes"); shot("project-progress-minutes", "Your turn")
         open(NavShell.TAB_WAITING); shot("chats-customers", "Customers", "Projects", "General", "Nobody is waiting")
         tapWords("Projects (4)"); shot("chats-projects", "Open project", "Take the example key out of the code")
         tapWords("General (1)"); shot("chats-general", "Agree one colour for every app")
