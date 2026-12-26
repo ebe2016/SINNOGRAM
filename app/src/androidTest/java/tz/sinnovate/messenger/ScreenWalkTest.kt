@@ -179,6 +179,8 @@ class ScreenWalkTest {
         val p = Prefs(ctx); val now = System.currentTimeMillis()
         ins.runOnMainSync {
             assertTrue("both features start off", look == "dark" || (!p.gkOn && !p.groups))
+            p.gkOn = false; p.gkGroups = emptyList(); p.gkLearned = emptyList()      // the second walk starts clean
+            listOf("Mfano Tax Group", "Jaribio Accountants", "Mfano Family").forEachIndexed { k, g -> p.setGroupReplyMode("com.whatsapp|made-up-$k", g, GroupFeatures.OFF) }
             val store = ChatStore(ctx)
             listOf("Mfano Tax Group", "Jaribio Accountants", "Mfano Family").forEachIndexed { k, g -> store.noteIncoming("com.whatsapp|made-up-$k", g, "com.whatsapp", true, listOf("Asha Mfano: Habari" to now)) }
             assertTrue("a new group is Off", p.groupReplyMode("com.whatsapp|made-up-2", "Mfano Family") == GroupFeatures.OFF)

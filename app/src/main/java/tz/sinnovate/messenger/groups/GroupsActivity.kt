@@ -139,6 +139,7 @@ class GroupsActivity : LookActivity() {
     // What is off and how to switch it on
     private fun needs(c: LinearLayout) {
         for (n in GroupHealth.needs(this)) {
+            if (page == REPLIES && n.id == "signin") continue      // the backup belongs to Group knowledge
             val p = ProjectsUi.panel(this)
             p.addView(words(n.title, 0f, Look.badText, true))
             p.addView(words(n.text, -1f, Look.sub), ProjectsUi.wide(dp(2), dp(10)))
