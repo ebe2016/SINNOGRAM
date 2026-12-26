@@ -62,10 +62,12 @@ class WaAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        GroupHealth.checkSoon(this)
     }
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        GroupHealth.checkSoon(applicationContext)
         super.onDestroy()
     }
 
@@ -87,6 +89,11 @@ class WaAccessibilityService : AccessibilityService() {
             }
             try { onWindowChange?.invoke() } catch (_: Exception) { }
             try { WaListenerService.instance?.onOpenChatMaybeChanged() } catch (_: Exception) { }
+        }
+        // B06: a group you chose is muted in WhatsApp's chats list -> switch it on and tell (cheap: at most every 4 seconds)
+        if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED || type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val wpkg = e.packageName?.toString()
+            if (wpkg == WaListenerService.WA || wpkg == WaListenerService.WAB) try { GroupHealth.onWhatsApp(this) } catch (_: Exception) { }
         }
         // A051: some dialogs only report a content change; the handler is cheap (debounced) when no dialog is shown
         if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
@@ -846,5 +853,53 @@ class WaAccessibilityService : AccessibilityService() {
             out.add(ChatScan.Row(name, preview, date, unread, tick))
         }
         return out
+    }
+
+    // ---- B06 (SIN-A09): muted groups in the chats list ----
+
+    private fun rowOf(nameNode: AccessibilityNodeInfo): AccessibilityNodeInfo {
+        var row = nameNode
+        for (i in 0 until 6) { row = row.parent ?: break; if (row.isLongClickable || row.isClickable) break }
+        return row
+    }
+
+    private fun anyNode(n: AccessibilityNodeInfo, depth: Int, test: (String, String) -> Boolean): AccessibilityNodeInfo? {
+        if (n.isVisibleToUser && test(n.viewIdResourceName?.substringAfter(":id/") ?: "", (n.contentDescription ?: n.text)?.toString()?.trim()?.lowercase() ?: "")) return n
+        if (depth < 25) for (i in 0 until n.childCount) n.getChild(i)?.let { c -> anyNode(c, depth + 1, test)?.let { return it } }
+        return null
+    }
+
+    // Each name on the chats list and whether its row carries the crossed-out bell; null when it is not the chats list
+    fun chatRowsMuted(): Map<String, Boolean>? {
+        val root = waRoot() ?: return null
+        val pkg = root.packageName?.toString() ?: return null
+        val names = byId(root, pkg, "conversations_row_contact_name")
+        if (names.isEmpty()) return null
+        return names.mapNotNull { n ->
+            val name = n.text?.toString()?.trim().orEmpty()
+            if (name.isEmpty()) null else name to (anyNode(rowOf(n), 0) { id, said -> GroupFeatures.isMuteSign(id, said) } != null)
+        }.toMap()
+    }
+
+    // Hold a row of the chats list (WhatsApp then shows its buttons at the top)
+    fun holdChatsRow(name: String): Boolean {
+        val root = waRoot() ?: return false
+        val pkg = root.packageName?.toString() ?: return false
+        val row = byId(root, pkg, "conversations_row_contact_name")
+            .firstOrNull { it.text?.toString()?.trim().equals(name, ignoreCase = true) } ?: return false
+        return rowOf(row).performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
+    }
+
+    // Tap Unmute. Nothing else is ever tapped here (Delete and Archive stand beside it).
+    fun clickUnmute(): Boolean {
+        val root = waRoot() ?: return false
+        val n = anyNode(root, 0) { _, said -> GroupFeatures.isUnmuteButton(said) } ?: return false
+        return clickWithParents(n)
+    }
+
+    // True while a held row is still selected, so that Back only clears the selection
+    fun rowIsHeld(): Boolean {
+        val root = waRoot() ?: return false
+        return anyNode(root, 0) { id, said -> GroupFeatures.isHeldSign(id, said) } != null
     }
 }

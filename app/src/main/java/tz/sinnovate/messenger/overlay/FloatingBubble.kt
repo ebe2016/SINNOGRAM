@@ -5084,6 +5084,21 @@ class FloatingBubble(
         return c
     }
 
+    // B06: a row with its picture, two lines and an arrow
+    private fun iconRow(name: String, note: String, icon: Int, help: String, go: () -> Unit): View {
+        val r = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; isClickable = true; isFocusable = true; setPadding(dp(8), dp(10), dp(8), dp(10)) }
+        r.addView(ImageView(ctx).apply { setImageResource(icon); setColorFilter(Look.brandText); background = Look.box(ctx, Look.tint, 12); setPadding(dp(9), dp(9), dp(9), dp(9)) }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        val w = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        w.addView(text(name, size(), INK, true))
+        w.addView(text(note, size() - 3f, MUTED, false))
+        r.addView(w, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12) })
+        r.addView(ProjectsUi.icon(ctx, R.drawable.ic_nl_chevron, Look.sub, 20))
+        r.contentDescription = "$name. $note"
+        InfoMode.mark(r, help)
+        r.setOnClickListener { if (!InfoMode.on) { closeSheet(); go() } }
+        return r
+    }
+
     private fun renderApps(b: LinearLayout) {
         b.addView(section("Apps", INK).apply { typeface = Look.heading; setPadding(dp(2), dp(8), 0, dp(6)) })
         MiniApps.ALL.forEach { b.addView(appCard(it), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }) }
@@ -5099,8 +5114,13 @@ class FloatingBubble(
             b.addView(c, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) })
         }
         fun item(name: String, help: String, sub: String? = null, go: () -> Unit) = menuItem(name, help, sub = sub) { if (!InfoMode.on) go() }
+        // B06 (SIN-A09, SIN-A10): three separate things about groups
+        group("Groups",
+            iconRow("Group knowledge", "Reads and backs up. Never writes.", R.drawable.ic_nl_train, "gk_switch") { openApp { GroupsActivity.open(host, GroupsActivity.KNOWLEDGE) } },
+            iconRow("Group replies", "Where the AI may answer", R.drawable.ic_nl_chats, "group_replies") { openApp { GroupsActivity.open(host, GroupsActivity.REPLIES) } },
+            iconRow("Group check", "Who is in the groups, and invitations", R.drawable.ic_nl_audience, "drawer_group") { openGear("group") })
+        b.addView(text("Three separate things. Turning one on never turns on another.", size() - 2f, MUTED, false).apply { setPadding(dp(4), 0, dp(4), dp(8)) })
         group("Customers",
-            item("Group check", "drawer_group", "Who is in the WhatsApp groups") { openGear("group") },
             item("Auto-reply and send mode", "drawer_send") { openGear("send") },
             item("Select & Sender", "nav_actions", "Review saved posts and share to WhatsApp") { goTab(NavShell.COLLECTION) },
             item("More quick actions", "drawer_quick", "Pause AI, sleep schedule and group tools") { goTab(NavShell.TAB_QUICK) },

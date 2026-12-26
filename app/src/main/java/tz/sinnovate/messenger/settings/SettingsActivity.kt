@@ -383,31 +383,8 @@ class SettingsActivity : LookActivity() {
         InfoMode.mark(chats, "settings_chats")
         val groups = UiKit.switch(this, "Reply in group chats", prefs.groups) { on -> prefs.groups = on }
         InfoMode.mark(groups, "reply_in_groups")
-        var approvalUpdating = false
-        val approval = UiKit.switch(this, "Require my approval for group replies",
-            prefs.groupApprovalRequired) { on -> }
-        InfoMode.mark(approval, "group_approval")
-        approval.setOnCheckedChangeListener { _, on ->
-            if (approvalUpdating) return@setOnCheckedChangeListener
-            if (!on && prefs.groupApprovalRequired) {
-                approvalUpdating = true
-                approval.isChecked = true
-                approvalUpdating = false
-                android.app.AlertDialog.Builder(this)
-                    .setTitle("Auto-reply in groups without approval?")
-                    .setMessage("Group messages will then be auto-replied when “Reply in group chats” is on, still subject to the ignore list, quiet hours, sleep and other rules. You can also allow auto-reply for one group at a time from its Waiting row. Are you sure?")
-                    .setPositiveButton("Turn approval off") { _, _ ->
-                        prefs.groupApprovalRequired = false
-                        approvalUpdating = true
-                        approval.isChecked = false
-                        approvalUpdating = false
-                    }
-                    .setNegativeButton("Keep approval on", null)
-                    .show()
-            } else {
-                prefs.groupApprovalRequired = on
-            }
-        }
+        val choose = UiKit.button(this, "Choose for each group", primary = false) { GroupsActivity.open(this, GroupsActivity.REPLIES) }
+        InfoMode.mark(choose, "group_replies")
         val hideGroups = UiKit.switch(this,
             "Hide group chats from Waiting when groups are off",
             prefs.hideGroupsFromWaiting) { on -> prefs.hideGroupsFromWaiting = on }
@@ -418,9 +395,9 @@ class SettingsActivity : LookActivity() {
         val only = UiKit.input(this, "leave empty to answer everyone", prefs.onlyList)
         chats.addView(UiKit.sectionHeading(this, "Group chats", first = true))
         chats.addView(groups)
-        chats.addView(approval)
+        chats.addView(choose)
         chats.addView(UiKit.label(this,
-            "When approval is on (the default), a group message never auto-sends. It waits on the Waiting list as “Group – needs approval” until you tap Approve & send, or you allow auto-reply for that group. The Reply in group chats switch alone does not send anything.",
+            "Each group is Off until you choose Ask me or By itself. Ask me writes an answer and waits for your yes. Reading groups for knowledge is a different feature: Tools, Group knowledge.",
             0.85f, false, UiKit.MUTED))
         chats.addView(hideGroups)
         chats.addView(UiKit.sectionHeading(this, "WhatsApp apps to watch"))
@@ -1357,8 +1334,7 @@ class SettingsActivity : LookActivity() {
         jobRow(card, "Auto-reply to customers", prefs.enabled,
             AutoReplyLog.statusLine(this, prefs, ChatStore(this)), "send")
         jobRow(card, "Reply in group chats", prefs.groups,
-            "On, but approval is " + (if (prefs.groupApprovalRequired) "required (no automatic group send)"
-                else "off (groups can be auto-replied)") + ".", "chats")
+            "Choose Off, Ask me or By itself for each group in Tools, Group replies.", "chats")
         jobRow(card, "Look at photos", prefs.livePhotos,
             "The AI reads photos customers send (for example the course on an advert).", "photos")
         jobRow(card, "Answer course and website questions", null,

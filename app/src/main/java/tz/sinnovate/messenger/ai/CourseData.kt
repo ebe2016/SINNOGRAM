@@ -150,6 +150,8 @@ object CourseData {
         if (prefs.courseNotes.isNotBlank()) {
             sb.append("\n===== EXTRA INFORMATION FROM THE OFFICER =====\n").append(prefs.courseNotes.trim()).append("\n")
         }
+        // B06 (SIN-A09): only the things Ismail approved with Use it
+        sb.append(GroupFeatures.forAi(prefs.gkLearned))
         sb.append("\n===== END OF KNOWLEDGE BASE =====\n")
         // A059: the one and only place session dates come from (soonest upcoming date per course, from the live timetable)
         sb.append(Timetable.forAi(prefs.knowSessionsJson, prefs.knowCoursesJson, prefs.knowLiveAt, System.currentTimeMillis(),

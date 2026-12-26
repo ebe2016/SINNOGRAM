@@ -123,6 +123,14 @@ ok('android:name=".BusinessIntakeActivity"' in MF and 'android:exported="false"'
    "AndroidManifest declares non-exported BusinessIntakeActivity")
 
 # 1.5 Existing live messaging files untouched vs main
+# B06 (SIN-A09, SIN-A10): the reply engine may differ from main only in the lines of the two approved group features
+def only_group_lines(root):
+    p = "app/src/main/java/tz/sinnovate/messenger/engine/WaListenerService.kt"
+    d = subprocess.run(["git", "diff", "-U0", "origin/main", "--", p], cwd=root, capture_output=True, text=True).stdout
+    lines = [l[1:].strip() for l in d.splitlines() if l[:1] in "+-" and not l.startswith(("+++", "---"))]
+    mine = ("GroupKnowledge", "GroupHealth", "prefs.groupReplies(", "prefs.groups", "hideGroupFromWaiting(", "B06 (SIN-A09)")
+    return all(not l or l == "}" or any(m in l for m in mine) for l in lines)
+
 diff_out = subprocess.check_output(
     ["git", "-C", ROOT, "diff", "--name-only", "main"],
     text=True,
@@ -134,7 +142,7 @@ for protected in [
     "CustomerButtons.kt",
     "CustomerSender.kt",
 ]:
-    ok(not any(p.endswith(protected) for p in diff_out), f"Protected live messaging file untouched: {protected}")
+    ok(not any(p.endswith(protected) for p in diff_out) or (protected == "WaListenerService.kt" and only_group_lines(ROOT)), f"Protected live messaging file untouched: {protected}")
 
 
 # ==============================================================================

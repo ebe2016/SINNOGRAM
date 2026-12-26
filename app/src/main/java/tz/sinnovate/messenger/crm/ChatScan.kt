@@ -216,7 +216,7 @@ class ChatScan(
                     val key = store.keyForName(row.name, pkg)
                     val stored = store.chat(key)
                     val knownGroup = stored?.group == true || GroupFlow.norm(row.name) in groupNames
-                    if (knownGroup && !prefs.groups) continue
+                    if (knownGroup && !prefs.groupReplies(key, row.name)) continue
                     val groupish = Regex("^[^:\\n]{1,40}: ").containsMatchIn(row.preview) && !row.outgoing
                     val everAnswered = stored?.answeredEver == true
                     val maybeGreeting = AutoGreeting.matchesKnown(row.preview, learned) || !everAnswered
@@ -226,7 +226,7 @@ class ChatScan(
                         continue
                     }
                     var v = classify(row, prefs.scanIncludeGreeting, prefs.scanConfirmOpen, maybeGreeting)
-                    if (groupish && !prefs.groups && v != Verdict.CHECK && prefs.scanConfirmOpen) v = Verdict.CHECK
+                    if (groupish && !prefs.groupReplies(key, row.name) && v != Verdict.CHECK && prefs.scanConfirmOpen) v = Verdict.CHECK
                     items.add(Item(row, pkg, key, v, everAnswered, row.preview.trim()))
                 }
                 progress(0, 0, "Reading the chats list… ${items.size} chat(s) in the last ${windowLabel(windowH)}")
@@ -253,7 +253,7 @@ class ChatScan(
                 val chat = a.readOpenChat()
                 val grp = a.isLikelyGroupChat()
                 a.goBack(); pause(500)
-                if (chat == null || (grp && !prefs.groups)) null
+                if (chat == null || (grp && !prefs.groupReplies(it.key, it.row.name))) null
                 else judge(chat.messages, prefs.scanIncludeGreeting, it.everAnswered, learned + chatG)
             } else null
             if (j == null) it.verdict = Verdict.ANSWERED

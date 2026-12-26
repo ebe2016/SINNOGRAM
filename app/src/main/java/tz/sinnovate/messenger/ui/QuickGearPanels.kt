@@ -254,6 +254,7 @@ class QuickGearPanels(
                 prefs.hideGroupsFromWaiting = on
             })
             box.addView(UiKit.switch(ctx, "Reply in group chats", prefs.groups) { on -> prefs.groups = on })
+        box.addView(UiKit.button(ctx, "Choose the groups", primary = false) { GroupsActivity.open(ctx, GroupsActivity.REPLIES) })
         }
         footer(box, id)
         return box
@@ -567,6 +568,7 @@ class QuickGearPanels(
         val box = frame("auto")
         val save = SectionSave(ctx)
         box.addView(UiKit.switch(ctx, "Reply in group chats", prefs.groups) { on -> prefs.groups = on })
+        box.addView(UiKit.button(ctx, "Choose the groups", primary = false) { GroupsActivity.open(ctx, GroupsActivity.REPLIES) })
         box.addView(UiKit.switch(ctx, "Pause auto-reply after I reply myself", prefs.pauseAfterManualReply) { on ->
             prefs.pauseAfterManualReply = on
         })
