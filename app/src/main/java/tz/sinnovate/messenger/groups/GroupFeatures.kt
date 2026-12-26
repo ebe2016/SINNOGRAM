@@ -1,6 +1,6 @@
 /*
  * File: GroupFeatures.kt
- * Purpose: The rules of the two separate group features (SIN-A09 Group knowledge, SIN-A10 Group replies) – pure logic.
+ * Purpose: The rules of the two separate group features (SIN-A11 Group knowledge, SIN-A10 Group replies) – pure logic.
  * What it does: Keeps the ticked groups (read and back up), the choice for each group (Off, Ask me, By itself), the
  *               learned questions and answers with their state (new, used, left out), takes phone numbers, e-mail
  *               addresses and names out, gives the AI only what Ismail approved with Use it, and knows WhatsApp's words

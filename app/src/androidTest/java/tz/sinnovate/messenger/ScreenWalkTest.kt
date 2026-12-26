@@ -174,7 +174,7 @@ class ScreenWalkTest {
         groupFeatures()
     }
 
-    // B06 (SIN-A09, SIN-A10): the two group features with made-up groups
+    // B06 (SIN-A11, SIN-A10): the two group features with made-up groups
     private fun groupFeatures() {
         val p = Prefs(ctx); val now = System.currentTimeMillis()
         ins.runOnMainSync {

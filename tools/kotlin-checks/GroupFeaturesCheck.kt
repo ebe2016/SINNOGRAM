@@ -1,6 +1,6 @@
 /*
  * File: GroupFeaturesCheck.kt
- * Purpose: Runs the real GroupFeatures.kt (SIN-A09, SIN-A10) with made-up data, without a phone.
+ * Purpose: Runs the real GroupFeatures.kt (SIN-A11, SIN-A10) with made-up data, without a phone.
  * What it does: Checks picking groups, the choice for each group, one copy of each message, taking private details out,
  *               that only approved answers reach the AI, and WhatsApp's words for a muted chat.
  * Run: kotlinc GroupFeatures.kt GroupFeaturesCheck.kt -cp <org.json> -include-runtime -d x.jar ; java -cp x.jar:<org.json> tz.sinnovate.messenger.GroupFeaturesCheckKt

@@ -1,6 +1,6 @@
 /*
  * File: GroupHealth.kt
- * Purpose: Keeps the group features able to work: switches on what SINNOGRAM may switch on, and tells Ismail (SIN-A09, SIN-A10).
+ * Purpose: Keeps the group features able to work: switches on what SINNOGRAM may switch on, and tells Ismail (SIN-A11, SIN-A10).
  * What it does: Checks what Group knowledge, Group replies and Group check need. It switches on by itself: watching the
  *               WhatsApp app a chosen group is in, its own link to the notifications, and the sound of a muted group (it holds
  *               the group in WhatsApp's chats list and taps Unmute, never anything else). Android lets only the owner switch

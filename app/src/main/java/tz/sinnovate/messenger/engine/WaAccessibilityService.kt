@@ -855,7 +855,7 @@ class WaAccessibilityService : AccessibilityService() {
         return out
     }
 
-    // ---- B06 (SIN-A09): muted groups in the chats list ----
+    // ---- B06 (SIN-A11): muted groups in the chats list ----
 
     private fun rowOf(nameNode: AccessibilityNodeInfo): AccessibilityNodeInfo {
         var row = nameNode

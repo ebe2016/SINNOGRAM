@@ -1,4 +1,4 @@
-B06 – Group knowledge and Group replies are two features (SIN-A09, SIN-A10).
+B06 – Group knowledge and Group replies are two features (SIN-A11, SIN-A10).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
 

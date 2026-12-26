@@ -218,7 +218,7 @@ class Prefs(ctx: Context) {
         return was
     }
 
-    // B06 (SIN-A09): Group knowledge. Reads and backs up the ticked groups; it never sends anything.
+    // B06 (SIN-A11): Group knowledge. Reads and backs up the ticked groups; it never sends anything.
     var gkOn: Boolean
         get() = bool("gk_on", false)
         set(v) = put("gk_on", v)

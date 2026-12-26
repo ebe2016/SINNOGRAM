@@ -69,7 +69,7 @@ Rules
 - `ReplyReview*.kt` – Claude's hourly post-send review and daily report (must stay operational).
 - `AiAlerts*.kt` – the 🔔 bell; `IssueLog.kt` – Needs attention history.
 - `WaAccessibilityService.kt` – works on the open chat; `FloatingBubble.kt` – the MFB, panels and app shell.
-- Two separate group features (B06, Ismail 26 Dec 2026): `GroupKnowledge.kt` (SIN-A09: reads and backs up the ticked groups, never
+- Two separate group features (B06, Ismail 26 Dec 2026): `GroupKnowledge.kt` (SIN-A11, called SIN-A09 in the B06 release because that number was already taken: reads and backs up the ticked groups, never
   sends) and Group replies (SIN-A10: Off / Ask me / By itself for each group, `Prefs.groupReplyMode`). `GroupHealth.kt` switches on
   what Android allows (muted group, Watch WhatsApp) and tells the rest. Screens: `GroupsActivity.kt`. Keep the two apart.
 - `Prefs.kt` – every setting; `ChatStore.kt` / `LogDb.kt` – chat history and activity log.

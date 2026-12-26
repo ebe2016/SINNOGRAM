@@ -166,12 +166,12 @@ ok("ScanCallback" in AI and "onContentChanged" in AI, "dialog windows are scanne
 for f, n in [("overlay/FloatingBubble.kt", 3), ("ui/KnowledgeCenterUi.kt", 1), ("campaigns/CampaignWorkspace.kt", 2)]:
     ok(R(f).count("AiPolishIcon.attach(") == n, "%s attaches %d plain EditText fields" % (f, n))
 
-# B06 (SIN-A09, SIN-A10): the reply engine may differ from main only in the lines of the two approved group features
+# B06 (SIN-A11, SIN-A10): the reply engine may differ from main only in the lines of the two approved group features
 def only_group_lines(root):
     p = "app/src/main/java/tz/sinnovate/messenger/engine/WaListenerService.kt"
     d = subprocess.run(["git", "diff", "-U0", "origin/main", "--", p], cwd=root, capture_output=True, text=True).stdout
     lines = [l[1:].strip() for l in d.splitlines() if l[:1] in "+-" and not l.startswith(("+++", "---"))]
-    mine = ("GroupKnowledge", "GroupHealth", "prefs.groupReplies(", "prefs.groups", "hideGroupFromWaiting(", "B06 (SIN-A09)")
+    mine = ("GroupKnowledge", "GroupHealth", "prefs.groupReplies(", "prefs.groups", "hideGroupFromWaiting(", "B06 (SIN-A")
     return all(not l or l == "}" or any(m in l for m in mine) for l in lines)
 
 # messaging + intake logic unchanged vs origin/main

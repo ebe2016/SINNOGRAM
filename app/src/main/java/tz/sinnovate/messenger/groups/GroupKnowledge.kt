@@ -1,6 +1,6 @@
 /*
  * File: GroupKnowledge.kt
- * Purpose: Group knowledge (SIN-A09): reads and backs up the groups Ismail ticked, for knowledge only.
+ * Purpose: Group knowledge (SIN-A11): reads and backs up the groups Ismail ticked, for knowledge only.
  * What it does: Stores each message of a ticked group once in its own database, uploads it to the signed-in user's own
  *               rows in the Supabase table sinno_logs (kind GROUP; Row Level Security: only that user can read them),
  *               brings it back after a reinstall, searches it, and asks the AI for the useful questions and answers.

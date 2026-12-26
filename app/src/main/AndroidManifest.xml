@@ -230,7 +230,7 @@
             android:name=".InstructionRegisterActivity"
             android:exported="false" />
 
-        <!-- B06: Group knowledge and Group replies (SIN-A09, SIN-A10) -->
+        <!-- B06: Group knowledge and Group replies (SIN-A11, SIN-A10) -->
         <activity
             android:name=".GroupsActivity"
             android:exported="false"

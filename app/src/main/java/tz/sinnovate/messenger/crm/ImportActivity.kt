@@ -156,7 +156,7 @@ class ImportActivity : LookActivity() {
     private fun chooseCustomer(srcs: List<Src>, zip: Src?, fileName: String?, lines: List<ChatImport.Line>) {
         val people = ChatImport.senders(lines)
         val fromFile = ChatImport.chatNameFromFile(fileName)
-        // B06 (SIN-A09): an exported group goes to Group knowledge, never to the customers' lists
+        // B06 (SIN-A11): an exported group goes to Group knowledge, never to the customers' lists
         if (fromFile != null && GroupFeatures.picked(prefs.gkGroups, "", fromFile)) { saveGroup(fromFile, lines); return }
         if (intent?.getBooleanExtra(FOR_GROUP, false) == true) { chooseGroup(lines); return }
         val guess = when {

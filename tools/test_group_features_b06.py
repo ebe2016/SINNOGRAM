@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SIN-A09 / SIN-A10 (B06): reading groups and replying in groups are two features.
+"""SIN-A11 / SIN-A10 (B06): reading groups and replying in groups are two features.
 Checks from the source: knowledge never sends, each switch is its own, both start off, a reply still needs the choice of that
 group, the backup stays apart from the activity log, and only Unmute is ever tapped. The rules themselves run for real in
 tools/kotlin-checks/GroupFeaturesCheck.kt.   Created: 2026-12-26"""

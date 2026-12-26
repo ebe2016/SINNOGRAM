@@ -210,7 +210,7 @@ class WaListenerService : NotificationListenerService() {
         if (action != null) latestAction[chatKey] = action
 
         val msgs = msgsEarly
-        // B06 (SIN-A09): reading for knowledge is its own feature. It runs before, and never touches, the reply rules.
+        // B06 (SIN-A11): reading for knowledge is its own feature. It runs before, and never touches, the reply rules.
         if (isGroup) GroupKnowledge.note(this, chatKey, chatName, if (msgs.isNotEmpty()) msgs.map { GroupKnowledge.Seen(if (it.self) "You" else it.sender ?: "", it.text, it.time) }
             else listOfNotNull(ex.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.let { GroupKnowledge.Seen("", it, sbn.postTime) }))
         val incoming = mutableListOf<Pair<String, Long>>()

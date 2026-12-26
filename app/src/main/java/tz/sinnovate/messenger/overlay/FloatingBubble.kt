@@ -5114,7 +5114,7 @@ class FloatingBubble(
             b.addView(c, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) })
         }
         fun item(name: String, help: String, sub: String? = null, go: () -> Unit) = menuItem(name, help, sub = sub) { if (!InfoMode.on) go() }
-        // B06 (SIN-A09, SIN-A10): three separate things about groups
+        // B06 (SIN-A11, SIN-A10): three separate things about groups
         group("Groups",
             iconRow("Group knowledge", "Reads and backs up. Never writes.", R.drawable.ic_nl_train, "gk_switch") { openApp { GroupsActivity.open(host, GroupsActivity.KNOWLEDGE) } },
             iconRow("Group replies", "Where the AI may answer", R.drawable.ic_nl_chats, "group_replies") { openApp { GroupsActivity.open(host, GroupsActivity.REPLIES) } },
