@@ -145,6 +145,7 @@ class WaListenerService : NotificationListenerService() {
             GroupGuardUpgrade.purgeIfNeeded(this)
             rearmPersistedJobs()
             catchUpWaiting("listener-connected")
+            GroupHealth.checkSoon(this)
             GroupAddAfterReply.resume(this)
         }
     }
@@ -153,6 +154,7 @@ class WaListenerService : NotificationListenerService() {
         super.onListenerDisconnected()
         connected = false
         store.log("-", "INFO", "Listener disconnected")
+        GroupHealth.checkSoon(this)
         // Keep the floating icon up; it is stopped in onDestroy when the service itself goes away
     }
 
@@ -208,6 +210,9 @@ class WaListenerService : NotificationListenerService() {
         if (action != null) latestAction[chatKey] = action
 
         val msgs = msgsEarly
+        // B06 (SIN-A09): reading for knowledge is its own feature. It runs before, and never touches, the reply rules.
+        if (isGroup) GroupKnowledge.note(this, chatKey, chatName, if (msgs.isNotEmpty()) msgs.map { GroupKnowledge.Seen(if (it.self) "You" else it.sender ?: "", it.text, it.time) }
+            else listOfNotNull(ex.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.let { GroupKnowledge.Seen("", it, sbn.postTime) }))
         val incoming = mutableListOf<Pair<String, Long>>()
         if (msgs.isNotEmpty()) {
             // [P005] Messaging-style notification: take only messages newer than last time
@@ -331,7 +336,7 @@ class WaListenerService : NotificationListenerService() {
             items.forEach { (t, _) -> if (Leads.noteIncoming(this, chatKey, chatName, number, pkg, false, t)) changed = true }
             if (changed) LeadSync.syncSoon(this)
         } catch (_: Exception) { }
-        if (prefs.hideGroupFromWaiting(isGroup)) {
+        if (prefs.hideGroupFromWaiting(isGroup, chatKey, chatName)) {
             store.log(chatName, "SKIP", "group chat (groups are off; hidden from Waiting)")
             store.noteReason(chatKey, GroupGuard.GROUPS_OFF)
             return
@@ -469,7 +474,7 @@ class WaListenerService : NotificationListenerService() {
         if (prefs.cloudBotBackupMode) return "backup mode: Cloud API bot is active"
         val group = isGroup || store.chat(chatKey)?.group == true || chatGroup[chatKey] == true
         GroupGuard.skipGroupReason(
-            group, prefs.groups, prefs.groupApprovalRequired,
+            group, prefs.groupReplies(chatKey, chatName), prefs.groupApprovalRequired,
             prefs.isGroupAutoAllowed(chatKey, chatName)
         )?.let { return it }
         val name = chatName.lowercase()
@@ -876,12 +881,12 @@ class WaListenerService : NotificationListenerService() {
             store.markGroup(p.chatKey)
         }
         if (GroupGuard.canAutoSend(
-                isGroup, prefs.groups, prefs.groupApprovalRequired,
+                isGroup, prefs.groupReplies(p.chatKey, p.chatName), prefs.groupApprovalRequired,
                 prefs.isGroupAutoAllowed(p.chatKey, p.chatName), p.approvedByTap
             )) return false
         store.log(p.chatName, "SKIP", GroupGuard.BLOCKED)
         AutoReplyLog.record(this, p.chatName, "SKIP", GroupGuard.BLOCKED)
-        store.noteReason(p.chatKey, if (!prefs.groups) GroupGuard.GROUPS_OFF else GroupGuard.NEEDS_APPROVAL)
+        store.noteReason(p.chatKey, if (!prefs.groupReplies(p.chatKey, p.chatName)) GroupGuard.GROUPS_OFF else GroupGuard.NEEDS_APPROVAL)
         if (working[p.chatKey] === p) working.remove(p.chatKey)
         ReplyQueue.remove(this, p.chatKey)
         p.onDone?.invoke(GroupGuard.BLOCKED)
@@ -955,7 +960,7 @@ class WaListenerService : NotificationListenerService() {
                 storedGroup = stored?.group == true, notificationTitle = name
             ))
         if (isGroup && !approvedByTap && !GroupGuard.canAutoSend(
-                true, prefs.groups, prefs.groupApprovalRequired,
+                true, prefs.groupReplies(chatKey, name), prefs.groupApprovalRequired,
                 prefs.isGroupAutoAllowed(chatKey, name), false
             )) {
             store.log(name, "SKIP", GroupGuard.BLOCKED)
@@ -1074,7 +1079,7 @@ class WaListenerService : NotificationListenerService() {
         for (ch in store.waitingUnanswered()) {
             val group = ch.group || chatGroup[ch.key] == true
             if (group && !GroupGuard.canAutoSend(
-                    true, prefs.groups, prefs.groupApprovalRequired,
+                    true, prefs.groupReplies(ch.key, ch.name), prefs.groupApprovalRequired,
                     prefs.isGroupAutoAllowed(ch.key, ch.name), false
                 )) continue
             if (answerNow(ch.key, { msg -> onDone?.invoke("${ch.name}: $msg") })) n++
@@ -1156,13 +1161,13 @@ class WaListenerService : NotificationListenerService() {
                     storedGroup = stored?.group == true, notificationTitle = job.chatName
                 ))
             if (isGroup && !GroupGuard.canAutoSend(
-                    true, prefs.groups, prefs.groupApprovalRequired,
+                    true, prefs.groupReplies(job.chatKey, job.chatName), prefs.groupApprovalRequired,
                     prefs.isGroupAutoAllowed(job.chatKey, job.chatName), false
                 )) {
                 ReplyQueue.remove(this, job.chatKey)
                 if (isGroup) store.markGroup(job.chatKey)
                 store.noteReason(job.chatKey, GroupGuard.skipGroupReason(
-                    true, prefs.groups, prefs.groupApprovalRequired,
+                    true, prefs.groupReplies(job.chatKey, job.chatName), prefs.groupApprovalRequired,
                     prefs.isGroupAutoAllowed(job.chatKey, job.chatName)
                 ) ?: GroupGuard.NEEDS_APPROVAL)
                 continue

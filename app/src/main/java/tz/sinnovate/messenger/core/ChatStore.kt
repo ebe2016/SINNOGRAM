@@ -319,14 +319,14 @@ class ChatStore(ctx: Context) {
     @Synchronized
     fun waiting(): List<Chat> {
         pruneAnswered()
-        val hideGroups = Prefs(app).hideGroupFromWaiting(true)
+        val hide = Prefs(app)
         val all = loadAll()
         val out = mutableListOf<Chat>()
         all.keys().forEach { k ->
             val c = toChat(all.getJSONObject(k))
             if (c.pending.isEmpty()) return@forEach
             // A026: hide stored group chats from Waiting, badges and counts while the option is on
-            if (hideGroups && c.group) return@forEach
+            if (hide.hideGroupFromWaiting(c.group, c.key, c.name)) return@forEach
             out.add(c)
         }
         return sortWaiting(out)
@@ -423,7 +423,8 @@ class ChatStore(ctx: Context) {
         val all = loadAll()
         val list = mutableListOf<Chat>()
         all.keys().forEach { k -> runCatching { list.add(toChat(all.getJSONObject(k))) } }
-        return InboxLogic.handled(list, { isUnanswered(it) }, now, Prefs(app).hideGroupFromWaiting(true))
+        val hide = Prefs(app)
+        return InboxLogic.handled(list.filter { !hide.hideGroupFromWaiting(it.group, it.key, it.name) }, { isUnanswered(it) }, now, false)
     }
 
     // Newest first
@@ -451,6 +452,15 @@ class ChatStore(ctx: Context) {
             val c = toChat(all.getJSONObject(k))
             if (!c.group) out.add(c)
         }
+        return out.sortedByDescending { it.lastInAt }
+    }
+
+    // B06: every group chat SINNOGRAM has seen (for Group knowledge and Group replies), newest first
+    @Synchronized
+    fun groupChats(): List<Chat> {
+        val all = loadAll()
+        val out = mutableListOf<Chat>()
+        all.keys().forEach { k -> runCatching { toChat(all.getJSONObject(k)) }.getOrNull()?.let { if (it.group) out.add(it) } }
         return out.sortedByDescending { it.lastInAt }
     }
 

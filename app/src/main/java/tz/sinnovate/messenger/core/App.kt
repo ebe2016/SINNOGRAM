@@ -28,6 +28,7 @@ class App : Application() {
         // A087 (LRN-01): migrate the instructions into the register, sync with the Google Sheet every 30 min
         try { InstructionRegister.migrateIfNeeded(this); InstructionRegister.schedule(this); InstructionRegister.syncSoon(this) } catch (_: Exception) { }
         GroupGuardUpgrade.purgeIfNeeded(this)
+        GroupHealth.start(this)   // B06: reading groups and replying in groups are two features; tell what is off
         // A031: renew the sign-in session (refresh token) and run the automatic backup if due
         AuthStore.refreshOnLaunch(this)
         // A045: upload any queued log lines / restore the log after a reinstall
@@ -42,6 +43,7 @@ class App : Application() {
                 UpdateProgress.reconcile(a) // includes resumeIfAllowed after unknown-apps setting
                 NotifyPrompt.onResume(a)
                 InstallPrompts.onResume(a)
+                GroupHealth.checkSoon(a)
                 FullBackup.autoIfDue(a)
             }
             override fun onActivityPaused(a: Activity) {

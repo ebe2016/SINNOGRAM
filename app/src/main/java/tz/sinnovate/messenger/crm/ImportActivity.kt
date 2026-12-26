@@ -31,7 +31,11 @@ class ImportActivity : LookActivity() {
     // A shared file: where it is and what it is called
     private data class Src(val uri: Uri, val name: String)
 
-    companion object { private const val PICK = 41 }
+    companion object {
+        private const val PICK = 41
+        private const val FOR_GROUP = "for_group"      // B06: opened from Group knowledge → Add older messages
+        fun openForGroup(act: Activity) = act.startActivity(Intent(act, ImportActivity::class.java).putExtra(FOR_GROUP, true))
+    }
 
     // [P001] Screen and where the files come from
     @Deprecated("Deprecated in Java")
@@ -66,8 +70,12 @@ class ImportActivity : LookActivity() {
 
     // [P002] How to export, plus a button to pick the file yourself
     private fun showHelp() {
-        val c = UiKit.card(this, "How to import a chat")
-        c.addView(UiKit.label(this,
+        val group = intent?.getBooleanExtra(FOR_GROUP, false) == true
+        val c = UiKit.card(this, if (group) "Add older messages of a group" else "How to import a chat")
+        c.addView(UiKit.label(this, if (group)
+            "1. In WhatsApp, open the group.\n2. Tap ⋮, More, Export chat.\n3. Choose \"Without media\".\n4. In the share list, choose SINNOGRAM.\n\n" +
+            "Or pick the saved export file here (.txt or .zip). The messages are only kept and backed up. Nothing is sent."
+            else
             "1. In WhatsApp, open the customer's chat.\n" +
             "2. Tap ⋮ → More → Export chat.\n" +
             "3. Choose \"Include media\" so the AI can see the photos (or \"Without media\").\n" +
@@ -148,6 +156,9 @@ class ImportActivity : LookActivity() {
     private fun chooseCustomer(srcs: List<Src>, zip: Src?, fileName: String?, lines: List<ChatImport.Line>) {
         val people = ChatImport.senders(lines)
         val fromFile = ChatImport.chatNameFromFile(fileName)
+        // B06 (SIN-A09): an exported group goes to Group knowledge, never to the customers' lists
+        if (fromFile != null && GroupFeatures.picked(prefs.gkGroups, "", fromFile)) { saveGroup(fromFile, lines); return }
+        if (intent?.getBooleanExtra(FOR_GROUP, false) == true) { chooseGroup(lines); return }
         val guess = when {
             fromFile != null && people.contains(fromFile) -> fromFile
             people.size == 1 -> people[0]
@@ -159,6 +170,30 @@ class ImportActivity : LookActivity() {
             .setItems(people.toTypedArray()) { _, i -> finishImport(srcs, zip, lines, people[i]) }
             .setNegativeButton("Cancel") { _, _ -> finish() }
             .show()
+    }
+
+    // B06: older messages of a group: the owner says which of the ticked groups it is
+    private fun chooseGroup(lines: List<ChatImport.Line>) {
+        val names = prefs.gkGroups.map { it.name }
+        if (names.isEmpty()) { status("First tick the group in Group knowledge, then add its older messages."); return }
+        AlertDialog.Builder(this).setTitle("Which group is this?")
+            .setItems(names.toTypedArray()) { _, i -> saveGroup(names[i], lines) }
+            .setNegativeButton("Cancel") { _, _ -> finish() }.show()
+    }
+
+    private fun saveGroup(name: String, lines: List<ChatImport.Line>) {
+        status("Saving…")
+        io.execute {
+            val n = GroupKnowledge.importChat(this, name, lines.map { GroupKnowledge.Seen(it.sender, it.text, it.time) })
+            store.log(name, "INFO", "Older messages added to Group knowledge: $n new of ${lines.size}")
+            runOnUiThread {
+                body.removeAllViews()
+                val c = UiKit.card(this, name)
+                c.addView(UiKit.label(this, "${lines.size} messages read, $n of them new. They are kept in Group knowledge. Nothing was sent.", 0.95f))
+                c.addView(UiKit.button(this, "Open Group knowledge") { GroupsActivity.open(this, GroupsActivity.KNOWLEDGE); finish() })
+                body.addView(c)
+            }
+        }
     }
 
     // [P005] Save history, unanswered messages and their photos; put the chat on the Unanswered list

@@ -1,3 +1,18 @@
+B06 – Group knowledge and Group replies are two features (SIN-A09, SIN-A10).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+What is new:
+- Tools has a new part, Groups, with three separate things: Group knowledge, Group replies and Group check. Turning one on never turns on another.
+- Group knowledge reads and backs up the groups you tick. It never sends anything. You can search the messages and add older ones from WhatsApp's Export chat.
+- What was learned: the AI finds useful questions and answers in those groups. It uses one with customers only after you tap Use it. Names and phone numbers are taken out.
+- Group replies has its own switch, and for each group Off, Ask me or By itself. This replaces the old switch Require my approval for group replies.
+- Both features are off after this update, also if Reply in group chats was on before. A group that you allowed earlier still says By itself.
+- When something is off, SINNOGRAM switches it on where Android allows it and tells you: watching WhatsApp, and a group that is muted. Notification access, Accessibility, battery saving and signing in only you can switch on; a notification opens the right page.
+- Replies to customers in their own chats work as before.
+
+Package id and signing key are unchanged, so this installs over B05. The release file is SINNOGRAM_B06.apk.
+
 B05 – Refresh at the top, your own ticks, and a clear Connected (SIN-A08.07).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

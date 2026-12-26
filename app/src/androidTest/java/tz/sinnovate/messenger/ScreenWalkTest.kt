@@ -132,7 +132,7 @@ class ScreenWalkTest {
         open(NavShell.TAB_WAITING); shot("chats-customers", "Customers", "Projects", "General", "Nobody is waiting")
         tapWords("Projects (4)"); shot("chats-projects", "Open project", "Take the example key out of the code")
         tapWords("General (1)"); shot("chats-general", "Agree one colour for every app")
-        open(NavShell.TOOLS); shot("tools", "Train AI", "Posts", "Audience", "Images", "Apps", "SVT app", "Group check", "Knowledge and courses", "Daily stats", "App settings")
+        open(NavShell.TOOLS); shot("tools", "Train AI", "Posts", "Audience", "Images", "Apps", "SVT app", "Group knowledge", "Group replies", "Group check", "Knowledge and courses", "Daily stats", "App settings")
         tapWords("Train AI"); shot("train-ai")
         ins.runOnMainSync { App.top!!.onBackPressed() }; shot("back-to-tools", "Group check")
         listOf(NavShell.POSTS, NavShell.AUDIENCE, NavShell.IMAGES, NavShell.COLLECTION, NavShell.TAB_QUICK, NavShell.TAB_OFFICER, NavShell.TAB_HANDLED, NavShell.TAB_LEADS)
@@ -171,6 +171,58 @@ class ScreenWalkTest {
         open(NavShell.TAB_HOME); shot("home-with-customers", "2  Reply")
         open(NavShell.TAB_WAITING); shot("chats-with-customers", "Open chat", "Draft reply", "Mark handled")
         ins.runOnMainSync { listOf("test|1", "test|2").forEach { ChatStore(ctx).noteAnswered(it) } }      // leave nothing for the dark walk
+        groupFeatures()
+    }
+
+    // B06 (SIN-A09, SIN-A10): the two group features with made-up groups
+    private fun groupFeatures() {
+        val p = Prefs(ctx); val now = System.currentTimeMillis()
+        ins.runOnMainSync {
+            assertTrue("both features start off", look == "dark" || (!p.gkOn && !p.groups))
+            p.gkOn = false; p.gkGroups = emptyList(); p.gkLearned = emptyList()      // the second walk starts clean
+            listOf("Mfano Tax Group", "Jaribio Accountants", "Mfano Family").forEachIndexed { k, g -> p.setGroupReplyMode("com.whatsapp|made-up-$k", g, GroupFeatures.OFF) }
+            val store = ChatStore(ctx)
+            listOf("Mfano Tax Group", "Jaribio Accountants", "Mfano Family").forEachIndexed { k, g -> store.noteIncoming("com.whatsapp|made-up-$k", g, "com.whatsapp", true, listOf("Asha Mfano: Habari" to now)) }
+            assertTrue("a new group is Off", p.groupReplyMode("com.whatsapp|made-up-2", "Mfano Family") == GroupFeatures.OFF)
+        }
+        GroupsActivity.open(ctx, GroupsActivity.KNOWLEDGE); shot("group-knowledge-off", "Read and back up", "Mfano Tax Group", "Jaribio Accountants", "0 of 3")
+        ins.runOnMainSync {
+            p.gkOn = true
+            p.gkGroups = GroupFeatures.pick(emptyList(), "com.whatsapp|made-up-0", "Mfano Tax Group", true)
+            assertTrue("reading does not turn replies on", !p.groups && !p.groupReplies("com.whatsapp|made-up-0", "Mfano Tax Group"))
+        }
+        val said = listOf(GroupKnowledge.Seen("Asha Mfano", "When is the last day to file the VAT return?", now - 60_000), GroupKnowledge.Seen("Juma Mfano", "The 20th of the next month.", now - 30_000))
+        GroupKnowledge.note(ctx, "com.whatsapp|made-up-0", "Mfano Tax Group", said)
+        GroupKnowledge.note(ctx, "com.whatsapp|made-up-0", "Mfano Tax Group (2 messages)", said)
+        GroupKnowledge.note(ctx, "com.whatsapp|made-up-2", "Mfano Family", said)
+        Thread.sleep(1500)
+        val kept = GroupKnowledge.stats(ctx)
+        assertTrue("only the ticked group is kept: $kept", kept.keys == setOf("mfano tax group") && (kept["mfano tax group"]!!.count == 2 || look == "dark"))
+        assertTrue("search finds a word and a name", GroupKnowledge.search(ctx, "asha VAT").isNotEmpty() && GroupKnowledge.search(ctx, "100%").isEmpty())
+        ins.runOnMainSync { p.gkLearned = GroupFeatures.merge(emptyList(), listOf(Triple("When is the last day to file the VAT return?", "The 20th of the next month.", 6), Triple("How do I get a control number for PAYE?", "Open the return, submit it, then print the control number.", 1)), "Mfano Tax Group", now); App.top!!.finish() }
+        GroupsActivity.open(ctx, GroupsActivity.KNOWLEDGE); shot("group-knowledge", "1 of 3", "messages, last", "Notification access is off", "Accessibility is off", "Switch it on", "2 new things to look at", "Check my groups now")
+        ins.runOnMainSync { fun down(v: View): Boolean { if (v is android.widget.ScrollView && v.isShown) { v.fullScroll(View.FOCUS_DOWN); return true }; return v is ViewGroup && (0 until v.childCount).any { down(v.getChildAt(it)) } }; down(App.top!!.window.decorView) }; shot("group-knowledge-end", "Search the backup")
+        tapWords("What was learned"); shot("group-learned", "Question asked 6 times", "Leave out", "Use it")
+        ins.runOnMainSync { assertTrue("nothing reaches the AI before Use it", "20th" !in CourseData.forAi(p)) }
+        tapWords("Use it"); ins.runOnMainSync { assertTrue("an approved answer reaches the AI", "The 20th of the next month." in CourseData.forAi(p)) }
+        tapWords("Used 1"); shot("group-learned-used", "When is the last day")
+        ins.runOnMainSync { App.top!!.finish() }
+        GroupsActivity.open(ctx, GroupsActivity.REPLIES); shot("group-replies-off", "Reply in groups", "Ask me", "By itself")
+        ins.runOnMainSync {
+            p.groups = true
+            p.setGroupReplyMode("com.whatsapp|made-up-0", "Mfano Tax Group", GroupFeatures.ASK); p.setGroupReplyMode("com.whatsapp|made-up-1", "Jaribio Accountants", GroupFeatures.AUTO)
+            fun sends(k: Int, n: String) = GroupGuard.canAutoSend(true, p.groupReplies("com.whatsapp|made-up-$k", n), p.groupApprovalRequired, p.isGroupAutoAllowed("com.whatsapp|made-up-$k", n), false)
+            assertTrue("only By itself sends without asking", !sends(0, "Mfano Tax Group") && sends(1, "Jaribio Accountants") && !sends(2, "Mfano Family"))
+            assertTrue("Ask me waits for a yes", GroupGuard.skipGroupReason(true, p.groupReplies("com.whatsapp|made-up-0", "Mfano Tax Group"), p.groupApprovalRequired, false) == GroupGuard.NEEDS_APPROVAL)
+            App.top!!.finish()
+        }
+        GroupsActivity.open(ctx, GroupsActivity.REPLIES); shot("group-replies", "Mfano Family", "Off: no answer.")
+        ins.runOnMainSync {
+            p.groups = false
+            assertTrue("switch off = no group is answered", !p.groupReplies("com.whatsapp|made-up-1", "Jaribio Accountants"))
+            assertTrue("reading goes on without replies", p.gkReads("com.whatsapp|made-up-0", "Mfano Tax Group"))
+            App.top!!.finish()
+        }
     }
 
     // Exercise the actual Settings selector and native resources, including Android 8–11.

@@ -141,7 +141,7 @@ class WaitingScan(
                 val todo = store.waitingUnanswered()
                 for ((i, ch) in todo.withIndex()) {
                     if (stop || a == null || svc == null) break
-                    if (ch.group && !GroupGuard.canAutoSend(true, prefs.groups, prefs.groupApprovalRequired,
+                    if (ch.group && !GroupGuard.canAutoSend(true, prefs.groupReplies(ch.key, ch.name), prefs.groupApprovalRequired,
                             prefs.isGroupAutoAllowed(ch.key, ch.name), false)) continue
                     progress(i, todo.size, "Replying ${i + 1} of ${todo.size}… ${ch.name}")
                     val latch = CountDownLatch(1)

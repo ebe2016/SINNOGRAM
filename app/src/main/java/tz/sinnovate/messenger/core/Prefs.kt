@@ -179,21 +179,86 @@ class Prefs(ctx: Context) {
         get() = bool("hide_groups_waiting", true)
         set(v) = put("hide_groups_waiting", v)
 
-    fun hideGroupFromWaiting(isGroup: Boolean): Boolean =
-        isGroup && !groups && hideGroupsFromWaiting
+    fun hideGroupFromWaiting(isGroup: Boolean, chatKey: String, name: String): Boolean =
+        isGroup && hideGroupsFromWaiting && !groupReplies(chatKey, name)
 
-    // A026: group auto-replies need the admin's approval by default. Turning this off
-    // (confirm dialog) lets groups be auto-replied when the groups switch is also on.
-    var groupApprovalRequired: Boolean
-        get() = bool("group_approval_required", true)
-        set(v) = put("group_approval_required", v)
+    // B06 (SIN-A10): what SINNOGRAM may do is chosen for each group (Off, Ask me, By itself), so approval is
+    // always needed unless that group says By itself. The old key is kept only for the upgrade step below.
+    val groupApprovalRequired: Boolean get() = true
+
+    // B06 (SIN-A10): Off, Ask me or By itself for one group. A group nobody chose for is Off; a group that was
+    // allowed to auto-reply before B06 stays By itself.
+    fun groupReplyMode(chatKey: String, name: String): String {
+        val m = GroupFeatures.parseModes(str("group_reply_modes", ""))
+        m[GroupFeatures.nameKey(name)]?.let { return it }
+        m[chatKey]?.let { return it }
+        val s = groupAllowSet()
+        return if (chatKey in s || name.trim().lowercase() in s) GroupFeatures.AUTO else GroupFeatures.OFF
+    }
+    fun setGroupReplyMode(chatKey: String, name: String, mode: String) {
+        val m = GroupFeatures.parseModes(str("group_reply_modes", "")).toMutableMap()
+        listOf(chatKey, GroupFeatures.nameKey(name)).filter { it.isNotBlank() }.forEach { m[it] = mode }
+        put("group_reply_modes", GroupFeatures.modesJson(m))
+        keepGroupAllowed(chatKey, name, mode == GroupFeatures.AUTO)
+    }
+    // May SINNOGRAM write an answer for this group at all (with or without asking)?
+    fun groupReplies(chatKey: String, name: String): Boolean =
+        groups && groupReplyMode(chatKey, name) != GroupFeatures.OFF
+    fun anyGroupReplies(): Boolean = groups &&
+        (GroupFeatures.parseModes(str("group_reply_modes", "")).values.any { it != GroupFeatures.OFF } || groupAllowSet().isNotEmpty())
+
+    // B06: one time only: reading groups and replying in groups become two features, both off until chosen.
+    // Returns true when Reply in group chats was on before (Ismail is then told).
+    fun startTwoGroupFeatures(): Boolean {
+        if (bool("group_two_features_b06", false)) return false
+        val was = groups
+        groups = false
+        put("group_approval_required", true)
+        put("group_two_features_b06", true)
+        return was
+    }
+
+    // B06 (SIN-A09): Group knowledge. Reads and backs up the ticked groups; it never sends anything.
+    var gkOn: Boolean
+        get() = bool("gk_on", false)
+        set(v) = put("gk_on", v)
+    var gkGroups: List<GroupFeatures.Pick>
+        get() = GroupFeatures.parsePicks(str("gk_groups", ""))
+        set(v) = put("gk_groups", GroupFeatures.picksJson(v))
+    fun gkReads(chatKey: String, name: String): Boolean = gkOn && GroupFeatures.picked(gkGroups, chatKey, name)
+    var gkLearned: List<GroupFeatures.Learned>
+        get() = GroupFeatures.parseLearned(str("gk_learned", ""))
+        set(v) = put("gk_learned", GroupFeatures.learnedJson(v))
+    var gkSyncStatus: String
+        get() = str("gk_sync_status", "")
+        set(v) = put("gk_sync_status", v)
+    var gkRestored: Boolean
+        get() = bool("gk_restored", false)
+        set(v) = put("gk_restored", v)
+    var gkLearnAt: Long
+        get() = long("gk_learn_at", 0L)
+        set(v) = put("gk_learn_at", v)
+    var gkLearnStatus: String
+        get() = str("gk_learn_status", "")
+        set(v) = put("gk_learn_status", v)
+    // Groups seen muted in WhatsApp's chats list, and when each was last switched on by SINNOGRAM ("name" to time)
+    var gkMuted: Map<String, Long>
+        get() = GroupFeatures.parseTimes(str("gk_muted", ""))
+        set(v) = put("gk_muted", GroupFeatures.timesJson(v))
+    var gkUnmutedAt: Map<String, Long>
+        get() = GroupFeatures.parseTimes(str("gk_unmuted_at", ""))
+        set(v) = put("gk_unmuted_at", GroupFeatures.timesJson(v))
+    // Problems already told ("problem" to time), so each is told at most once a day
+    var gkTold: Map<String, Long>
+        get() = GroupFeatures.parseTimes(str("gk_told", ""))
+        set(v) = put("gk_told", GroupFeatures.timesJson(v))
 
     // Per-group standing approval (chat key or lowercase name). Default none.
-    fun isGroupAutoAllowed(chatKey: String, name: String): Boolean {
-        val s = groupAllowSet()
-        return chatKey in s || name.trim().lowercase() in s
-    }
-    fun setGroupAutoAllowed(chatKey: String, name: String, on: Boolean) {
+    fun isGroupAutoAllowed(chatKey: String, name: String): Boolean =
+        groupReplyMode(chatKey, name) == GroupFeatures.AUTO
+    fun setGroupAutoAllowed(chatKey: String, name: String, on: Boolean) =
+        setGroupReplyMode(chatKey, name, if (on) GroupFeatures.AUTO else GroupFeatures.ASK)
+    private fun keepGroupAllowed(chatKey: String, name: String, on: Boolean) {
         val s = groupAllowSet()
         if (on) { s.add(chatKey); if (name.isNotBlank()) s.add(name.trim().lowercase()) }
         else { s.remove(chatKey); s.remove(name.trim().lowercase()) }

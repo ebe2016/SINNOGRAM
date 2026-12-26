@@ -166,6 +166,16 @@
   "enabled",
   "fallback",
   "fb_buttons",
+  "gk_groups",
+  "gk_learn_at",
+  "gk_learn_status",
+  "gk_learned",
+  "gk_muted",
+  "gk_on",
+  "gk_restored",
+  "gk_sync_status",
+  "gk_told",
+  "gk_unmuted_at",
   "group_approval_required",
   "group_auto_allow",
   "group_check_name",
@@ -175,6 +185,8 @@
   "group_invite_link",
   "group_invite_on_fail",
   "group_invite_tpl",
+  "group_reply_modes",
+  "group_two_features_b06",
   "groups",
   "half_h",
   "half_w",
@@ -321,5 +333,5 @@
   "work_days_only"
  ],
  "signing_block_sha256": "5e2fab3b90cc978746eaca9b35c3c3f29bedc5cdc7dc6df24873c9c8dbbc6cdf",
- "version_code": 1002
+ "version_code": 1005
 }

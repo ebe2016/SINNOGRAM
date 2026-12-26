@@ -129,7 +129,7 @@ object LogSync {
     // Returns rows restored, or -1 on failure (lastStatus set)
     private fun restore(app: Context, base: String, token: String, prefs: Prefs): Int {
         val since = iso(System.currentTimeMillis() - RESTORE_DAYS * 86_400_000L)
-        val url = "$base/rest/v1/$TABLE?select=client_id,created_at,kind,chat,message,details" +
+        val url = "$base/rest/v1/$TABLE?select=client_id,created_at,kind,chat,message,details&kind=neq.${GroupKnowledge.KIND}" +
             "&created_at=gte.${URLEncoder.encode(since, "UTF-8")}&order=created_at.desc&limit=$RESTORE_MAX"
         val (code, body) = http("GET", url, token, null, null)
         if (code !in 200..299) { lastStatus = statusFor(code, body); scheduleRetry(app); return -1 }
@@ -151,7 +151,8 @@ object LogSync {
     }
 
     // Plain HTTPS call; returns (status, body). Status 0 = no connection. Nothing secret is logged.
-    private fun http(method: String, url: String, token: String, body: String?, prefer: String?): Pair<Int, String> {
+    // B06: also used by the Group knowledge backup
+    internal fun http(method: String, url: String, token: String, body: String?, prefer: String?): Pair<Int, String> {
         return try {
             val c = URL(url).openConnection() as HttpURLConnection
             try {
