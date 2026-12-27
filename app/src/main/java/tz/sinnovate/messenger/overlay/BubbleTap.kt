@@ -7,6 +7,8 @@
  *                 (a press under 300 ms that stayed within 2.5 x slop is still a tap).
  *               - onRelease: after a drag -> DRAG_END; a press held 500 ms or less -> TAP;
  *                 a longer press that never moved -> IGNORE (a long press is not a tap).
+ *               - restY (B09, SIN-A14): where the icon may rest. Not on the top strip of the app underneath
+ *                 (its bell and profile picture live there), and at most a third down a low screen.
  */
 package tz.sinnovate.messenger
 
@@ -17,6 +19,8 @@ object BubbleTap {
     const val TAP_MAX_MS = 300L
     const val LONG_PRESS_MS = 500L
     const val JITTER_SLOP_FACTOR = 2.5f
+
+    const val TOP_CLEAR_DP = 150
 
     enum class Release { TAP, DRAG_END, IGNORE }
 
@@ -35,4 +39,7 @@ object BubbleTap {
         heldMs <= LONG_PRESS_MS -> Release.TAP
         else -> Release.IGNORE
     }
+
+    // B09 (SIN-A14): the resting height; topClearPx is TOP_CLEAR_DP in pixels
+    fun restY(y: Int, topClearPx: Int, screenH: Int): Int = maxOf(y, minOf(topClearPx, screenH / 3))
 }

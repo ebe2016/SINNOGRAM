@@ -35,6 +35,7 @@
  *               hidden until the user opens it again from the app (bubbleOn = false).
  *               A073: extra floating buttons (FloatButtons / FloatButtonsOverlay): synced on every tick for the
  *               screen in front, hidden with the icon; a long press on the icon opens their menu.
+ *               B09: the icon rests below the top strip of the app underneath (SIN-A14); it can still be dragged anywhere.
  * Created: 2026-12-05
  */
 package tz.sinnovate.messenger
@@ -1026,7 +1027,7 @@ class FloatingBubble(
         val screenW = ctx.resources.displayMetrics.widthPixels
         val lp = overlayParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             x = if (prefs.bubbleX < 0) screenW - dp(58) else prefs.bubbleX
-            y = prefs.bubbleY
+            y = bubbleRestY(prefs.bubbleY)   // B09: an old spot on the top strip moves down by itself
         }
         dragBubble(box, lp, screenW)
         try {
@@ -1067,6 +1068,10 @@ class FloatingBubble(
         }
     }
 
+
+    // B09 (SIN-A14): the lowest top edge the icon may rest at, for the screen as it is turned now
+    private fun bubbleRestY(y: Int): Int =
+        BubbleTap.restY(y, dp(BubbleTap.TOP_CLEAR_DP), ctx.resources.displayMetrics.heightPixels)
 
     // A021: Messenger-style drag-to-close for the floating icon only (not the panel)
     private fun dragBubble(handle: View, lp: WindowManager.LayoutParams, screenW: Int) {
@@ -1114,7 +1119,7 @@ class FloatingBubble(
                         rel == BubbleTap.Release.TAP -> onIconTap()   // icon → full → half → icon
                         rel == BubbleTap.Release.DRAG_END -> {
                             lp.x = if (lp.x + dp(28) < screenW / 2) 0 else screenW - dp(56)
-                            lp.y = lp.y.coerceAtLeast(0)
+                            lp.y = bubbleRestY(lp.y)   // B09: never rest on the app's top strip
                             safeUpdate(handle, lp)
                             prefs.bubbleX = lp.x; prefs.bubbleY = lp.y
                             if (!embedded) extras.mfbMoved(lp.x, lp.y)

@@ -34,6 +34,9 @@ def on_release(drag_started, is_up, held):
         return "TAP"
     return "IGNORE"
 
+def rest_y(y, top_clear, screen_h):
+    return max(y, min(top_clear, screen_h // 3))
+
 def simulate(points, slop):
     """points = [(t_ms, dx, dy)] after DOWN at t=0; last point is the release (UP)."""
     drag = False
@@ -64,6 +67,15 @@ def main():
     assert simulate([(200, 80, 0), (400, 0, 0), (450, 0, 0)], slop) == "DRAG_END"
     # CANCEL never opens the app
     assert on_release(False, False, 50) == "IGNORE"
+    # B09 (SIN-A14): the icon rests below the top strip, and stays where it was put lower down
+    top = const("TOP_CLEAR_DP", int)
+    assert top == 150 and "maxOf(y, minOf(topClearPx, screenH / 3))" in SRC
+    assert rest_y(0, top, 800) == 150 and rest_y(149, top, 800) == 150
+    assert rest_y(150, top, 800) == 150 and rest_y(500, top, 800) == 500
+    assert rest_y(0, top, 360) == 120   # phone on its side
+    ui = (pathlib.Path(__file__).resolve().parent.parent /
+          "app/src/main/java/tz/sinnovate/messenger/overlay/FloatingBubble.kt").read_text()
+    assert "y = bubbleRestY(prefs.bubbleY)" in ui and "lp.y = bubbleRestY(lp.y)" in ui
     print("bubble tap tests passed")
 
 if __name__ == "__main__":

@@ -1,3 +1,17 @@
+B09 – The floating button rests lower (SIN-A14).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: SIN-A14 (drawing SVT_SERVICE_FLOW_B_ver001, screen 10, point C, approved by Ismail on 27 Dec 2026, 14:33 EAT; his yes to build it 20:01 EAT; developed by Claude).
+
+What is new:
+- The floating button no longer rests on the top strip of the app underneath, so it does not cover the bell or your profile picture, for example in the SVT app.
+- If it stands there now, it moves down by itself after the update. If you drop it at the top, it settles just below. Anywhere lower, it stays where you put it.
+- Tap, hold, dragging and drag-to-close are unchanged.
+- tools/test_bubble_tap.py covers the new rule; nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over B08. The release file is SINNOGRAM_B09.apk (exactly one APK).
+
 B08 – Approve from SINNOGRAM with Google sign-in (SIN-A13).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

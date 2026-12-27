@@ -39,8 +39,8 @@ ok('"Sign in with Google") { signIn() }' in TA and '"Open source sheet instead"'
 ok("OwnerCheck.onResult(requestCode, resultCode)" in TA, "Android 8 PIN screen")
 ok("androidx.credentials:credentials:" in GR and "googleid:" in GR, "dependencies")
 ok("android.permission.USE_BIOMETRIC" in MF, "biometric permission")
-ok('versionName = "B08"' in GR and "versionCode = 1007" in GR, "version B08")
-ok(RN.startswith("B08 – Approve from SINNOGRAM"), "release notes")
+ok(int(GR.split("        versionCode = ")[1].split()[0]) >= 1007, "version B08 or later")
+ok("B08 – Approve from SINNOGRAM" in RN, "release notes")
 ok(os.path.exists(os.path.join(ROOT, "docs/SIGN_IN_SETUP.md")) and "41:B2:B5:F2" in rd("docs/SIGN_IN_SETUP.md"), "setup steps")
 if fails:
     print("FAIL:", *fails, sep="\n  "); sys.exit(1)
