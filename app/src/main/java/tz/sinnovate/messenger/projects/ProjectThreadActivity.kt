@@ -6,6 +6,8 @@
  *               called saved after the sheet confirmed it; if sending fails, the words stay and can be sent again
  *               without being written twice. Opened from the Bell, a project, Home or a notification. PIN lock applies.
  * Created: 2026-12-24 (A099)
+ * Changed: 2026-12-27 (B08): approve from SINNOGRAM (SIN-A13) – "Sign in with Google" once (the owner's account), then every
+ *          save asks for the fingerprint or the phone's PIN and carries a fresh Google sign-in that the script checks.
  */
 package tz.sinnovate.messenger
 
@@ -172,6 +174,15 @@ class ProjectThreadActivity : LookActivity() {
         val col = ProjectsUi.column(this).apply { setBackgroundColor(Look.card); setPadding(dp(16), dp(12), dp(16), dp(14)); elevation = dp(8).toFloat() }
         if (sending) { col.addView(ProjectsUi.words(this, "Saving in the sheet…", 0f, Look.sub).apply { gravity = Gravity.CENTER; minHeight = dp(48) }, ProjectsUi.wide()); return col }
         if (!ProjectSheets.canWrite) {
+            // B08 (SIN-A13): the script is set up for Google sign-in, so approve here after signing in once
+            if (ProjectSheets.signInClient.isNotBlank() && ProjectSheets.atomic) {
+                col.addView(ProjectsUi.words(this, "Approve here: sign in once with the Google account that owns the sheets. Each approval then asks for your fingerprint or phone PIN.", 0f, Look.sub), ProjectsUi.wide(bottom = dp(8)))
+                if (ProjectSheets.signInError.isNotBlank())
+                    col.addView(ProjectsUi.words(this, ProjectSheets.signInError, -1f, Color.rgb(176, 42, 42)), ProjectsUi.wide(bottom = dp(8)))
+                col.addView(ProjectsUi.action(this, "Sign in with Google") { signIn() }, ProjectsUi.wide(bottom = dp(10)))
+                col.addView(ProjectsUi.action(this, "Open source sheet instead", 1) { openOwnerSheet() }, ProjectsUi.wide())
+                return col
+            }
             col.addView(ProjectsUi.words(this, "Owner Google sign-in required to write or approve.", 0f, Look.sub), ProjectsUi.wide(bottom = dp(8)))
             col.addView(ProjectsUi.action(this, "Open source sheet to record a decision") { openOwnerSheet() }, ProjectsUi.wide())
             return col
@@ -187,7 +198,38 @@ class ProjectThreadActivity : LookActivity() {
         return col
     }
 
-    // [P003] Confirm and write; the words stay here until the sheet says they are saved
+    // [P003] B08 (SIN-A13): sign in once; the sheet script checks the account with Google
+    private fun signIn() {
+        OwnerSignIn.get(this, ProjectSheets.signInClient, false) { token, err ->
+            if (isFinishing || isDestroyed) return@get
+            if (token == null) { Toast.makeText(this, err ?: "Google sign-in did not work", Toast.LENGTH_LONG).show(); return@get }
+            ProjectSheets.useToken(this, token)
+            Toast.makeText(this, "Signed in as ${ProjectSheets.signedInAs()}. Checking with the sheet…", Toast.LENGTH_LONG).show()
+            ProjectSheets.refresh(this)
+        }
+    }
+
+    // Fingerprint or PIN, then a fresh Google sign-in; "" when the script has no Google sign-in (the old browser route)
+    private fun authorize(what: String, done: (String) -> Unit) {
+        OwnerCheck.confirm(this, what) { ok, err ->
+            if (isFinishing || isDestroyed) return@confirm
+            if (!ok) { Toast.makeText(this, "Not saved. ${err ?: ""}".trim(), Toast.LENGTH_LONG).show(); draw(); return@confirm }
+            if (ProjectSheets.signInClient.isBlank()) { done(""); return@confirm }
+            OwnerSignIn.fresh(this, ProjectSheets.signInClient) { token, e ->
+                if (isFinishing || isDestroyed) return@fresh
+                if (token == null) { Toast.makeText(this, "Not saved. ${e ?: "Google sign-in did not work"}", Toast.LENGTH_LONG).show(); draw(); return@fresh }
+                ProjectSheets.useToken(this, token)
+                done(token)
+            }
+        }
+    }
+
+    // Android 8.x: the phone's PIN screen answers here
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!OwnerCheck.onResult(requestCode, resultCode)) super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    // [P004] Confirm and write; the words stay here until the sheet says they are saved
     private fun openOwnerSheet() {
         val url = ProjectSheets.board?.project(project)?.url.orEmpty()
         if (url.isNotBlank()) ProjectsUi.openLink(this, url)
@@ -239,8 +281,12 @@ class ProjectThreadActivity : LookActivity() {
                 val t = input.text.toString().trim()
                 if (must && t.isEmpty()) { input.error = "Write something first"; return@setOnClickListener }
                 if (sending) return@setOnClickListener
-                d.text = t; sending = true; dlg.dismiss(); draw()
-                ProjectSheets.send(this, project, i?.id ?: "", kind, t, d.next, d.client, i?.status.orEmpty(), i?.approval.orEmpty()) { err ->
+                d.text = t; dlg.dismiss()
+                val what = when (kind) { "Approved" -> "Approve"; "Accepted" -> "Accept"; "Rejected" -> "Reject"; "New thread" -> "Start a thread"; else -> "Save an answer" } +
+                    (i?.id?.let { " · $it" } ?: "") + " · $sheetName"
+                authorize(what) { token ->
+                sending = true; draw()
+                ProjectSheets.send(this, project, i?.id ?: "", kind, t, d.next, d.client, i?.status.orEmpty(), i?.approval.orEmpty(), token) { err ->
                     sending = false
                     if (isFinishing || isDestroyed) return@send
                     if (err == null) {
@@ -252,6 +298,7 @@ class ProjectThreadActivity : LookActivity() {
                         dialog = AlertDialog.Builder(this).setTitle("Not saved").setMessage("$err.\n\nYour words are kept. You can send them again.")
                             .setPositiveButton("Try again") { _, _ -> write(kind, i) }.setNegativeButton("Later", null).show()
                     }
+                }
                 }
             }
         }

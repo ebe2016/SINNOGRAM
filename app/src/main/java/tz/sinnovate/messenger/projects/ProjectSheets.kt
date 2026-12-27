@@ -8,6 +8,9 @@
  *               the app file is public. Writing additionally requires a verified owner Google session.
  *               A retried answer carries the same client id, so it is never written twice.
  * Created: 2026-12-24 (A099)
+ * Changed: 2026-12-27 (B08): approve from SINNOGRAM (SIN-A13) – a Google sign-in token (memory only, about one hour) goes
+ *          with the board read and every save; the script checks it with Google. canWrite now also stays on after a
+ *          successful sign-in, so the buttons show; each save then renews the token and asks for the fingerprint or PIN.
  * Changed: 2026-12-25 (B05): ticks one of Ismail's own assignments (SIN-A08.07); the saved code can be shown only as dots.
  * Changed: 2026-12-25 (B04): also reads the Project Checklist (SIN-A08.06).
  */
@@ -37,6 +40,22 @@ object ProjectSheets {
 
     @Volatile var canWrite = false
         private set
+    // B08 (SIN-A13): Google sign-in for the owner
+    @Volatile var signInClient = ""               // the Web client ID the script names ("" = script not set up for it)
+        private set
+    @Volatile var atomic = false                  // the script can save a decision and its minute together
+        private set
+    @Volatile var signInError = ""
+        private set
+    @Volatile private var idToken = ""
+    fun freshToken(): String? = idToken.takeIf { it.isNotBlank() && Jwt.exp(it) - 120 > System.currentTimeMillis() / 1000 }
+    fun signedInAs(): String = Jwt.email(idToken)
+    private fun remembered(ctx: Context) = try { store(ctx).getBoolean("owner_google", false) } catch (_: Exception) { false }
+    private fun remember(ctx: Context, on: Boolean) { try { store(ctx).edit().putBoolean("owner_google", on).apply() } catch (_: Exception) { } }
+    fun useToken(ctx: Context, token: String) { idToken = token; signInError = ""; remember(ctx, true) }
+    fun forgetSignIn(ctx: Context, why: String) { idToken = ""; signInError = why; remember(ctx, false); canWrite = false; changed() }
+    class SignInNeeded(msg: String) : IllegalStateException(msg)
+
     @Volatile var canTick = false                 // the connection script knows how to tick (its B05 version)
         private set
     @Volatile var ticking: ProjectBoard.Step? = null
@@ -85,6 +104,7 @@ object ProjectSheets {
     fun disconnect(ctx: Context) {
         try { store(ctx).edit().remove("code").commit() } catch (_: Exception) { }
         code = ""; board = null; canWrite = false; error = ""
+        idToken = ""; remember(ctx, false)
         changed()
     }
 
@@ -108,10 +128,17 @@ object ProjectSheets {
         loading = true
         try {
             val before = code(ctx)
-            val o = call(ctx, JSONObject().put("action", "board"))
+            val tok = freshToken()
+            val o = call(ctx, JSONObject().put("action", "board").apply { if (tok != null) put("idToken", tok) })
             if (before != code(ctx)) throw IllegalStateException("The connection changed; read again")
             val b = ProjectBoard.merge(board, parse(o, System.currentTimeMillis()))
-            board = b; canWrite = o.optBoolean("canWrite", false); canTick = o.optBoolean("canTick", false); error = ""
+            signInClient = o.optString("signIn"); atomic = o.optBoolean("atomic", false)
+            if (tok != null && !o.optBoolean("canWrite", false)) {          // Google or the script refused this sign-in
+                idToken = ""; remember(ctx, false); signInError = o.optString("signInError").ifBlank { "The sheet did not accept this Google sign-in" }
+            }
+            // after a good sign-in the buttons stay; each save renews the token and the script checks it again
+            canWrite = o.optBoolean("canWrite", false) || (remembered(ctx) && atomic && signInClient.isNotBlank())
+            board = b; canTick = o.optBoolean("canTick", false); error = ""
             return b
         } catch (e: Exception) {
             canWrite = false; error = plain(e)
@@ -156,7 +183,7 @@ object ProjectSheets {
 
     // ---- writing: kind = Approved, Rejected, Accepted, Answer or New thread ----
     fun send(ctx: Context, project: String, thread: String, kind: String, text: String, next: String, clientId: String,
-             expectedStatus: String, expectedApproval: String, done: (String?) -> Unit) {
+             expectedStatus: String, expectedApproval: String, idToken: String, done: (String?) -> Unit) {
         val app = ctx.applicationContext
         if (!canWrite) {
             main.post { done("Owner Google sign-in required. Open the source sheet to record your decision") }
@@ -167,9 +194,10 @@ object ProjectSheets {
                 if (!canWrite) throw IllegalStateException("Owner Google sign-in required. Refresh or open the source sheet")
                 call(app, JSONObject().put("action", "minute").put("project", project).put("thread", thread).put("kind", kind)
                     .put("text", text).put("next", next).put("client", clientId).put("version", BuildConfig.VERSION_NAME)
-                    .put("expectedStatus", expectedStatus).put("expectedApproval", expectedApproval))
+                    .put("expectedStatus", expectedStatus).put("expectedApproval", expectedApproval)
+                    .apply { if (idToken.isNotBlank()) put("idToken", idToken) })
                 null
-            } catch (e: Exception) { plain(e) }
+            } catch (e: SignInNeeded) { forgetSignIn(app, e.message.orEmpty()); plain(e) } catch (e: Exception) { plain(e) }
             if (err == null) try { load(app) } catch (_: Exception) { }
             main.post { done(err) }
         }
@@ -226,6 +254,7 @@ object ProjectSheets {
                 val text = (if (rc in 200..299) c.inputStream else c.errorStream)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
                 if (rc !in 200..299) throw IllegalStateException("Google answered with error $rc")
                 val o = try { JSONObject(text) } catch (_: Exception) { throw IllegalStateException("The web app did not answer as expected") }
+                if (!o.optBoolean("ok") && o.optBoolean("signIn")) throw SignInNeeded(o.optString("error").ifBlank { "Owner Google sign-in required" })
                 if (!o.optBoolean("ok")) throw IllegalStateException(when (o.optString("error")) {
                     "unauthorized" -> "The connection code is no longer accepted. Paste a new one"
                     else -> o.optString("error").ifBlank { "The sheet refused" }

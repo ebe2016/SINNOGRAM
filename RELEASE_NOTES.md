@@ -1,3 +1,19 @@
+B08 – Approve from SINNOGRAM with Google sign-in (SIN-A13).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: SIN-A13 (asked by Ismail on 27 Dec 2026, 18:18 EAT; drawing SINNOGRAM_READALOUD_APPROVE_ver001 approved 19:41 EAT; Google sign-in chosen 19:56 EAT; developed by Claude).
+
+What is new:
+- A project thread that needs you now offers "Sign in with Google" instead of only "Open source sheet". Sign in once with the Google account that owns the sheets.
+- After that, Approve, Accept, Reject, Write an answer and New thread work from the phone. Each one first asks for your fingerprint or phone PIN, then saves in the sheet as before (the same minutes and the same decision cells).
+- Safety: the sheet script asks Google whether each sign-in is genuine, made for SINNOGRAM, not expired, and the owner's verified address. The connection code alone still only reads. The sign-in is kept in memory only (about one hour) and is renewed quietly. A phone without a screen lock cannot approve.
+- "Open source sheet instead" stays available.
+- One-time setup is needed before the button appears: two sign-in clients in Google Cloud, then the updated sheet script deployed as a new version. The steps are in docs/SIGN_IN_SETUP.md. Until then the screen is as in B07.
+- New test tools/test_owner_signin_b08.py; nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over B07. The release file is SINNOGRAM_B08.apk (exactly one APK).
+
 B07 – Read aloud from the floating button (SIN-A12).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

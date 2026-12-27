@@ -58,8 +58,8 @@ for k in ['key("⏮"', 'key("⏸"', 'key("⏭"', 'key("1.0×"', 'key("✕"', 'ac
 ok('if (inWhatsApp) rel.addView(action("✍ Reply to this")' in RA, "Reply to this only in WhatsApp")
 ok("When you choose Read aloud on the floating icon" in STR and "not saved or sent" in STR, "honest Accessibility description")
 ok("Created: 2026-12-27 (B07)" in RA, "header")
-ok('versionName = "B07"' in GR and "versionCode = 1006" in GR, "version B07")
-ok(RN.startswith("B07 – Read aloud"), "release notes newest first")
+ok("versionCode = " in GR and int(GR.split("        versionCode = ")[1].split()[0]) >= 1006, "version B07 or later")
+ok("B07 – Read aloud" in RN, "release notes")
 if fails:
     print("FAIL:", *fails, sep="\n  "); sys.exit(1)
 print("test_readaloud_b07: all checks passed")

@@ -16,6 +16,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- B08 (SIN-A13): fingerprint or phone PIN before every approval -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- A076: Suggest a feature → 🎤 Voice note (asked only when you tap Voice note) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />

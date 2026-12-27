@@ -17,7 +17,13 @@
  *              4. Copy the web app link (ends with /exec). Put it in place of PASTE_LINK_HERE in connect(), run connect()
  *                 again, and copy the connection code it prints into SINNOGRAM, Projects, Connect the sheets.
  *              New code for a lost phone: run newSecret(), then connect().
+ *              Approve from SINNOGRAM (B08, SIN-A13): make a Web client ID in Google Cloud (see docs/SIGN_IN_SETUP.md), put it in
+ *              place of PASTE_WEB_CLIENT_ID_HERE below, save, run connect() once more (allow "connect to an external
+ *              service"), then Deploy, Manage deployments, Edit, New version. The link and the connection code stay the same.
  * Created: 2026-12-24 (A099)
+ * Changed: 2026-12-27 (B08): a write may also be authorized by a Google sign-in token from SINNOGRAM. The script asks Google
+ *          whether the token is genuine, was made for SIGN_IN_CLIENT, is not expired and belongs to OWNER_EMAIL.
+ *          The connection code alone still only reads (SIN-A13).
  * Changed: 2026-12-25 (B05): tick_ marks one of Ismail's own assignments as finished (SIN-A08.07).
  * Changed: 2026-12-25 (B04): board_ also returns each project's rows of the "Project Checklist" tab in the master sheet (SIN-A08.06).
  */
@@ -29,6 +35,8 @@ var MINUTE_HEAD = ['Thread ID', 'Minute', 'Date and time (EAT)', 'From', 'To', '
 var SHARED = 'ALL';
 var ZONE = 'Africa/Dar_es_Salaam';
 var MAX_CELL = 6000;
+// B08 (SIN-A13): the Web client ID (ends with .apps.googleusercontent.com). Not a secret; a Script property SIGN_IN_CLIENT wins.
+var SIGN_IN_CLIENT = 'PASTE_WEB_CLIENT_ID_HERE';
 
 // [P001] Owner functions, run by hand in the Apps Script editor
 function connect() {
@@ -64,11 +72,14 @@ function doPost(e) {
     var token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token || body.token !== token) return out_({ ok: false, error: 'unauthorized' });
     if (body.action === 'board') {
-      var board = board_(); board.canWrite = ownerAuthorized_() && atomicReady_(); board.canTick = true; return out_(board);
+      var board = board_(); board.canWrite = ownerAuthorized_(body) && atomicReady_(); board.canTick = true;
+      board.signIn = signInClient_(); board.atomic = atomicReady_();   // B08: lets the phone offer Sign in with Google
+      if (body.idToken && !board.canWrite) board.signInError = lastTokenError_;
+      return out_(board);
     }
     if (body.action === 'tick') return out_(tick_(body));
     if (body.action === 'minute') {
-      if (!ownerAuthorized_()) return out_({ ok: false, error: 'Owner Google sign-in required. Open the source sheet to record your decision.' });
+      if (!ownerAuthorized_(body)) return out_({ ok: false, signIn: true, error: lastTokenError_ || 'Owner Google sign-in required. Open the source sheet to record your decision.' });
       return out_(minute_(body));
     }
     return out_({ ok: false, error: 'unknown action' });
@@ -82,10 +93,42 @@ function activeEmail_() {
   try { return String(Session.getActiveUser().getEmail() || '').trim().toLowerCase(); }
   catch (_) { return ''; }
 }
-function ownerAuthorized_() {
+function ownerAuthorized_(body) {
   var wanted = String(PropertiesService.getScriptProperties().getProperty('OWNER_EMAIL') || '').trim().toLowerCase();
   var actual = activeEmail_();
-  return !!wanted && !!actual && actual === wanted;
+  if (!!wanted && !!actual && actual === wanted) return true;
+  return !!wanted && tokenOwner_(body && body.idToken, wanted);
+}
+
+// [P002b] B08 (SIN-A13): a Google sign-in token from the phone. Google itself checks the signature (tokeninfo); this script
+// then checks who it was made for, that it is still valid, and that it is the owner's verified address. Nothing is stored
+// except a short-lived "already checked" mark keyed by a hash of the token.
+var lastTokenError_ = '';
+function signInClient_() {
+  var c = String(PropertiesService.getScriptProperties().getProperty('SIGN_IN_CLIENT') || SIGN_IN_CLIENT || '').trim();
+  return /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(c) ? c : '';
+}
+function tokenOwner_(token, wanted) {
+  lastTokenError_ = '';
+  var client = signInClient_();
+  if (!token) return false;
+  if (!client) { lastTokenError_ = 'Google sign-in is not set up in the sheet script yet'; return false; }
+  token = String(token);
+  if (token.length > 4096 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) { lastTokenError_ = 'The Google sign-in is not valid'; return false; }
+  var key = 'tok_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token)).slice(0, 40);
+  var cache = CacheService.getScriptCache();
+  if (cache.get(key) === wanted) return true;
+  var res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo', { method: 'post', payload: { id_token: token }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) { lastTokenError_ = 'Google did not accept the sign-in. Sign in again'; return false; }
+  var t = JSON.parse(res.getContentText() || '{}');
+  var now = Math.floor(Date.now() / 1000), exp = Number(t.exp) || 0;
+  if (t.aud !== client) { lastTokenError_ = 'The sign-in was made for another app'; return false; }
+  if (t.iss !== 'accounts.google.com' && t.iss !== 'https://accounts.google.com') { lastTokenError_ = 'The sign-in is not from Google'; return false; }
+  if (exp <= now) { lastTokenError_ = 'The sign-in has expired. Sign in again'; return false; }
+  if (String(t.email_verified) !== 'true') { lastTokenError_ = 'This Google address is not verified'; return false; }
+  if (String(t.email || '').trim().toLowerCase() !== wanted) { lastTokenError_ = 'Signed in as ' + t.email + '. Only the owner of the sheets may approve'; return false; }
+  cache.put(key, wanted, Math.max(1, Math.min(exp - now, 3000)));
+  return true;
 }
 function atomicReady_() {
   return typeof Sheets !== 'undefined' && Sheets.Spreadsheets && typeof Sheets.Spreadsheets.batchUpdate === 'function';
@@ -245,7 +288,7 @@ var KINDS = ['Approved', 'Rejected', 'Accepted', 'Answer', 'New thread'];
 function code_(key) { return key === 'ERMS' ? 'ERM' : key === 'SVT-ERP' ? 'SVT' : key === SHARED ? 'ALL' : key; }
 
 function minute_(b) {
-  if (!ownerAuthorized_()) return { ok: false, error: 'Owner Google sign-in required' };
+  if (!ownerAuthorized_(b)) return { ok: false, signIn: true, error: lastTokenError_ || 'Owner Google sign-in required' };
   if (!atomicReady_()) return { ok: false, error: 'Enable the Advanced Google Sheets service; nothing was saved' };
   if (KINDS.indexOf(b.kind) < 0) return { ok: false, error: 'unknown kind' };
   if (!/^[A-Za-z0-9-]{8,64}$/.test(String(b.client || ''))) return { ok: false, error: 'client id missing' };

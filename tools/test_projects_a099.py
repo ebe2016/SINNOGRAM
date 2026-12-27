@@ -84,7 +84,7 @@ ok("old ? old + '\\n' + line : line" in GS and "if (cell.getFormula()) return" i
 ok("rows[r][cc] === b.client" in GS and "LockService" in GS and '"client"' in PS and "val client = UUID" in TH, "a retried answer is not written twice")
 ok("stringValue:" in GS and "userEnteredValue" in GS, "words are sent as typed strings, never formulas")
 ok(all("to = '" + state + "'" in GS for state in ("Scope approved", "Declined", "Closed approved")), "only words the Approval state list allows")
-ok("Session.getActiveUser().getEmail()" in GS and "if (!ownerAuthorized_())" in GS and "if (!canWrite)" in PS, "the shared secret cannot authorize a decision or a minute")
+ok("Session.getActiveUser().getEmail()" in GS and "if (!ownerAuthorized_(body))" in GS and "if (!canWrite)" in PS, "the shared secret cannot authorize a decision or a minute")
 T = GS.split("function tick_")[1].split("var LOG_COLS")[0]
 ok(T.count(".setValue(") == 2 and "!== 'ismail'" in T and "setValue(true)" in T and "LockService" in T and "b.done" not in T, "the one exception: a tick on his own unfinished row, Done and its date only")
 ok('contentDescription = "A connection code is saved. It is hidden."' in CO and "code(" not in CO, "the connection screen shows dots, never the code")

@@ -15,6 +15,7 @@
  * Changed: 2026-12-25 (B05): version name B05, versionCode 1004.
  * Changed: 2026-12-26 (B06): version name B06, versionCode 1005.
  * Changed: 2026-12-27 (B07): version name B07, versionCode 1006.
+ * Changed: 2026-12-27 (B08): version name B08, versionCode 1007; Credential Manager + Google ID for SIN-A13.
  */
 plugins {
     id("com.android.application")
@@ -29,8 +30,8 @@ android {
         applicationId = "tz.sinnovate.messenger"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1006
-        versionName = "B07"
+        versionCode = 1007
+        versionName = "B08"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"   // only for tools/ui-check.sh
         // A031: Supabase project for sign-up. The anon/publishable key is public by design
         // (Row Level Security protects the data); it is kept in gradle.properties.
@@ -85,6 +86,10 @@ dependencies {
     implementation("androidx.security:security-crypto:1.0.0")
     // A060: hourly reply review and the daily report (runs late when offline = catches up)
     implementation("androidx.work:work-runtime:2.9.1")
+    // B08 (SIN-A13): Sign in with Google for the owner's approvals (Credential Manager)
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     // Screen walk on GitHub (check-pr.yml); not part of the released app
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
