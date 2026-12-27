@@ -258,6 +258,41 @@ class WaAccessibilityService : AccessibilityService() {
     fun systemUiBlocking(): Boolean = false
     override fun onInterrupt() {}
 
+    // B07 (SIN-A12): the readable text on screen, top to bottom, with where each piece is – only when you ask
+    // for Read aloud from the floating button. Any app (not only WhatsApp), never SINNOGRAM's own floating windows.
+    // Buttons, tabs and other short controls are skipped, so the reading is the content, not the menus.
+    data class ScreenText(val text: String, val bounds: Rect)
+
+    fun screenTexts(): List<ScreenText> {
+        val out = mutableListOf<ScreenText>()
+        val roots = mutableListOf<AccessibilityNodeInfo>()
+        try {
+            for (w in windows) {
+                if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+                val r = w.root ?: continue
+                if (r.packageName?.toString() == packageName) continue
+                roots.add(r)
+            }
+        } catch (_: Exception) { }
+        if (roots.isEmpty()) rootInActiveWindow?.let { if (it.packageName?.toString() != packageName) roots.add(it) }
+        fun walk(n: AccessibilityNodeInfo?, depth: Int) {
+            if (n == null || depth > 60 || out.size > 400) return
+            if (!n.isVisibleToUser) return
+            val t = n.text?.toString()?.trim().orEmpty()
+            val cls = n.className?.toString().orEmpty()
+            val control = (n.isClickable && t.length < 25 && t.split(Regex("\\s+")).size <= 3) ||
+                cls.endsWith("Button") || cls.endsWith("Tab") || cls.contains("Toolbar")
+            if (t.length >= 2 && !control && !n.isPassword) {
+                val r = Rect(); n.getBoundsInScreen(r)
+                if (r.width() > 0 && r.height() > 0) out.add(ScreenText(t, r))
+            }
+            for (i in 0 until n.childCount) walk(try { n.getChild(i) } catch (_: Exception) { null }, depth + 1)
+        }
+        roots.forEach { walk(it, 0) }
+        return ReadAloudText.order(out.map { ReadAloudText.Piece(it.text, it.bounds.left, it.bounds.top, it.bounds.right, it.bounds.bottom) })
+            .map { ScreenText(it.text, Rect(it.l, it.t, it.r, it.b)) }
+    }
+
     // [P001] The root of the WhatsApp window that is on screen (not our floating panel)
     private fun waRoot(): AccessibilityNodeInfo? {
         try {

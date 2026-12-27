@@ -154,6 +154,8 @@ class FloatingBubble(
     private var embedAct: Activity? = null
     private val main = Handler(Looper.getMainLooper())
     private var inboxSpeech: TextToSpeech? = null
+    // B07 (SIN-A12): Read aloud from the floating button; "Reply to this" opens Smart Reply Studio for the open chat
+    private val readAloud by lazy { ReadAloud(host) { screenReply(false) } }
     private var stopInboxSpeech: (() -> Unit)? = null
     private val io = Executors.newSingleThreadExecutor()
 
@@ -390,6 +392,7 @@ class FloatingBubble(
     }
 
     fun stop() {
+        try { readAloud.shutdown() } catch (_: Exception) { }   // B07
         GroupCheck.previewAsker = null
         running = false
         main.removeCallbacks(tick)
@@ -556,6 +559,9 @@ class FloatingBubble(
         })
         // A075: search the whole app (places, chats, messages, courses)
         rows.add("🔍  Search SINNOGRAM" to { SearchActivity.open(host) })
+        // B07 (SIN-A12): read aloud – the whole screen, or a part you choose (drawing ver001, approved 27 Dec 2026)
+        rows.add("🔊  Read the whole screen" to { main.postDelayed({ readAloud.readWhole() }, 350) })
+        rows.add("⛶  Read a part of the screen" to { main.postDelayed({ readAloud.readPart() }, 350) })
         if (FloatButtons.canAdd(list.size)) rows.add("＋  New button here" to {
             FloatButtonsActivity.newHere(host, area, FloatButtons.P_MFB, side)
         })

@@ -1,3 +1,20 @@
+B07 – Read aloud from the floating button (SIN-A12).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: SIN-A12 (asked by Ismail on 27 Dec 2026, 18:18 EAT; drawing SINNOGRAM_READALOUD_APPROVE_ver001 approved 19:41 EAT; developed by Claude). SIN-A13 (approve from SINNOGRAM) comes in a later version.
+
+What is new:
+- Hold the floating button: two new lines in the menu – "Read the whole screen" and "Read a part of the screen".
+- Whole screen: SINNOGRAM reads the text on the screen in front, in any app, top to bottom. Buttons, tabs and menus are skipped, so you hear the content.
+- A part: the screen dims; drag the box (by its corners or its middle) over what you want read and tap "Read this part", or tap one message to read only that one.
+- While it reads: the piece being read is marked on the screen with an amber frame. The bar at the bottom has back, pause / go on, next, speed (0.75×, 1.0×, 1.25×, 1.5×) and stop, plus "Reply to this" (in WhatsApp: opens Smart Reply Studio for that chat), Copy and Share (the piece being read).
+- Swahili text is read with a Swahili voice when the phone has one; otherwise with the phone's normal voice (the bar says which).
+- Works offline: the text is read on the phone and is not saved or sent. It needs SINNO accessibility on. A screen that is only a picture (a photo or a scanned page) has no text to read.
+- New test tools/test_readaloud_b07.py; nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over B06. The release file is SINNOGRAM_B07.apk (exactly one APK).
+
 B06 – Group knowledge and Group replies are two features (SIN-A11, SIN-A10).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

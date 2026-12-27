@@ -7,6 +7,7 @@
                 window (including view ids) so the floating icon can reply to the chat on screen.
                 A049: canTakeScreenshot lets SINNO look at the open chat when a photo file is not found (Android 11+).
                 A041: canPerformGestures lets SINNO swipe right on a customer's message to quote it.
+                B07: Read aloud (only when chosen on the floating icon) reads the text of the screen in front, any app.
   Created: 2026-12-05
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
