@@ -1,3 +1,23 @@
+B11 – SINNONOTE: notes and ideas, by project, and who does them (SIN-A18).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: SIN-A18 (asked by Ismail on 28 Dec 2026, 11:26 to 11:49 EAT; drawing SINNONOTE_ver002 approved 11:53 EAT; developed by Claude).
+
+What is new:
+- Tools has a new line, SINNONOTE. Hold the floating button in any app and choose Write a note to start one at once.
+- Type, speak, handwrite (kept as a picture, or read into words), add a photo, scan a page into words, or make a checklist you can tick.
+- Every project is a notebook by itself, with Ideas, Improvements, Comments and Meetings. You can add your own notebooks and sections. A note without a project waits on the front page.
+- Choose who should do it: Claude, Grok, ChatGPT, yourself, or a developer you add. Send asks for your fingerprint or PIN and saves the words as a new thread in the Minutes of that project's sheet, with that name as the next one to act. The answer comes back to the note.
+- Tidy up: your connected AI puts a rough note in order (what, why, done when). You use it or keep yours.
+- Search finds any word, project, section or person. Notes can be shared and deleted.
+- Notes stay on this phone until you press Send, and are in the full backup. Pictures are never sent. An AI starts when it next reads the sheet, not at once.
+- Sending needs the one-time Google sign-in of B08 (docs/SIGN_IN_SETUP.md). Without it, notes work and can be shared.
+- Not in this version: tables, recording a meeting, working on one note together, templates.
+- New tests tools/test_sinnonote_b11.py and tools/kotlin-checks/NoteRulesCheck.kt; nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over B10. The release file is SINNOGRAM_B11.apk (exactly one APK).
+
 B10 – Message log: read a message after it was deleted (SIN-A15).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

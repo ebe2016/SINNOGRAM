@@ -371,6 +371,7 @@ object HelpTexts {
         "hide_groups_waiting" to "A group that may not be answered stays off the Waiting list and is not counted. Turn this off if you still want to see every group chat in Waiting.",
 
         "group_replies" to "What SINNOGRAM may do in this group. Off: no answer. Ask me: it writes an answer, which waits in Chats until you approve it. By itself: it sends without asking. A new group starts as Off.",
+        "sn_open" to "Opens SINNONOTE: your notes and ideas, by project. Type, speak, handwrite or add a photo, choose who should do it, and send it to that project's sheet.",
         "ml_open" to "Opens the message log: every WhatsApp message SINNOGRAM saw arrive, kept in full on this phone, also when the sender deletes it.",
         "ml_search" to "Looks through the kept messages: any word, a name, a chat or a date.",
         "ml_deleted" to "Shows only the messages that were deleted after they arrived, with the time SINNOGRAM saw the deletion.",
@@ -534,6 +535,7 @@ object HelpTexts {
         "app_settings" to "General settings",
         "hide_groups_waiting" to "Hide group chats from Waiting",
         "group_replies" to "What it may do in a group",
+        "sn_open" to "SINNONOTE",
         "ml_open" to "Message log",
         "ml_search" to "Search the message log",
         "ml_deleted" to "Deleted messages",
