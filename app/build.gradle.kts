@@ -18,6 +18,7 @@
  * Changed: 2026-12-27 (B08): version name B08, versionCode 1007; Credential Manager + Google ID for SIN-A13.
  * Changed: 2026-12-27 (B09): version name B09, versionCode 1008.
  * Changed: 2026-12-28 (B10): version name B10, versionCode 1009.
+ * Changed: 2026-12-28 (B11): version name B11, versionCode 1010.
  */
 plugins {
     id("com.android.application")
@@ -32,8 +33,8 @@ android {
         applicationId = "tz.sinnovate.messenger"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1009
-        versionName = "B10"
+        versionCode = 1010
+        versionName = "B11"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"   // only for tools/ui-check.sh
         // A031: Supabase project for sign-up. The anon/publishable key is public by design
         // (Row Level Security protects the data); it is kept in gradle.properties.

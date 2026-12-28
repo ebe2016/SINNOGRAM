@@ -133,7 +133,7 @@ class ScreenWalkTest {
         open(NavShell.TAB_WAITING); shot("chats-customers", "Customers", "Projects", "General", "Nobody is waiting")
         tapWords("Projects (4)"); shot("chats-projects", "Open project", "Take the example key out of the code")
         tapWords("General (1)"); shot("chats-general", "Agree one colour for every app")
-        open(NavShell.TOOLS); shot("tools", "Train AI", "Posts", "Audience", "Images", "Apps", "SVT app", "Group knowledge", "Group replies", "Group check", "Knowledge and courses", "Daily stats", "App settings")
+        open(NavShell.TOOLS); shot("tools", "Train AI", "Posts", "Audience", "Images", "Apps", "SVT app", "Group knowledge", "Group replies", "Group check", "SINNONOTE", "Knowledge and courses", "Daily stats", "App settings")
         tapWords("Train AI"); shot("train-ai")
         ins.runOnMainSync { App.top!!.onBackPressed() }; shot("back-to-tools", "Group check")
         listOf(NavShell.POSTS, NavShell.AUDIENCE, NavShell.IMAGES, NavShell.COLLECTION, NavShell.TAB_QUICK, NavShell.TAB_OFFICER, NavShell.TAB_HANDLED, NavShell.TAB_LEADS)
@@ -174,6 +174,26 @@ class ScreenWalkTest {
         ins.runOnMainSync { listOf("test|1", "test|2").forEach { ChatStore(ctx).noteAnswered(it) } }      // leave nothing for the dark walk
         groupFeatures()
         messageLog()
+        notes()
+    }
+
+    // B11 (SIN-A18): SINNONOTE with made-up notes; one was sent and answered
+    private fun notes() {
+        show(board())
+        SinnoNote.follow(ctx, ProjectSheets.board)
+        val a = SinnoNote.fresh(ctx, "SIN", "Ideas").copy(text = "Kitufe cha mfano\n☐ Rangi\n☐ Jina", who = "Claude")
+        assertTrue("kept", SinnoNote.put(ctx, a))
+        assertTrue("kept", SinnoNote.put(ctx, SinnoNote.fresh(ctx).copy(text = "Wazo la mfano bila mradi")))
+        assertTrue("kept", SinnoNote.put(ctx, SinnoNote.fresh(ctx, "SIN", "Improvements").copy(text = "Noti iliyojibiwa", who = "Claude", thread = "SIN-ASG-2", sentAt = System.currentTimeMillis())))
+        SinnoNote.forget()
+        assertTrue("read again from the phone", SinnoNote.one(ctx, a.id)?.text == a.text && SinnoNote.all(ctx).size == 3)
+        SinnoNoteActivity.open(ctx); shot("sinnonote", "SINNONOTE", "Write a note", "Needs a project", "Wazo la mfano bila mradi", "Notebooks", "My own notebook")
+        tapWords("Example messenger"); shot("sinnonote-notebook", "Improvements", "Kitufe cha mfano", "Noti iliyojibiwa", "New page")
+        tapWords("Kitufe cha mfano"); shot("sinnonote-note", "Send to Claude", "Change", "Share", "Delete")
+        tapWords("Change"); shot("sinnonote-write", "Speak", "Handwrite", "Tidy up", "Which project?", "Who should do it?", "Send to Claude", "Keep on this phone")
+        tapWords("Grok"); shot("sinnonote-who", "Send to Grok")
+        ins.runOnMainSync { App.top!!.finish() }; ins.waitForIdleSync(); Thread.sleep(800)
+        SinnoNote.all(ctx).forEach { SinnoNote.remove(ctx, it.id) }
     }
 
     // B10 (SIN-A15): the message log with made-up messages, one of them deleted

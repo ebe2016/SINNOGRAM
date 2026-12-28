@@ -203,6 +203,25 @@ object ProjectSheets {
         }
     }
 
+    // ---- B11 (SIN-A18): a note of SINNONOTE becomes a new thread; the script gives it its number. Same words, same client id: never written twice ----
+    fun startThread(ctx: Context, project: String, text: String, next: String, clientId: String, idToken: String, done: (thread: String?, error: String?) -> Unit) {
+        val app = ctx.applicationContext
+        io.execute {
+            var thread: String? = null
+            var err: String? = null
+            try {
+                if (!canWrite) throw IllegalStateException("Owner Google sign-in required")
+                val o = call(app, JSONObject().put("action", "minute").put("project", project).put("thread", "").put("kind", "New thread")
+                    .put("text", text).put("next", next).put("client", clientId).put("version", BuildConfig.VERSION_NAME)
+                    .apply { if (idToken.isNotBlank()) put("idToken", idToken) })
+                thread = o.optString("thread").ifBlank { null }
+                if (thread == null) err = "The sheet gave no number. Look in its Minutes before you send again"
+            } catch (e: SignInNeeded) { forgetSignIn(app, e.message.orEmpty()); err = plain(e) } catch (e: Exception) { err = plain(e) }
+            if (thread != null) try { load(app) } catch (_: Exception) { }
+            main.post { done(thread, err) }
+        }
+    }
+
     // ---- ticking one of his own assignments: only Done and its date, in the Project Checklist sheet ----
     fun tick(ctx: Context, p: ProjectBoard.Project, s: ProjectBoard.Step, done: (String?) -> Unit) {
         if (ticking != null || !s.mine) return

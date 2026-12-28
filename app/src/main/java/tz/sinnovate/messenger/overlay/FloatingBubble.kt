@@ -560,6 +560,8 @@ class FloatingBubble(
         })
         // A075: search the whole app (places, chats, messages, courses)
         rows.add("🔍  Search SINNOGRAM" to { SearchActivity.open(host) })
+        // B11 (SIN-A18): a note at once, over any app
+        rows.add("✎  Write a note" to { SinnoNoteActivity.open(host, true) })
         // B07 (SIN-A12): read aloud – the whole screen, or a part you choose (drawing ver001, approved 27 Dec 2026)
         rows.add("🔊  Read the whole screen" to { main.postDelayed({ readAloud.readWhole() }, 350) })
         rows.add("⛶  Read a part of the screen" to { main.postDelayed({ readAloud.readPart() }, 350) })
@@ -5125,6 +5127,9 @@ class FloatingBubble(
             b.addView(c, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) })
         }
         fun item(name: String, help: String, sub: String? = null, go: () -> Unit) = menuItem(name, help, sub = sub) { if (!InfoMode.on) go() }
+        // B11 (SIN-A18)
+        group("Notes",
+            iconRow("SINNONOTE", "Notes and ideas, by project, and who does them", R.drawable.ic_nl_note, "sn_open") { openApp { SinnoNoteActivity.open(host) } })
         // B06 (SIN-A11, SIN-A10): three separate things about groups
         group("Groups",
             iconRow("Group knowledge", "Reads and backs up. Never writes.", R.drawable.ic_nl_train, "gk_switch") { openApp { GroupsActivity.open(host, GroupsActivity.KNOWLEDGE) } },

@@ -232,6 +232,13 @@
             android:name=".InstructionRegisterActivity"
             android:exported="false" />
 
+        <!-- B11: SINNONOTE (SIN-A18) -->
+        <activity
+            android:name=".SinnoNoteActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- B10: Message log (SIN-A15) -->
         <activity
             android:name=".MessageLogActivity"

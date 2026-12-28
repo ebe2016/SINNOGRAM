@@ -274,7 +274,7 @@ object FullBackup {
             try {
                 if (incomingText != null) {
                     val local = if (!replace && f.exists()) f.readText() else null
-                    f.writeText(if (local == null) incomingText else mergeText(local, incomingText))
+                    f.writeText(if (local == null) incomingText else if (rel == SinnoNote.FILE) SinnoNote.merge(local, incomingText) else mergeText(local, incomingText))
                 } else {
                     if (!replace && f.exists()) continue
                     f.writeBytes(Base64.decode(o.optString("data"), Base64.NO_WRAP))
@@ -282,6 +282,7 @@ object FullBackup {
                 nFiles++
             } catch (_: Exception) { }
         }
+        SinnoNote.forget()          // B11: the notes are read again from the restored file
         return (if (replace) "Replaced with the backup: " else "Merged: ") + "$nSet settings, $nFiles files."
     }
 
