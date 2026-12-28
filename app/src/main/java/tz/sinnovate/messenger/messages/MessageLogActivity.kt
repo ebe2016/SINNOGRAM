@@ -40,6 +40,7 @@ class MessageLogActivity : LookActivity() {
     private var why = ""
     private var deletedOnly = false
     private var words = ""
+    private var setup = false
     private var turn = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -112,18 +113,18 @@ class MessageLogActivity : LookActivity() {
             put(c, p)
             return
         }
-        // [P001] search, All / Deleted
+        // [P001] All / Deleted / Settings, then the search
+        val (_, gone) = MessageLog.counts(this)
+        val all = choice("All", !setup && !deletedOnly) { setup = false; deletedOnly = false; build() }
+        val del = choice("Deleted $gone", !setup && deletedOnly) { setup = false; deletedOnly = true; build() }
+        InfoMode.mark(del, "ml_deleted")
+        put(c, choices(all, del, choice("Settings", setup) { setup = true; build() }))
+        if (setup) { turn++; settings(c); return }
         val found = ProjectsUi.column(this)
         val box = UiKit.searchBox(this, "Any word, name or date", words) { words = it; show(found) }
         InfoMode.mark(box, "ml_search")
         c.addView(box, ProjectsUi.wide(0, dp(12)))
-        val (_, gone) = MessageLog.counts(this)
-        val all = choice("All", !deletedOnly) { deletedOnly = false; build() }
-        val del = choice("Deleted $gone", deletedOnly) { deletedOnly = true; build() }
-        InfoMode.mark(del, "ml_deleted")
-        put(c, choices(all, del))
         c.addView(found)
-        settings(c)
         show(found)
     }
 
@@ -139,7 +140,7 @@ class MessageLogActivity : LookActivity() {
                 if (rows.isEmpty()) small(found, when {
                     q.isNotBlank() -> "Nothing found."
                     only -> "No deleted message yet."
-                    !prefs.mlOn -> "Messages are not being kept. Switch it on below."
+                    !prefs.mlOn -> "Messages are not being kept. Switch it on under Settings."
                     else -> "No message yet. New messages appear here as they arrive."
                 })
                 rows.forEach { m ->
@@ -157,7 +158,6 @@ class MessageLogActivity : LookActivity() {
 
     // [P002] the settings
     private fun settings(c: LinearLayout) {
-        c.addView(ProjectsUi.words(this, "Settings", 1f, heading = true), ProjectsUi.wide(dp(4), dp(8)))
         val p = ProjectsUi.panel(this)
         fun row(title: String, sub: String, help: String, on: Boolean, change: (Boolean) -> Unit) {
             val r = ProjectsUi.rowOf(this)

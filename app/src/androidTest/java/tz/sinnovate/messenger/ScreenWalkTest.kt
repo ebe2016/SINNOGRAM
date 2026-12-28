@@ -188,6 +188,7 @@ class ScreenWalkTest {
         assertTrue("the deleted words are kept once: $mine", mine.isNotEmpty() && mine.first().text == a.text && mine.first().deletedAt > 0L && mine.size <= 2)
         assertTrue("the other message is not marked", MessageLog.find(ctx, "Asante", true).isEmpty() && MessageLog.find(ctx, "Asante", false).isNotEmpty())
         MessageLogActivity.open(ctx); shot("message-log", "Message log", "Nimetuma malipo", "Deleted, seen")
+        tapWords("Settings"); shot("message-log-settings", "Keep every message", "Open with fingerprint", "What it cannot catch")
         ins.runOnMainSync { App.top!!.finish() }
     }
 
