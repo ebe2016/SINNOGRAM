@@ -112,6 +112,7 @@ class ScreenWalkTest {
             FirstRun.done(ctx); AuthStore.setPromptShown(ctx)
             Prefs(ctx).lookMode = Look.MODE_DEVICE; Look.apply(ctx, Look.MODE_DEVICE)
             Prefs(ctx).profName = "Test Person"
+            Prefs(ctx).quietOn = false      // the walk must not depend on the hour of the day
         }
         show(null)
         open(NavShell.TAB_HOME); shot("home-not-connected", "Connect your project sheets", "Chats", "Projects", "Tools")
