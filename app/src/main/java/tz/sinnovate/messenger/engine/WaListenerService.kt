@@ -210,6 +210,9 @@ class WaListenerService : NotificationListenerService() {
         if (action != null) latestAction[chatKey] = action
 
         val msgs = msgsEarly
+        // B10 (SIN-A15): the message log keeps what arrives and marks what is deleted. It never touches the reply rules.
+        MessageLog.note(this, chatKey, chatName, isGroup, (if (msgs.isNotEmpty()) msgs.map { MessageLogRules.Line(if (it.self) "You" else it.sender ?: chatName, it.text, it.time) }
+            else listOfNotNull(ex.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.let { MessageLogRules.Line(chatName, it, sbn.postTime) }))
         // B06 (SIN-A11): reading for knowledge is its own feature. It runs before, and never touches, the reply rules.
         if (isGroup) GroupKnowledge.note(this, chatKey, chatName, if (msgs.isNotEmpty()) msgs.map { GroupKnowledge.Seen(if (it.self) "You" else it.sender ?: "", it.text, it.time) }
             else listOfNotNull(ex.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.let { GroupKnowledge.Seen("", it, sbn.postTime) }))

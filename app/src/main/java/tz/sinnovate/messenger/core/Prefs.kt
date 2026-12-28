@@ -218,6 +218,17 @@ class Prefs(ctx: Context) {
         return was
     }
 
+    // B10 (SIN-A15): the message log. Kept on this phone only; it never sends anything.
+    var mlOn: Boolean
+        get() = bool("ml_on", true)
+        set(v) = put("ml_on", v)
+    var mlLock: Boolean
+        get() = bool("ml_lock", true)
+        set(v) = put("ml_lock", v)
+    var mlDays: Int
+        get() = MessageLogRules.keepDays(int("ml_days", 90))
+        set(v) = put("ml_days", v)
+
     // B06 (SIN-A11): Group knowledge. Reads and backs up the ticked groups; it never sends anything.
     var gkOn: Boolean
         get() = bool("gk_on", false)

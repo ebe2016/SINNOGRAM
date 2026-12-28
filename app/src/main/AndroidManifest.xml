@@ -232,6 +232,12 @@
             android:name=".InstructionRegisterActivity"
             android:exported="false" />
 
+        <!-- B10: Message log (SIN-A15) -->
+        <activity
+            android:name=".MessageLogActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
         <!-- B06: Group knowledge and Group replies (SIN-A11, SIN-A10) -->
         <activity
             android:name=".GroupsActivity"

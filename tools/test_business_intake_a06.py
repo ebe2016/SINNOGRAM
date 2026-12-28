@@ -128,7 +128,8 @@ def only_group_lines(root):
     p = "app/src/main/java/tz/sinnovate/messenger/engine/WaListenerService.kt"
     d = subprocess.run(["git", "diff", "-U0", "origin/main", "--", p], cwd=root, capture_output=True, text=True).stdout
     lines = [l[1:].strip() for l in d.splitlines() if l[:1] in "+-" and not l.startswith(("+++", "---"))]
-    mine = ("GroupKnowledge", "GroupHealth", "prefs.groupReplies(", "prefs.groups", "hideGroupFromWaiting(", "B06 (SIN-A")
+    mine = ("GroupKnowledge", "GroupHealth", "prefs.groupReplies(", "prefs.groups", "hideGroupFromWaiting(", "B06 (SIN-A",
+            "MessageLog.note(", "MessageLogRules.Line(", "B10 (SIN-A15)")      # B10: the approved message log only reads
     return all(not l or l == "}" or any(m in l for m in mine) for l in lines)
 
 diff_out = subprocess.check_output(
