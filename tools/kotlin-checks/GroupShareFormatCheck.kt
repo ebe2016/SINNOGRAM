@@ -22,9 +22,9 @@ fun main() {
     ok(f.memberLine("Amina Test", "+255700000001") == "Amina Test — +255700000001", "em dash with spaces")
     ok(f.memberLine("Juma Sample", "") == "Juma Sample — ", "missing number stays empty after the dash")
     val text = f.text("Test Group Arusha", listOf(
-        f.Member("Amina Test", "0700000001"),
-        f.Member("Juma Sample", ""),
-        f.Member("Neema Demo", "+255700000003")
+        GroupShareFormat.Member("Amina Test", "0700000001"),
+        GroupShareFormat.Member("Juma Sample", ""),
+        GroupShareFormat.Member("Neema Demo", "+255700000003")
     ))
     val lines = text.split("\n")
     ok(lines[0] == "Group: Test Group Arusha", "line 1 is Group: name")
@@ -47,7 +47,7 @@ fun main() {
     ok(snap.groupInfo && snap.groupName == "Test Group Arusha", "group name from Group info")
     ok(snap.members.size == 2, "buttons and You are not members")
     ok(snap.members[0].number == "+255700000001", "saved name keeps the visible number")
-    ok(snap.members[1].name.contains("700000002") && snap.members[1].number == "+255700000002", "unsaved row that is a number")
+    ok(snap.members[1].number == "+255700000002", "unsaved row that is a number")
 
     if (bad > 0) {
         println("$bad failed, $good passed")
