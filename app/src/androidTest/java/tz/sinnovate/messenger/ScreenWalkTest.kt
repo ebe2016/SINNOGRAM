@@ -112,6 +112,7 @@ class ScreenWalkTest {
             FirstRun.done(ctx); AuthStore.setPromptShown(ctx)
             Prefs(ctx).lookMode = Look.MODE_DEVICE; Look.apply(ctx, Look.MODE_DEVICE)
             Prefs(ctx).profName = "Test Person"
+            Prefs(ctx).quietOn = false      // the walk must not depend on the hour of the day
         }
         show(null)
         open(NavShell.TAB_HOME); shot("home-not-connected", "Connect your project sheets", "Chats", "Projects", "Tools")
@@ -172,6 +173,23 @@ class ScreenWalkTest {
         open(NavShell.TAB_WAITING); shot("chats-with-customers", "Open chat", "Draft reply", "Mark handled")
         ins.runOnMainSync { listOf("test|1", "test|2").forEach { ChatStore(ctx).noteAnswered(it) } }      // leave nothing for the dark walk
         groupFeatures()
+        messageLog()
+    }
+
+    // B10 (SIN-A15): the message log with made-up messages, one of them deleted
+    private fun messageLog() {
+        val now = System.currentTimeMillis(); val key = "com.whatsapp|made-up-log-$look"
+        val a = MessageLogRules.Line("Juma Mfano", "Nimetuma malipo ya kwanza leo asubuhi, nitamalizia Ijumaa.", now - 60_000)
+        val b = MessageLogRules.Line("Juma Mfano", "Asante sana.", now - 30_000)
+        MessageLog.note(ctx, key, "Juma Mfano", false, listOf(a, b)); MessageLog.note(ctx, key, "Juma Mfano", false, listOf(a, b))
+        MessageLog.note(ctx, key, "Juma Mfano", false, listOf(a.copy(text = "\uD83D\uDEAB This message was deleted"), b))
+        Thread.sleep(1500)
+        val mine = MessageLog.find(ctx, "malipo Juma", true)
+        assertTrue("the deleted words are kept once: $mine", mine.isNotEmpty() && mine.first().text == a.text && mine.first().deletedAt > 0L && mine.size <= 2)
+        assertTrue("the other message is not marked", MessageLog.find(ctx, "Asante", true).isEmpty() && MessageLog.find(ctx, "Asante", false).isNotEmpty())
+        MessageLogActivity.open(ctx); shot("message-log", "Message log", "Nimetuma malipo", "Deleted, seen")
+        tapWords("Settings"); shot("message-log-settings", "Keep every message", "Open with fingerprint", "What it cannot catch")
+        ins.runOnMainSync { App.top!!.finish() }
     }
 
     // B06 (SIN-A11, SIN-A10): the two group features with made-up groups

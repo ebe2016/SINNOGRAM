@@ -1,3 +1,20 @@
+B10 – Message log: read a message after it was deleted (SIN-A15).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: SIN-A15 (asked by Ismail on 28 Dec 2026, 09:19 EAT; drawing SINNOGRAM_NEEDS_YOU_DESIGN_ver002, screens 2 and 4, approved 09:35 EAT; developed by Claude). Needs you and scheduled replies, from the same drawing, come in later versions.
+
+What is new:
+- Tools has a new line, Message log. Every WhatsApp message that arrives from now on is kept in full, in one-to-one chats and in groups.
+- When somebody deletes a message, its words stay in the log with "Deleted" and the time SINNOGRAM saw it. "Deleted" shows only those.
+- Search finds any word, name or date.
+- The log opens with your fingerprint or the phone's PIN, and asks again after a minute away. You can switch that off.
+- Messages are kept for 90 days; choose 30 days or 1 year instead. They stay on this phone: the log is not uploaded and the AI does not read it.
+- It cannot catch messages that arrive while the phone or SINNOGRAM is off, in muted or archived chats, or in the chat that is open on the screen. Of a deleted photo or voice note it knows only that it was sent.
+- Replies, groups and the activity log work as before. New test tools/test_message_log_b10.py; nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over B09. The release file is SINNOGRAM_B10.apk (exactly one APK).
+
 B09 – The floating button rests lower (SIN-A14).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

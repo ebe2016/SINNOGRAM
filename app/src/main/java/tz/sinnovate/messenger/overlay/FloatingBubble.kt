@@ -5131,6 +5131,9 @@ class FloatingBubble(
             iconRow("Group replies", "Where the AI may answer", R.drawable.ic_nl_chats, "group_replies") { openApp { GroupsActivity.open(host, GroupsActivity.REPLIES) } },
             iconRow("Group check", "Who is in the groups, and invitations", R.drawable.ic_nl_audience, "drawer_group") { openGear("group") })
         b.addView(text("Three separate things. Turning one on never turns on another.", size() - 2f, MUTED, false).apply { setPadding(dp(4), 0, dp(4), dp(8)) })
+        // B10 (SIN-A15)
+        group("Messages",
+            iconRow("Message log", "Every message, also the deleted ones", R.drawable.ic_nl_chats, "ml_open") { openApp { MessageLogActivity.open(host) } })
         group("Customers",
             item("Auto-reply and send mode", "drawer_send") { openGear("send") },
             item("Select & Sender", "nav_actions", "Review saved posts and share to WhatsApp") { goTab(NavShell.COLLECTION) },
