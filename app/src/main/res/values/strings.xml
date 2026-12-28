@@ -9,7 +9,7 @@
 <resources>
     <string name="app_name">SINNOGRAM</string>
     <!-- ver005: shown in Android's Accessibility settings -->
-    <string name="a11y_desc">Lets the SINNOGRAM floating icon read the WhatsApp chat that is open on screen and write (and, if you allow it, send) SINNOGRAM\'s reply, only when you tap a quick action. It also notices which app window is in front (its name only, never what is in it) so the floating icon can move out of the way of the screenshot preview, the installer and other apps. When you choose Read aloud on the floating icon, it reads the text on the screen in front (any app) aloud on this phone; that text is not saved or sent anywhere.</string>
+    <string name="a11y_desc">Lets the SINNOGRAM floating icon read the WhatsApp chat that is open on screen and write (and, if you allow it, send) SINNOGRAM\'s reply, only when you tap a quick action. It also notices which app window is in front (its name only, never what is in it) so the floating icon can move out of the way of the screenshot preview, the installer and other apps. When you choose Read aloud on the floating icon, it reads the text on the screen in front (any app) aloud on this phone; that text is not saved or sent anywhere. When you open WhatsApp group info from the SINNOGRAM menu and agree, it can read the group name and the member rows visible on WhatsApp\'s Group info screen; that list stays on this phone until you share it.</string>
     <string name="shortcut_open_floater">Open floating icon</string>
     <string name="shortcut_open_floater_long">Open the SINNOGRAM floating icon</string>
 </resources>

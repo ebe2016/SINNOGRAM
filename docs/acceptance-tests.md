@@ -86,3 +86,4 @@ Rules
 | `tools/test_mistake_alerts_a082.py` | NTF-01 / NTF-02 (A082) – checks the material-mistake alerts without a phone. |
 | `tools/test_activity_inspector_a083.py` | AUD-01 (A083) – checks the AI Activity Inspector without a phone. |
 | `tools/test_studio_voice_reply.py` | Voice language Swahili / English / Automatic, Studio < > tone steps, Reply stays on the open chat. |
+| `tools/test_in186_group_info.py` | IN-186 / IN-188 – WhatsApp group info: share text, consent, side-menu placement, in-memory list. |

@@ -8,6 +8,9 @@
  *               customer's on the left), writes SINNO's reply into WhatsApp's message box and,
  *               if "Press Send automatically" is on, taps WhatsApp's Send button. It does nothing
  *               by itself in the background.
+ *               IN-186 / IN-188: after the user agrees on WhatsApp group info, and only while
+ *               that visit is open, it may also read the visible Group info rows of WhatsApp
+ *               or WhatsApp Business. That list stays in memory until the user shares or leaves.
  * Created: 2026-12-05 (ver005)
  */
 package tz.sinnovate.messenger
@@ -105,6 +108,18 @@ class WaAccessibilityService : AccessibilityService() {
         if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED ||
             type == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) {
             try { WaListenerService.instance?.onOpenChatMaybeChanged() } catch (_: Exception) { }
+        }
+        // IN-186 / IN-188: WhatsApp group info reads only after this visit's consent, and only WhatsApp / WhatsApp Business
+        if (GroupReadSession.reading && (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED ||
+                type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)) {
+            val wpkg = e.packageName?.toString()
+            if (GroupMemberReader.scoped(wpkg)) {
+                try {
+                    GroupMemberReader.harvest(this)?.let { snap ->
+                        GroupReadSession.replaceAll(snap.groupName, GroupContacts.fillMissing(applicationContext, snap.members))
+                    }
+                } catch (_: Exception) { }
+            }
         }
     }
 
@@ -291,6 +306,14 @@ class WaAccessibilityService : AccessibilityService() {
         roots.forEach { walk(it, 0) }
         return ReadAloudText.order(out.map { ReadAloudText.Piece(it.text, it.bounds.left, it.bounds.top, it.bounds.right, it.bounds.bottom) })
             .map { ScreenText(it.text, Rect(it.l, it.t, it.r, it.b)) }
+    }
+
+    // IN-186: the WhatsApp window, for WhatsApp group info (same lookup as the chat reader)
+    fun whatsAppRoot(): AccessibilityNodeInfo? = waRoot()
+
+    fun findIds(root: AccessibilityNodeInfo, id: String): List<AccessibilityNodeInfo> {
+        val pkg = root.packageName?.toString() ?: return emptyList()
+        return byId(root, pkg, id)
     }
 
     // [P001] The root of the WhatsApp window that is on screen (not our floating panel)

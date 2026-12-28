@@ -21,7 +21,7 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `crm/` | CRM – customers and leads: the Inbox (Waiting, Officer, Handled, Leads), scans, customer buttons, registration, payments, chat import | 16 |
 | `minutes/` | IN-002 – Ismail's minutes inbox (AI threads), beside the WhatsApp Inbox; sample data until live sheet access exists | 7 |
 | `campaigns/` | campaigns: Posts, Select & Sender, Audience pools | 2 |
-| `groups/` | WhatsApp groups: group check, add after reply, invites | 11 |
+| `groups/` | WhatsApp groups: group check, add after reply, invites, WhatsApp group info (IN-186) | 17 |
 | `overlay/` | the floating icon (MFB), the extra floating buttons and the lock-screen controls | 10 |
 | `ui/` | app shell and shared screen parts: main screen, navigation, Actions sheet, UiKit, Info mode, search | 14 |
 | `settings/` | the Settings screens, setup check and notification prompt | 7 |
@@ -94,6 +94,12 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `groups/GroupGuard.kt` | 138 | Robust WhatsApp group detection and the hard rule for when a group may be auto-replied (A026). |
 | `groups/GroupInvitePolicy.kt` | 69 | One clear "check the default group after each reply, invite if not joined" policy (A040). |
 | `groups/GroupList.kt` | 121 | The list of WhatsApp groups SINNO checks and invites to (A053) – pure logic. |
+| `groups/GroupShareFormat.kt` | — | IN-186 – share text: `Group: <name>` then `<Name> — <number>` lines. |
+| `groups/GroupReadParse.kt` | — | IN-186 – parse visible WhatsApp Group info rows into a name and members. |
+| `groups/GroupReadSession.kt` | — | IN-186 – in-memory list for one WhatsApp group info visit. |
+| `groups/GroupContacts.kt` | — | IN-186 – resolve a saved contact name to one phone number. |
+| `groups/GroupMemberReader.kt` | — | IN-186 – read Group info through Accessibility, WhatsApp and WhatsApp Business only. |
+| `groups/GroupReadActivity.kt` | — | IN-186 / IN-188 – WhatsApp group info: consent, read or type, review, share. |
 | `ui/HelpTexts.kt` | 516 | Short plain-English explanations for Info mode (the shared 'i' control). |
 | `overlay/HomeLaunch.kt` | 119 | Open SINNOGRAM's main screen from the floating icon, reliably (A024). |
 | `core/ImageUtil.kt` | 121 | Prepares photos so the AI can look at them. |

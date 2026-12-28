@@ -1742,6 +1742,7 @@ class FloatingBubble(
             NavShell.TAB_MINUTES, NavShell.TAB_GENERAL -> {
                 ProjectSheets.refreshIfOld(ctx)
                 chatCategories(b, tabNow)
+                chatsTools(b)
                 ProjectsUi.discussions(workspaceContext(), b, general = tabNow == NavShell.TAB_GENERAL) { goTab(NavShell.PROJECTS) }
                 applyInfoChrome(); return
             }
@@ -1763,7 +1764,10 @@ class FloatingBubble(
         // A065: the small card / half screen open on the compact Actions panel (no tab chips)
         if (!barShown && compactView == ActionsSheet.VIEW_ACTIONS) { renderCompact(b); applyInfoChrome(); return }
 
-        if (barShown && NavShell.itemFor(tabNow) == NavShell.INBOX) chatCategories(b, tabNow)
+        if (barShown && NavShell.itemFor(tabNow) == NavShell.INBOX) {
+            chatCategories(b, tabNow)
+            chatsTools(b)
+        }
         val off = store.officerList()
         val wait = store.waiting()
         val waitRed = store.waitingUnanswered()
@@ -5049,6 +5053,14 @@ class FloatingBubble(
         b.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) })
     }
 
+    // IN-186 / IN-188: messaging module Tools – WhatsApp group info, also listed under Messages › Tools in the side menu
+    private fun chatsTools(b: LinearLayout) {
+        b.addView(section("Tools", INK).apply { typeface = Look.heading; setPadding(dp(2), dp(4), 0, dp(6)) })
+        b.addView(iconRow("WhatsApp group info", "Read a group's name and members, then share", R.drawable.ic_nl_audience, "drawer_group_info") {
+            openApp { GroupReadActivity.open(host) }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
+    }
+
     // A099: tiles; B02: quiet white tiles with one blue sign, two in a row, instead of six blocks of colour
     private data class Tile(val name: String, val note: String, val icon: Int, val help: String, val go: () -> Unit)
 
@@ -5776,6 +5788,13 @@ class FloatingBubble(
             InfoMode.enter(body, TabSettings.introKey(shownTab()))
         })
         box.addView(menuItem("About", "drawer_about") { openPage("about") })
+        // IN-186 / IN-188: WhatsApp group info lives in the messaging module, reached from this side menu
+        box.addView(menuHeading("Messages"))
+        box.addView(menuHeading("Tools"))
+        box.addView(menuItem("WhatsApp group info", "drawer_group_info",
+            sub = "Read a group's name and members, then share") {
+            openApp { GroupReadActivity.open(host) }
+        })
     }
 
     // --- profile icon ---

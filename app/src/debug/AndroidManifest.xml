@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  File: app/src/debug/AndroidManifest.xml
+  Purpose: Debug-only manifest overlay for IN-186 screenshot checks.
+  What it does: Lets adb open WhatsApp group info on a debug build. The release app keeps
+                the screen private (exported=false in the main manifest).
+  Created: 2026-12-29 (IN-186)
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity
+            android:name=".GroupReadActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
+    </application>
+</manifest>

@@ -77,6 +77,8 @@ object SearchIndex {
         Place("Window size", "Settings › Window size", "▢", "settings:window", "half screen full screen floating card"),
         Place("Auto-reply / Send mode", "Settings › Auto-reply / Send mode", "🤖", "settings:send", "automatic manual draft send mode auto reply on off"),
         Place("Group check", "Settings › Group check", "👥", "settings:group", "whatsapp group invite joined add"),
+        Place("WhatsApp group info", "App › Messages › Tools › WhatsApp group info", "👥", "screen:group_info",
+            "whatsapp group info members share sandwich menu consent chats"),
         Place("AI jobs", "Settings › AI jobs", "🧠", "settings:ai_jobs", "follow up course answers officer hand over"),
         Place("AI setup", "Settings › AI setup", "🔑", "settings:ai", "chatgpt openai claude gemini api key provider connect")
     )

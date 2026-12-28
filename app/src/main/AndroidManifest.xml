@@ -251,6 +251,13 @@
             android:exported="false"
             android:launchMode="singleTop" />
 
+        <!-- IN-186 / IN-188: WhatsApp group info (consent, read or type, review, share) -->
+        <activity
+            android:name=".GroupReadActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- A083: AI Activity Inspector (AUD-01) -->
         <activity
             android:name=".ActivityInspectorActivity"

@@ -1,3 +1,16 @@
+IN-186 / IN-188 (not released – feature branch only) – WhatsApp group info.
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: IN-186 (build approved 29 Dec 2026, 00:33 EAT) and IN-188 (label and placement, 29 Dec 2026, 00:35 and 00:37 EAT). This note is for the branch only. The version stays B11. Nothing is merged, published or deployed.
+
+What is new:
+- The side (hamburger) menu has a Messages section, and under it a Tools group with WhatsApp group info. The Chats screen, which already has the side menu, shows the same Tools group.
+- Every visit starts with a consent screen: what will be read, that the list stays on this phone until you share, and that SINNOGRAM uploads nothing.
+- After you agree, WhatsApp opens so you can pick a group. With Accessibility on, SINNOGRAM reads the group name and the member rows visible on Group info. You can always type the group and add members from contacts or by hand.
+- You review and edit the list, then Share opens the Android share sheet. The text is `Group: <name>` then one `<Name> — <number>` line per member.
+- The list is kept in memory only for that visit. New tests: tools/test_in186_group_info.py.
+
 B11 – SINNONOTE: notes and ideas, by project, and who does them (SIN-A18).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

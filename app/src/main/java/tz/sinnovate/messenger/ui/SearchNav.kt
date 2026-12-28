@@ -69,6 +69,7 @@ object SearchNav {
                 "mistake_alerts" -> MistakeAlertsActivity.open(c)
                 "inspector" -> ActivityInspectorActivity.open(c)
                 "business_intake" -> BusinessIntakeActivity.open(c)
+                "group_info" -> GroupReadActivity.open(c)
                 "minutes_inbox" -> { prefs.panelTab = NavShell.PROJECTS; HomeLaunch.open(c) }
                 "bell" -> { prefs.panelTab = NavShell.BELL; HomeLaunch.open(c) }
                 "project_sheets" -> ProjectConnectActivity.open(c)
