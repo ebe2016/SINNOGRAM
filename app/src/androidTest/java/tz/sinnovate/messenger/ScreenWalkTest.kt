@@ -141,6 +141,8 @@ class ScreenWalkTest {
         open(NavShell.TAB_HOME); tapWords("Quick actions"); shot("quick-actions", "Create post")
         // B14 (SIN-A21): the three lines open the side menu, with the two tools near its top
         open(NavShell.TAB_HOME); tapWords("Menu: tools"); shot("side-menu", "WhatsApp group info", "Link tools", "Everything else", "Officer list")
+        LinkToolActivity.open(ctx); shot("link-tools-setup", "Set up", "Steps", "Copy the code", "config.php")
+        ins.runOnMainSync { App.top!!.finish() }
         open(NavShell.TAB_HOME); tapWords("Profile"); shot("profile-menu", "All modules", "Settings for this screen", "Half screen")
         ProjectThreadActivity.open(ctx, "ERMS", "ERM-ASG-1"); shot("thread", "Minutes, ERM-X01", "You, to approve", "Approve", "Write an answer", "Reject")
         tapWords("Approve"); shot("thread-confirm")

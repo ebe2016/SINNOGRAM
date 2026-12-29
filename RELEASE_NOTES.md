@@ -10,6 +10,7 @@ What is new:
 - The three lines ☰ stand at the top left of Home, Chats, Projects and Tools and open the side menu. Before, the side menu could be opened only from inside the profile menu.
 - In the side menu Tools stand near the top: WhatsApp group info and Link tools. Everything else follows as before; nothing was removed.
 - The page Tools has Link tools and WhatsApp group info too, under Messages.
+- Link tools: the i button now explains every step of every screen. Set up lists its five steps, and Copy the code copies the code you typed, to paste in config.php (asked 29 Dec 2026, by voice).
 - On a narrow phone, or with large words, the logo on Home gives its room to your name.
 - New test tools/test_version_menu_b14.py; nothing is renamed.
 

@@ -26,6 +26,12 @@ r = b[b.index("private fun renderTools("):b.index("private fun navTap(")]
 ok('"drawer_link_tools"' in r and '"drawer_group_info"' in r, "the page Tools has both tools")
 s = rd("settings/SettingsActivity.kt")
 ok(s.index("SINNOGRAM version ") < s.index("viewsUi.attach(c, empty)") and s.index('mark(app, "app_settings")') < s.index("SINNOGRAM version "), "Settings ends with the version")
+l, h = rd("links/LinkToolActivity.kt"), rd("ui/HelpTexts.kt")
+import re
+keys = set(re.findall(r'\.tip\("(lt_[a-z_]+)"\)', l))
+ok(len(keys) == 15, "every step of Link tools has its words")
+for k in keys: ok(h.count('"%s" to' % k) == 2, "help and title for " + k)
+ok('"Copy the code"' in l and "IS_SENSITIVE" in l and "config.php" in l, "Set up lists its steps and can copy the code")
 if bad:
     print("FAILED:"); [print(" -", x) for x in bad]; sys.exit(1)
 print("B14 version and side menu: all checks passed")
