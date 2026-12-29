@@ -1,8 +1,13 @@
-# File: server/links/.htaccess  (SINNOGRAM link server, version 1)
+# File: server/links/.htaccess  (SINNOGRAM link server, version 2)
 # Purpose: SIN-A20 – every address of this folder is answered by index.php; the code and the data are never served.
+# Version 2 (29 Dec 2026): a page kept as <name>.html opens under /<name>; kampuni opens the same questionnaire as dodoso-kampuni.
 # Created: 2026-12-29 (B13)
 Options -Indexes
 RewriteEngine On
 RewriteRule ^(config\.php|config\.sample\.php|data(/.*)?)$ - [F,L]
+RewriteCond %{DOCUMENT_ROOT}/dodoso-kampuni.html -f
+RewriteRule ^kampuni/?$ dodoso-kampuni.html [L]
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^([a-z0-9-]+)/?$ $1.html [L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^ index.php [L]
