@@ -258,6 +258,20 @@
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- B13 (SIN-A20): Link tools – short names for long links, pages of links. Also listed in the share sheet for text. -->
+        <activity
+            android:name=".LinkToolActivity"
+            android:exported="true"
+            android:label="Shorten with SINNOGRAM"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- B12: the link sinnogram://group-info, which SVT's button "Open SINNOGRAM" uses. It only opens WhatsApp group info. -->
         <activity
             android:name=".GroupInfoLinkActivity"

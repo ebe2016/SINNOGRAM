@@ -1,0 +1,347 @@
+/*
+ * File: LinkToolActivity.kt
+ * Purpose: SIN-A20 – the screens of Link tools: shorten any long link under a name you choose, make a page of
+ *          links ("link tree") under one name, and share the short link with your own message.
+ * What it does: Home lists the names already made and offers "Shorten a link" and "Make a page of links".
+ *               Shorten: paste the long link, type the name, write the message ({link} marks where the short
+ *               link goes); Save keeps it on the owner's link server, then Share or Copy. Page of links: a name,
+ *               a title, and up to 30 rows of label and link. A row of the list can be shared, changed or
+ *               deleted. Set up keeps the address of the link server and its secret code (the code is stored
+ *               with the other keys, outside backups). Nothing is saved anywhere before Save is pressed.
+ * Created: 2026-12-29 (B13)
+ */
+package tz.sinnovate.messenger
+
+import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+
+class LinkToolActivity : LookActivity() {
+
+    companion object {
+        const val TITLE = "Link tools"
+
+        fun open(ctx: Context) {
+            val i = Intent(ctx, LinkToolActivity::class.java)
+            if (ctx !is android.app.Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try { ctx.startActivity(i) } catch (_: Exception) { }
+        }
+    }
+
+    private enum class Page { HOME, SHORT, TREE, DONE, SETUP }
+
+    private lateinit var prefs: Prefs
+    private var page = Page.HOME
+    private var rows: List<LinkServer.Row>? = null
+    private var listError = ""
+    private var busy = false
+    // what is being written; kept in memory only
+    private var name = ""
+    private var longLink = ""
+    private var message = ""
+    private var treeTitle = ""
+    private var treeNote = ""
+    private val items = ArrayList<Pair<String, String>>()
+    private var replacing = false
+    private var doneLink = ""
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        prefs = Prefs(this)
+        message = prefs.linkMessage
+        // a long link shared to SINNOGRAM from another app arrives here
+        intent?.getStringExtra(Intent.EXTRA_TEXT)?.let { t ->
+            val found = t.split(Regex("\\s+")).map { LinkRules.cleanUrl(it) }.firstOrNull { it.isNotEmpty() && it.contains("://") }
+            if (found != null) { longLink = found; page = Page.SHORT }
+        }
+        if (!LinkServer.ready(this)) page = Page.SETUP
+        TextScale.bind(this) { if (!isFinishing) draw() }
+        draw()
+        if (page == Page.HOME) load()
+    }
+
+    override fun onDestroy() {
+        TextScale.removeListener(this)
+        super.onDestroy()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (InfoMode.consumeBack()) return
+        if (page == Page.HOME || (page == Page.SETUP && !LinkServer.ready(this))) finish() else home()
+    }
+
+    private fun dp(v: Int) = UiKit.dp(this, v)
+    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
+    private fun words(s: String, d: Float = 0f, color: Int = Look.ink, bold: Boolean = false) =
+        ProjectsUi.words(this, s, d, color, bold)
+    private fun gap(top: Int = 8) =
+        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(top) }
+
+    private fun home() { page = Page.HOME; draw(); load() }
+
+    private fun draw() {
+        when (page) {
+            Page.HOME -> drawHome()
+            Page.SHORT -> drawShort()
+            Page.TREE -> drawTree()
+            Page.DONE -> drawDone()
+            Page.SETUP -> drawSetup()
+        }
+    }
+
+    private fun load() {
+        if (!LinkServer.ready(this)) return
+        LinkServer.list(this) { r, e ->
+            rows = r ?: rows
+            listError = e
+            if (!isFinishing && page == Page.HOME) draw()
+        }
+    }
+
+    // ---------- Home: the two tools and the names already made ----------
+    private fun drawHome() {
+        val c = UiKit.screen(this, TITLE, onGear = { page = Page.SETUP; draw() }, onBack = { finish() })
+        c.addView(words("Give any long link a short name. Whoever presses the short link lands on the long one.", -0.5f, Look.sub))
+        c.addView(UiKit.button(this, "Shorten a link", true) { startShort() })
+        c.addView(UiKit.button(this, "Make a page of links", false) { startTree() })
+        c.addView(words("Your links", 0f, bold = true), gap(16))
+        if (listError.isNotEmpty()) c.addView(words(listError, -0.5f, Look.badText))
+        val list = rows
+        if (list == null && listError.isEmpty()) c.addView(words("Reading the list…", -0.5f, Look.sub))
+        if (list != null && list.isEmpty()) c.addView(words("No links yet.", -0.5f, Look.sub))
+        list?.forEach { r ->
+            val card = ProjectsUi.panel(this)
+            val short = LinkRules.shortLink(LinkRules.cleanBase(prefs.linkBase), r.name)
+            card.addView(words(short.substringAfter("://"), 0f, Look.brandText, true))
+            card.addView(words(if (r.kind == "tree") "Page: " + r.title + " (" + r.items.size + " links)" else r.url, -1f, Look.sub))
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            fun small(label: String, go: () -> Unit, first: Boolean = false) =
+                line.addView(UiKit.button(this, label, false) { go() }.apply {
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (!first) leftMargin = dp(6) }
+                })
+            small("Share", { doneLink = short; name = r.name; page = Page.DONE; draw() }, true)
+            small("Change", { change(r) })
+            small("Delete", { askDelete(r) })
+            card.addView(line)
+            c.addView(card, gap(8))
+        }
+        stamp(c)
+    }
+
+    private fun startShort() { name = ""; longLink = ""; replacing = false; message = prefs.linkMessage; page = Page.SHORT; draw() }
+    private fun startTree() { name = ""; treeTitle = ""; treeNote = ""; items.clear(); replacing = false; message = prefs.linkMessage; page = Page.TREE; draw() }
+
+    private fun change(r: LinkServer.Row) {
+        name = r.name; replacing = true; message = prefs.linkMessage
+        if (r.kind == "tree") { treeTitle = r.title; treeNote = r.note; items.clear(); items.addAll(r.items); page = Page.TREE }
+        else { longLink = r.url; page = Page.SHORT }
+        draw()
+    }
+
+    private fun askDelete(r: LinkServer.Row) {
+        AlertDialog.Builder(this)
+            .setTitle("Delete this link?")
+            .setMessage(LinkRules.shortLink(LinkRules.cleanBase(prefs.linkBase), r.name).substringAfter("://") +
+                " will stop working for everybody who has it. This cannot be undone.")
+            .setPositiveButton("Delete") { _, _ ->
+                LinkServer.delete(this, r.name) { ok, e -> if (!ok) toast(e); load() }
+            }
+            .setNegativeButton("Keep", null)
+            .show()
+    }
+
+    // ---------- Shorten a link ----------
+    private fun drawShort() {
+        val c = UiKit.screen(this, TITLE, onGear = null, onBack = { home() }, showGear = false)
+        c.addView(words(if (replacing) "Change a short link" else "Shorten a link", 1f, Look.brandText, true))
+        c.addView(words("1. The long link", 0f, bold = true), gap(10))
+        val long = UiKit.input(this, "Paste the long link here", longLink, lines = 3)
+        c.addView(long)
+        c.addView(UiKit.button(this, "Paste", false) {
+            val clip = (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip
+            val t = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty().trim()
+            if (t.isEmpty()) toast("Nothing is copied yet") else long.setText(t)
+        })
+        c.addView(words("2. The name of the link", 0f, bold = true), gap(10))
+        val nm = UiKit.input(this, "For example: kampuni", name)
+        nm.isEnabled = !replacing
+        c.addView(nm)
+        val preview = words(previewOf(name), -0.5f, Look.sub)
+        c.addView(preview)
+        nm.addTextChangedListener(watch { preview.text = previewOf(LinkRules.cleanName(it)) })
+        val msg = messageBlock(c)
+        c.addView(UiKit.button(this, if (busy) "Saving…" else "Save and get the short link", true) {
+            if (busy) return@button
+            longLink = long.text.toString(); name = LinkRules.cleanName(nm.text.toString()); message = msg.text.toString()
+            val url = LinkRules.cleanUrl(longLink)
+            if (url.isEmpty()) { toast("Paste a web link first, for example https://…"); return@button }
+            if (!LinkRules.nameOk(name)) { toast(LinkRules.say("bad_name")); return@button }
+            busy = true; draw()
+            LinkServer.saveLink(this, name, url, replacing) { ok, e -> saved(ok, e) }
+        })
+        stamp(c)
+    }
+
+    private fun previewOf(n: String): String {
+        val base = LinkRules.cleanBase(prefs.linkBase).substringAfter("://")
+        return if (n.isEmpty()) "The short link will be: $base/your-name" else "The short link will be: $base/$n"
+    }
+
+    private fun messageBlock(c: LinearLayout): EditText {
+        c.addView(words("3. The message that goes with it", 0f, bold = true), gap(10))
+        val msg = UiKit.input(this, LinkRules.DEFAULT_MESSAGE, message, lines = 3)
+        c.addView(msg)
+        c.addView(words("The short link is put where " + LinkRules.MARK + " stands. You can change the message again before sharing.", -1f, Look.sub))
+        return msg
+    }
+
+    private fun saved(ok: Boolean, error: String) {
+        busy = false
+        if (isFinishing) return
+        if (!ok) { toast(error); draw(); return }
+        prefs.linkMessage = message
+        doneLink = LinkRules.shortLink(LinkRules.cleanBase(prefs.linkBase), name)
+        page = Page.DONE
+        draw()
+    }
+
+    // ---------- A page of links ("link tree") ----------
+    private fun drawTree() {
+        val c = UiKit.screen(this, TITLE, onGear = null, onBack = { home() }, showGear = false)
+        c.addView(words(if (replacing) "Change a page of links" else "Make a page of links", 1f, Look.brandText, true))
+        c.addView(words("One short link opens a page that lists several links.", -0.5f, Look.sub))
+        c.addView(words("1. The name of the page", 0f, bold = true), gap(10))
+        val nm = UiKit.input(this, "For example: huduma", name)
+        nm.isEnabled = !replacing
+        c.addView(nm)
+        val preview = words(previewOf(name), -0.5f, Look.sub)
+        c.addView(preview)
+        nm.addTextChangedListener(watch { preview.text = previewOf(LinkRules.cleanName(it)) })
+        c.addView(words("2. The title people see", 0f, bold = true), gap(10))
+        val ti = UiKit.input(this, "Title of the page", treeTitle)
+        c.addView(ti)
+        val no = UiKit.input(this, "A short line under the title (optional)", treeNote)
+        c.addView(no)
+        fun keep() { name = LinkRules.cleanName(nm.text.toString()); treeTitle = ti.text.toString().trim(); treeNote = no.text.toString().trim() }
+        c.addView(words("3. The links on the page", 0f, bold = true), gap(10))
+        if (items.isEmpty()) c.addView(words("No links yet.", -0.5f, Look.sub))
+        items.toList().forEachIndexed { i, it ->
+            val card = ProjectsUi.panel(this)
+            card.addView(words((i + 1).toString() + ". " + it.first, 0f, bold = true))
+            card.addView(words(it.second, -1f, Look.sub))
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            line.addView(UiKit.button(this, "Change", false) { keep(); editItem(i) }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) })
+            line.addView(UiKit.button(this, "Remove", false) { keep(); if (i in items.indices) items.removeAt(i); draw() }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) } })
+            card.addView(line)
+            c.addView(card, gap(8))
+        }
+        if (items.size < LinkRules.MAX_ITEMS) c.addView(UiKit.button(this, "Add a link", false) { keep(); editItem(-1) })
+        val msg = messageBlock(c)
+        c.addView(UiKit.button(this, if (busy) "Saving…" else "Save and get the short link", true) {
+            if (busy) return@button
+            keep(); message = msg.text.toString()
+            if (!LinkRules.nameOk(name)) { toast(LinkRules.say("bad_name")); return@button }
+            if (treeTitle.isEmpty() || items.isEmpty()) { toast(LinkRules.say("bad_page")); return@button }
+            busy = true; draw()
+            LinkServer.saveTree(this, name, treeTitle, treeNote, items.toList(), replacing) { ok, e -> saved(ok, e) }
+        })
+        stamp(c)
+    }
+
+    private fun editItem(index: Int) {
+        val old = items.getOrNull(index)
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
+        val label = EditText(this).apply { hint = "What people read, for example: Registration form"; setText(old?.first ?: "") }
+        val link = EditText(this).apply { hint = "The link"; setText(old?.second ?: "") }
+        box.addView(label); box.addView(link)
+        AlertDialog.Builder(this)
+            .setTitle(if (index < 0) "Add a link" else "Change the link")
+            .setView(box)
+            .setPositiveButton("OK") { _, _ ->
+                val u = LinkRules.cleanUrl(link.text.toString())
+                if (u.isEmpty()) { toast(LinkRules.say("bad_url")); return@setPositiveButton }
+                val row = label.text.toString().trim().ifEmpty { u } to u
+                if (index in items.indices) items[index] = row else items.add(row)
+                draw()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    // ---------- Done: the short link and its message, ready to share ----------
+    private fun drawDone() {
+        val c = UiKit.screen(this, TITLE, onGear = null, onBack = { home() }, showGear = false)
+        c.addView(words("Your short link", 1f, Look.brandText, true))
+        val card = ProjectsUi.panel(this)
+        card.addView(words(doneLink, 1f, bold = true))
+        c.addView(card, gap(8))
+        c.addView(words("The message", 0f, bold = true), gap(12))
+        val msg = UiKit.input(this, LinkRules.DEFAULT_MESSAGE, message.ifBlank { prefs.linkMessage }, lines = 4)
+        c.addView(msg)
+        c.addView(words("The short link is put where " + LinkRules.MARK + " stands.", -1f, Look.sub))
+        c.addView(UiKit.button(this, "Share", true) {
+            message = msg.text.toString(); prefs.linkMessage = message
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, LinkRules.fill(message, doneLink))
+            try { startActivity(Intent.createChooser(send, "Share")) } catch (_: Exception) { toast("No app can share this text") }
+        })
+        c.addView(UiKit.button(this, "Copy the short link", false) {
+            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Short link", doneLink))
+            toast("Copied")
+        })
+        c.addView(UiKit.button(this, "Back to Link tools", false) { home() })
+        stamp(c)
+    }
+
+    // ---------- Set up: the address of the link server and its code ----------
+    private fun drawSetup() {
+        val c = UiKit.screen(this, TITLE, onGear = null, onBack = { if (LinkServer.ready(this)) home() else finish() }, showGear = false)
+        c.addView(words("Set up", 1f, Look.brandText, true))
+        c.addView(words("Short links live on your own web address, so that people see a name they trust and you can change or delete a link later. " +
+            "This is done once.", -0.5f, Look.sub))
+        c.addView(words("The address of your link server", 0f, bold = true), gap(10))
+        val base = UiKit.input(this, LinkRules.DEFAULT_BASE, prefs.linkBase)
+        c.addView(base)
+        c.addView(words("The code of the link server", 0f, bold = true), gap(10))
+        val code = UiKit.input(this, if (prefs.linkCode.isNotEmpty()) "A code is saved. Paste a new one to change it" else "Paste the code", "", secret = true)
+        c.addView(code)
+        c.addView(words("The code is kept on this phone only, with the other keys, and is not part of a backup.", -1f, Look.sub))
+        c.addView(UiKit.button(this, "Save", true) {
+            val b = LinkRules.cleanBase(base.text.toString())
+            if (b.isEmpty()) { toast("Type the address, starting with https://"); return@button }
+            val k = code.text.toString().trim()
+            if (k.isNotEmpty() && k.length < 16) { toast("The code has at least 16 characters"); return@button }
+            prefs.linkBase = b
+            if (k.isNotEmpty()) prefs.linkCode = k
+            if (!LinkServer.ready(this)) { toast("Paste the code too"); draw(); return@button }
+            rows = null; listError = ""
+            home()
+        })
+        stamp(c)
+    }
+
+    private fun watch(on: (String) -> Unit) = object : android.text.TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        override fun afterTextChanged(s: android.text.Editable?) { on(s?.toString().orEmpty()) }
+    }
+
+    private fun stamp(c: LinearLayout) {
+        c.addView(TextView(this).apply {
+            text = "SINNOGRAM " + AppVersion.installedLabel(this@LinkToolActivity) + " · SIN-A20"
+            setTextColor(Look.sub)
+            textSize = 11f
+            setPadding(0, dp(16), 0, 0)
+        })
+    }
+}

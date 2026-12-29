@@ -19,12 +19,14 @@
   "index.json",
   "knowledge_center_proposals.json",
   "log.jsonl",
+  "note_photo.jpg",
   "officer.json",
   "profile.jpg",
   "reply_queue.json",
   "reply_review_findings.json",
   "reply_review_items.json",
   "reply_review_reports.json",
+  "sinnonote.json",
   "snippe_payments.json"
  ],
  "destructive_ops": {
@@ -112,7 +114,8 @@
   "sinno_secure",
   "sinno_setup_scan",
   "sinno_stats",
-  "sinno_wait_scan"
+  "sinno_wait_scan",
+  "sinnonote.json"
  ],
  "pref_keys": [
   "add_group_after_auto_reply",
@@ -206,6 +209,7 @@
   "issues_dismissed",
   "keep_answered_h",
   "key_campaign_api",
+  "key_link_tool",
   "key_snippe",
   "know_courses_json",
   "know_extra",
@@ -221,6 +225,8 @@
   "last_seen_vcode",
   "last_wait_scan_at",
   "last_wait_scan_line",
+  "link_base",
+  "link_message",
   "link_preview_sec",
   "live_photos",
   "locked",
@@ -336,5 +342,5 @@
   "work_days_only"
  ],
  "signing_block_sha256": "5e2fab3b90cc978746eaca9b35c3c3f29bedc5cdc7dc6df24873c9c8dbbc6cdf",
- "version_code": 1009
+ "version_code": 1012
 }

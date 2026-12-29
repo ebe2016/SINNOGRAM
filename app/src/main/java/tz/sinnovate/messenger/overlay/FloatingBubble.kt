@@ -5059,6 +5059,10 @@ class FloatingBubble(
         b.addView(iconRow("WhatsApp group info", "Read a group's name and members, then share", R.drawable.ic_nl_audience, "drawer_group_info") {
             openApp { GroupReadActivity.open(host) }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
+        // B13 (SIN-A20): Link tools – a short name for any long link, and a page of links
+        b.addView(iconRow("Link tools", "Give a long link a short name, or make a page of links", R.drawable.ic_nl_audience, "drawer_link_tools") {
+            openApp { LinkToolActivity.open(host) }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
     }
 
     // A099: tiles; B02: quiet white tiles with one blue sign, two in a row, instead of six blocks of colour
@@ -5794,6 +5798,11 @@ class FloatingBubble(
         box.addView(menuItem("WhatsApp group info", "drawer_group_info",
             sub = "Read a group's name and members, then share") {
             openApp { GroupReadActivity.open(host) }
+        })
+        // B13 (SIN-A20): Link tools
+        box.addView(menuItem("Link tools", "drawer_link_tools",
+            sub = "Give a long link a short name, or make a page of links") {
+            openApp { LinkToolActivity.open(host) }
         })
     }
 

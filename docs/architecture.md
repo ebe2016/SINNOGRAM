@@ -102,6 +102,9 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `groups/GroupReadActivity.kt` | — | IN-186 / IN-188 – WhatsApp group info: consent, read or type, review, share. |
 | `groups/SvtLink.kt` | — | B12 – the address of SVT's "Add a WhatsApp group" with the checked list after the # sign (Send to SVT). |
 | `groups/GroupInfoLinkActivity.kt` | — | B12 – answers sinnogram://group-info (SVT's button "Open SINNOGRAM"); only opens WhatsApp group info. |
+| `links/LinkRules.kt` | — | B13 (SIN-A20) – Link tools: rules for a link's name, the long link, the short link and its message. |
+| `links/LinkServer.kt` | — | B13 – talks to the owner's own link server (`server/links/`, guide `docs/LINK_SERVER_SETUP.md`): save, list, delete. |
+| `links/LinkToolActivity.kt` | — | B13 – the screens: Shorten a link, Make a page of links, the list, Share, Set up. |
 | `ui/HelpTexts.kt` | 516 | Short plain-English explanations for Info mode (the shared 'i' control). |
 | `overlay/HomeLaunch.kt` | 119 | Open SINNOGRAM's main screen from the floating icon, reliably (A024). |
 | `core/ImageUtil.kt` | 121 | Prepares photos so the AI can look at them. |

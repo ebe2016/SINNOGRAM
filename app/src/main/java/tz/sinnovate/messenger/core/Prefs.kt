@@ -485,6 +485,16 @@ class Prefs(ctx: Context) {
             inviteGroups = if (p == null) GroupList.migrate(GroupFlow.canonicalGroup(str("group_check_name", "")), clean)
             else GroupList.edit(gs, p.id, p.name, clean)
         }
+    // B13 (SIN-A20): Link tools – the owner's link server, its code (kept with the secret keys) and the last message used
+    var linkBase: String
+        get() = str("link_base", LinkRules.DEFAULT_BASE)
+        set(v) = put("link_base", v.trim())
+    var linkCode: String
+        get() = str("key_link_tool", "")
+        set(v) = put("key_link_tool", v.trim())
+    var linkMessage: String
+        get() = str("link_message", LinkRules.DEFAULT_MESSAGE)
+        set(v) = put("link_message", v.ifBlank { LinkRules.DEFAULT_MESSAGE })
     var groupInviteTemplate: String
         get() = str("group_invite_tpl", DEFAULT_INVITE).let { if (it == OLD_DEFAULT_INVITE) DEFAULT_INVITE else it }
         set(v) = put("group_invite_tpl", v.ifBlank { DEFAULT_INVITE })
