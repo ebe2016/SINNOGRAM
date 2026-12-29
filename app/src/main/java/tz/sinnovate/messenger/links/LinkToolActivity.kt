@@ -8,6 +8,7 @@
  *               a title, and up to 30 rows of label and link. A row of the list can be shared, changed or
  *               deleted. Set up keeps the address of the link server and its secret code (the code is stored
  *               with the other keys, outside backups). Nothing is saved anywhere before Save is pressed.
+ *               B14 (SIN-A21): the i button explains every step of every screen; Set up lists its steps and can copy the code.
  * Created: 2026-12-29 (B13)
  */
 package tz.sinnovate.messenger
@@ -83,6 +84,8 @@ class LinkToolActivity : LookActivity() {
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
     private fun words(s: String, d: Float = 0f, color: Int = Look.ink, bold: Boolean = false) =
         ProjectsUi.words(this, s, d, color, bold)
+    // B14 (SIN-A21): what the i button says about this part
+    private fun <T : android.view.View> T.tip(key: String): T { InfoMode.mark(this, key); return this }
     private fun gap(top: Int = 8) =
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(top) }
 
@@ -111,9 +114,9 @@ class LinkToolActivity : LookActivity() {
     private fun drawHome() {
         val c = UiKit.screen(this, TITLE, onGear = { page = Page.SETUP; draw() }, onBack = { finish() })
         c.addView(words("Give any long link a short name. Whoever presses the short link lands on the long one.", -0.5f, Look.sub))
-        c.addView(UiKit.button(this, "Shorten a link", true) { startShort() })
-        c.addView(UiKit.button(this, "Make a page of links", false) { startTree() })
-        c.addView(words("Your links", 0f, bold = true), gap(16))
+        c.addView(UiKit.button(this, "Shorten a link", true) { startShort() }.tip("lt_short"))
+        c.addView(UiKit.button(this, "Make a page of links", false) { startTree() }.tip("lt_tree"))
+        c.addView(words("Your links", 0f, bold = true).tip("lt_list"), gap(16))
         if (listError.isNotEmpty()) c.addView(words(listError, -0.5f, Look.badText))
         val list = rows
         if (list == null && listError.isEmpty()) c.addView(words("Reading the list…", -0.5f, Look.sub))
@@ -163,7 +166,7 @@ class LinkToolActivity : LookActivity() {
     private fun drawShort() {
         val c = UiKit.screen(this, TITLE, onGear = null, onBack = { home() }, showGear = false)
         c.addView(words(if (replacing) "Change a short link" else "Shorten a link", 1f, Look.brandText, true))
-        c.addView(words("1. The long link", 0f, bold = true), gap(10))
+        c.addView(words("1. The long link", 0f, bold = true).tip("lt_long"), gap(10))
         val long = UiKit.input(this, "Paste the long link here", longLink, lines = 3)
         c.addView(long)
         c.addView(UiKit.button(this, "Paste", false) {
@@ -171,7 +174,7 @@ class LinkToolActivity : LookActivity() {
             val t = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty().trim()
             if (t.isEmpty()) toast("Nothing is copied yet") else long.setText(t)
         })
-        c.addView(words("2. The name of the link", 0f, bold = true), gap(10))
+        c.addView(words("2. The name of the link", 0f, bold = true).tip("lt_name"), gap(10))
         val nm = UiKit.input(this, "For example: kampuni", name)
         nm.isEnabled = !replacing
         c.addView(nm)
@@ -187,7 +190,7 @@ class LinkToolActivity : LookActivity() {
             if (!LinkRules.nameOk(name)) { toast(LinkRules.say("bad_name")); return@button }
             busy = true; draw()
             LinkServer.saveLink(this, name, url, replacing) { ok, e -> saved(ok, e) }
-        })
+        }.tip("lt_save"))
         stamp(c)
     }
 
@@ -197,7 +200,7 @@ class LinkToolActivity : LookActivity() {
     }
 
     private fun messageBlock(c: LinearLayout): EditText {
-        c.addView(words("3. The message that goes with it", 0f, bold = true), gap(10))
+        c.addView(words("3. The message that goes with it", 0f, bold = true).tip("lt_message"), gap(10))
         val msg = UiKit.input(this, LinkRules.DEFAULT_MESSAGE, message, lines = 3)
         c.addView(msg)
         c.addView(words("The short link is put where " + LinkRules.MARK + " stands. You can change the message again before sharing.", -1f, Look.sub))
@@ -219,20 +222,20 @@ class LinkToolActivity : LookActivity() {
         val c = UiKit.screen(this, TITLE, onGear = null, onBack = { home() }, showGear = false)
         c.addView(words(if (replacing) "Change a page of links" else "Make a page of links", 1f, Look.brandText, true))
         c.addView(words("One short link opens a page that lists several links.", -0.5f, Look.sub))
-        c.addView(words("1. The name of the page", 0f, bold = true), gap(10))
+        c.addView(words("1. The name of the page", 0f, bold = true).tip("lt_name"), gap(10))
         val nm = UiKit.input(this, "For example: huduma", name)
         nm.isEnabled = !replacing
         c.addView(nm)
         val preview = words(previewOf(name), -0.5f, Look.sub)
         c.addView(preview)
         nm.addTextChangedListener(watch { preview.text = previewOf(LinkRules.cleanName(it)) })
-        c.addView(words("2. The title people see", 0f, bold = true), gap(10))
+        c.addView(words("2. The title people see", 0f, bold = true).tip("lt_title"), gap(10))
         val ti = UiKit.input(this, "Title of the page", treeTitle)
         c.addView(ti)
         val no = UiKit.input(this, "A short line under the title (optional)", treeNote)
         c.addView(no)
         fun keep() { name = LinkRules.cleanName(nm.text.toString()); treeTitle = ti.text.toString().trim(); treeNote = no.text.toString().trim() }
-        c.addView(words("3. The links on the page", 0f, bold = true), gap(10))
+        c.addView(words("3. The links on the page", 0f, bold = true).tip("lt_items"), gap(10))
         if (items.isEmpty()) c.addView(words("No links yet.", -0.5f, Look.sub))
         items.toList().forEachIndexed { i, it ->
             val card = ProjectsUi.panel(this)
@@ -255,7 +258,7 @@ class LinkToolActivity : LookActivity() {
             if (treeTitle.isEmpty() || items.isEmpty()) { toast(LinkRules.say("bad_page")); return@button }
             busy = true; draw()
             LinkServer.saveTree(this, name, treeTitle, treeNote, items.toList(), replacing) { ok, e -> saved(ok, e) }
-        })
+        }.tip("lt_save"))
         stamp(c)
     }
 
@@ -294,11 +297,11 @@ class LinkToolActivity : LookActivity() {
             message = msg.text.toString(); prefs.linkMessage = message
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, LinkRules.fill(message, doneLink))
             try { startActivity(Intent.createChooser(send, "Share")) } catch (_: Exception) { toast("No app can share this text") }
-        })
+        }.tip("lt_share"))
         c.addView(UiKit.button(this, "Copy the short link", false) {
             (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Short link", doneLink))
             toast("Copied")
-        })
+        }.tip("lt_copy"))
         c.addView(UiKit.button(this, "Back to Link tools", false) { home() })
         stamp(c)
     }
@@ -309,12 +312,29 @@ class LinkToolActivity : LookActivity() {
         c.addView(words("Set up", 1f, Look.brandText, true))
         c.addView(words("Short links live on your own web address, so that people see a name they trust and you can change or delete a link later. " +
             "This is done once.", -0.5f, Look.sub))
-        c.addView(words("The address of your link server", 0f, bold = true), gap(10))
+        // B14 (SIN-A21): the steps, in order
+        c.addView(words("Steps", 0f, bold = true).tip("lt_steps"), gap(10))
+        listOf("1. Make up your own code: at least 16 letters and digits, no spaces. Type it below and press Copy the code.",
+            "2. In cPanel open File Manager, then public_html, then the folder of your link address.",
+            "3. Copy config.sample.php and name the copy config.php. Open config.php with Edit.",
+            "4. Put your code in place of the words in capitals. Keep the quotation marks. Save.",
+            "5. Come back here and press Save.").forEach { c.addView(words(it, -0.5f, Look.sub), gap(4)) }
+        c.addView(words("The address of your link server", 0f, bold = true).tip("lt_address"), gap(10))
         val base = UiKit.input(this, LinkRules.DEFAULT_BASE, prefs.linkBase)
         c.addView(base)
-        c.addView(words("The code of the link server", 0f, bold = true), gap(10))
+        c.addView(words("The code of the link server", 0f, bold = true).tip("lt_code"), gap(10))
         val code = UiKit.input(this, if (prefs.linkCode.isNotEmpty()) "A code is saved. Paste a new one to change it" else "Paste the code", "", secret = true)
         c.addView(code)
+        // B14 (SIN-A21): the same code goes into config.php, so it can be copied from here
+        c.addView(UiKit.button(this, "Copy the code", false) {
+            val k = code.text.toString().trim()
+            if (k.length < 16) { toast(if (k.isEmpty()) "Type the code first" else "The code has at least 16 characters"); return@button }
+            val clip = ClipData.newPlainText("Code", k)
+            // the phone does not show the code in its copy preview
+            clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+            toast("Copied. Paste it in config.php")
+        }.tip("lt_copy_code"))
         c.addView(words("The code is kept on this phone only, with the other keys, and is not part of a backup.", -1f, Look.sub))
         c.addView(UiKit.button(this, "Save", true) {
             val b = LinkRules.cleanBase(base.text.toString())

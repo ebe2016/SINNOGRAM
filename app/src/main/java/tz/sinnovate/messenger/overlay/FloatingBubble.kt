@@ -4955,17 +4955,22 @@ class FloatingBubble(
             setPadding(dp(12), dp(12), dp(12), dp(12)); isFocusable = true
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
             // B03: thin outlined circles, 40 dp to see and 48 dp to tap
-            if (help != "nav_home") background = android.graphics.drawable.InsetDrawable(Look.box(ctx, Look.headRound, 20, Look.headRing), dp(4))
+            if (help != "nav_home" && help != "header_menu") background = android.graphics.drawable.InsetDrawable(Look.box(ctx, Look.headRound, 20, Look.headRing), dp(4))
             setPadding(dp(14), dp(14), dp(14), dp(14))      // after the background: an inset background clears it
             InfoMode.mark(this, help)
             setOnClickListener { onTap() }
         }
-        if (home) h.addView(FrameLayout(ctx).apply {
+        val hasBack = !home && (inProject || gearOpen || page != null || tab == NavShell.BELL || tab in NavShell.IN_TOOLS || tab == NavShell.TAB_QUICK)
+        // B14 (SIN-A21): the three lines open the side menu from Home, Chats, Projects and Tools (it was only inside the profile menu)
+        if (!hasBack) h.addView(round(R.drawable.ic_menu, "Menu: tools and all modules", "header_menu") { if (!InfoMode.on) toggleDrawer() })
+        // On a narrow screen or with large words the logo gives its room to the name
+        val roomForLogo = ctx.resources.configuration.screenWidthDp >= 380 && size() < 18f
+        if (home && roomForLogo) h.addView(FrameLayout(ctx).apply {
             background = Look.box(ctx, Color.WHITE, 12)
             addView(ImageView(ctx).apply { setImageResource(R.drawable.sinnovate_logo); contentDescription = "Sinnovate" },
                 FrameLayout.LayoutParams(dp(31), dp(31), Gravity.CENTER))
-        }, LinearLayout.LayoutParams(dp(42), dp(42)).apply { leftMargin = dp(8) })
-        else if (inProject || gearOpen || page != null || tab == NavShell.BELL || tab in NavShell.IN_TOOLS || tab == NavShell.TAB_QUICK)
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        else if (hasBack)
             h.addView(round(R.drawable.ic_back, "Back", "nav_home") { if (InfoMode.on) return@round; navBack() })
         val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         val project = if (inProject) ProjectSheets.board?.project(ProjectsUi.openProject ?: "") else null
@@ -4984,10 +4989,12 @@ class FloatingBubble(
         }
         homeStatus = null
         if (line.isNotEmpty()) col.addView(text(line, size() - 3f, Look.headSub, false).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; if (home) { homeStatus = this; paintStatus() } })
+        // B14 (SIN-A21): the version stands in the heading of Home
+        if (home) col.addView(text((if (Look.top == Look.TOP_WHITE) "SINNOGRAM " else "Version ") + AppVersion.installedLabel(ctx), size() - 3f, Look.headSub, false).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
         // B03: the auto-reply state is one line under the name; a tap opens its setting (Auto-reply itself is set in Settings)
         if (home) {
             col.minimumHeight = dp(48); col.gravity = Gravity.CENTER_VERTICAL; col.isFocusable = true
-            col.contentDescription = (if (Look.top == Look.TOP_WHITE) hello() else "SINNOGRAM") + ". " + statusWords() + ". Tap to change it"
+            col.contentDescription = (if (Look.top == Look.TOP_WHITE) hello() else "SINNOGRAM") + ". " + statusWords() + ". Tap to change it. SINNOGRAM version " + AppVersion.installedLabel(ctx)
             col.setOnClickListener { if (!InfoMode.on && !prefs.locked) { closeSheet(); openGear(if (ReplyStatus.of(prefs).kind in listOf(ReplyStatus.Kind.SLEEPING, ReplyStatus.Kind.QUIET)) "sleep" else "send") } }
             InfoMode.mark(col, "home_auto")
         }
@@ -5154,7 +5161,10 @@ class FloatingBubble(
         b.addView(text("Three separate things. Turning one on never turns on another.", size() - 2f, MUTED, false).apply { setPadding(dp(4), 0, dp(4), dp(8)) })
         // B10 (SIN-A15)
         group("Messages",
-            iconRow("Message log", "Every message, also the deleted ones", R.drawable.ic_nl_chats, "ml_open") { openApp { MessageLogActivity.open(host) } })
+            iconRow("Message log", "Every message, also the deleted ones", R.drawable.ic_nl_chats, "ml_open") { openApp { MessageLogActivity.open(host) } },
+            // B14 (SIN-A21): the two tools of the side menu stand on the page Tools too
+            iconRow("Link tools", "Give a long link a short name", R.drawable.ic_nl_audience, "drawer_link_tools") { openApp { LinkToolActivity.open(host) } },
+            iconRow("WhatsApp group info", "Read a group's name and members", R.drawable.ic_nl_audience, "drawer_group_info") { openApp { GroupReadActivity.open(host) } })
         group("Customers",
             item("Auto-reply and send mode", "drawer_send") { openGear("send") },
             item("Select & Sender", "nav_actions", "Review saved posts and share to WhatsApp") { goTab(NavShell.COLLECTION) },
@@ -5768,6 +5778,20 @@ class FloatingBubble(
             return@openSheet
         }
         box.addView(menuItem("🔎  Search app settings", "settings_search") { openApp { SettingsActivity.openSearch(host) } })
+        // B14 (SIN-A21): Tools stand near the top of the side menu, not under everything else
+        // IN-186 / IN-188: WhatsApp group info lives in the messaging module, reached from this side menu
+        box.addView(menuHeading("Messages"))
+        box.addView(menuHeading("Tools"))
+        box.addView(menuItem("WhatsApp group info", "drawer_group_info",
+            sub = "Read a group's name and members, then share") {
+            openApp { GroupReadActivity.open(host) }
+        })
+        // B13 (SIN-A20): Link tools
+        box.addView(menuItem("Link tools", "drawer_link_tools",
+            sub = "Give a long link a short name, or make a page of links") {
+            openApp { LinkToolActivity.open(host) }
+        })
+        box.addView(menuHeading("Everything else"))
         box.addView(menuItem("⚡  Quick actions", "drawer_quick") { goTab("quick") })
         box.addView(menuItem("🧑‍💼  Officer list", "drawer_officer") { goTab("officer") })
         box.addView(menuItem("⏳  Waiting", "drawer_waiting") { goTab("waiting") })
@@ -5792,18 +5816,6 @@ class FloatingBubble(
             InfoMode.enter(body, TabSettings.introKey(shownTab()))
         })
         box.addView(menuItem("About", "drawer_about") { openPage("about") })
-        // IN-186 / IN-188: WhatsApp group info lives in the messaging module, reached from this side menu
-        box.addView(menuHeading("Messages"))
-        box.addView(menuHeading("Tools"))
-        box.addView(menuItem("WhatsApp group info", "drawer_group_info",
-            sub = "Read a group's name and members, then share") {
-            openApp { GroupReadActivity.open(host) }
-        })
-        // B13 (SIN-A20): Link tools
-        box.addView(menuItem("Link tools", "drawer_link_tools",
-            sub = "Give a long link a short name, or make a page of links") {
-            openApp { LinkToolActivity.open(host) }
-        })
     }
 
     // --- profile icon ---

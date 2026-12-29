@@ -16,6 +16,7 @@
  *               A020: the title-bar gear (app screens and the floating panel) opens this
  *               complete Settings panel in one tap. Every section lives here.
  *               A035: "How the AI should reply" (instructions + Save) moved inside AI setup.
+ *               B14 (SIN-A21): every settings screen ends with the version number.
  * Created: 2026-12-05
  */
 package tz.sinnovate.messenger
@@ -851,6 +852,14 @@ class SettingsActivity : LookActivity() {
             c.addView(app)
         }
 
+        // B14 (SIN-A21): every settings screen ends with the version, in every view
+        val lastLine = UiKit.label(this, "SINNOGRAM version " + AppVersion.installedLabel(this) +
+            "  (build ${AppVersion.installedCode(this)})", 0.9f, true, UiKit.MUTED).apply {
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, UiKit.dp(this@SettingsActivity, 18), 0, UiKit.dp(this@SettingsActivity, 18))
+        }
+        InfoMode.mark(lastLine, "version")
+        c.addView(lastLine)
 
         viewsUi.attach(c, empty)
         viewsUi.update(searchQuery)

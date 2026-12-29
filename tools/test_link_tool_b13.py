@@ -57,7 +57,8 @@ ok("This cannot be undone" in UI and "Delete this link?" in UI, "deleting asks f
 ok("hash_equals" in PHP and "strlen($code) < 16" in PHP and "htmlspecialchars" in PHP, "server: constant-time code check, minimum length, escaped pages")
 ok((R / "server/links/.gitignore").read_text().split() == ["config.php", "data/"], "the real code and the links never go to GitHub")
 G = (R / "app/build.gradle.kts").read_text(encoding="utf-8")
-ok('versionName = "B13"' in G and "versionCode = 1012" in G, "version B13 / 1012")
+# B14: later versions are fine too; Link tools came with B13 (code 1012)
+ok(int(re.search(r"versionCode = (\d+)", G).group(1)) >= 1012, "version B13 / 1012 or newer")
 for real in ("Ismail", "+255743", "sinnovate2020"):
     ok(real not in UI and real not in PHP, "no real names in the tool")
 

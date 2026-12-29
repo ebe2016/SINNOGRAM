@@ -1,3 +1,21 @@
+B14 – The version on Home and at the end of Settings, and the side menu with Tools (SIN-A21).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: SIN-A21 (asked by Ismail on 29 Dec 2026, 14:19 EAT, by voice: the version number in the heading of Home and at the end of Settings, and a side menu with Tools).
+
+What is new:
+- Home shows the version in its heading.
+- Every settings screen ends with the version and the build number.
+- The three lines ☰ stand at the top left of Home, Chats, Projects and Tools and open the side menu. Before, the side menu could be opened only from inside the profile menu.
+- In the side menu Tools stand near the top: WhatsApp group info and Link tools. Everything else follows as before; nothing was removed.
+- The page Tools has Link tools and WhatsApp group info too, under Messages.
+- Link tools: the i button now explains every step of every screen. Set up lists its five steps, and Copy the code copies the code you typed, to paste in config.php (asked 29 Dec 2026, by voice).
+- On a narrow phone, or with large words, the logo on Home gives its room to your name.
+- New test tools/test_version_menu_b14.py; nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over B13. The release file is SINNOGRAM_B14.apk (exactly one APK).
+
 B13 – Link tools: a short name for any long link, and a page of links (SIN-A20).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
