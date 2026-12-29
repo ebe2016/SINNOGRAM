@@ -5142,7 +5142,6 @@ class FloatingBubble(
 
     private fun renderTools(b: LinearLayout) {
         tiles(b, mainTools())
-        renderApps(b)
         fun group(name: String, vararg rows: View) {
             b.addView(section(name, INK).apply { typeface = Look.heading; setPadding(dp(2), dp(8), 0, dp(6)) })
             val c = ProjectsUi.panel(ctx, 6, 4)
@@ -5150,6 +5149,11 @@ class FloatingBubble(
             b.addView(c, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) })
         }
         fun item(name: String, help: String, sub: String? = null, go: () -> Unit) = menuItem(name, help, sub = sub) { if (!InfoMode.on) go() }
+        // B15 (SIN-A22): Link tools and WhatsApp group info stand first on this page (B14 had them far down, under Messages)
+        group("Links and groups",
+            iconRow("Link tools", "Give a long link a short name", R.drawable.ic_nl_audience, "drawer_link_tools") { openApp { LinkToolActivity.open(host) } },
+            iconRow("WhatsApp group info", "Read a group's name and members", R.drawable.ic_nl_audience, "drawer_group_info") { openApp { GroupReadActivity.open(host) } })
+        renderApps(b)
         // B11 (SIN-A18)
         group("Notes",
             iconRow("SINNONOTE", "Notes and ideas, by project, and who does them", R.drawable.ic_nl_note, "sn_open") { openApp { SinnoNoteActivity.open(host) } })
@@ -5161,10 +5165,7 @@ class FloatingBubble(
         b.addView(text("Three separate things. Turning one on never turns on another.", size() - 2f, MUTED, false).apply { setPadding(dp(4), 0, dp(4), dp(8)) })
         // B10 (SIN-A15)
         group("Messages",
-            iconRow("Message log", "Every message, also the deleted ones", R.drawable.ic_nl_chats, "ml_open") { openApp { MessageLogActivity.open(host) } },
-            // B14 (SIN-A21): the two tools of the side menu stand on the page Tools too
-            iconRow("Link tools", "Give a long link a short name", R.drawable.ic_nl_audience, "drawer_link_tools") { openApp { LinkToolActivity.open(host) } },
-            iconRow("WhatsApp group info", "Read a group's name and members", R.drawable.ic_nl_audience, "drawer_group_info") { openApp { GroupReadActivity.open(host) } })
+            iconRow("Message log", "Every message, also the deleted ones", R.drawable.ic_nl_chats, "ml_open") { openApp { MessageLogActivity.open(host) } })
         group("Customers",
             item("Auto-reply and send mode", "drawer_send") { openGear("send") },
             item("Select & Sender", "nav_actions", "Review saved posts and share to WhatsApp") { goTab(NavShell.COLLECTION) },

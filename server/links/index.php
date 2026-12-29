@@ -1,12 +1,13 @@
 <?php
 /*
- * File: server/links/index.php  (SINNOGRAM link server, version 1)
+ * File: server/links/index.php  (SINNOGRAM link server, version 2)
  * Purpose: SIN-A20 – short links with a chosen name, and link pages ("link tree"), for SINNOGRAM's Link tools.
  * What it does: GET /<name> opens the long link kept under that name (a redirect), or shows the page of links
  *               kept under it. POST / with JSON and the secret code saves, lists or deletes names: only the
  *               SINNOGRAM that knows the code can write. Names are letters, digits and dashes. Only http and
  *               https links are kept. Everything is stored as small files in the folder data/ beside this file.
  *               The code lives in config.php, which the owner writes himself; without it nothing can be saved.
+ *               Version 2 (B15, SIN-A22): keeps the message of each link too, so it survives a new installation of the app.
  * Created: 2026-12-29 (B13)
  */
 
@@ -91,7 +92,7 @@ if ($do === 'list') {
         $r = json_decode((string)file_get_contents($f), true);
         if (!is_array($r)) continue;
         $rows[] = ['name' => basename($f, '.json'), 'kind' => $r['kind'] ?? 'link', 'url' => $r['url'] ?? '', 'title' => $r['title'] ?? '',
-                   'note' => $r['note'] ?? '', 'items' => $r['items'] ?? [], 'made' => $r['made'] ?? 0];
+                   'note' => $r['note'] ?? '', 'items' => $r['items'] ?? [], 'message' => $r['message'] ?? '', 'made' => $r['made'] ?? 0];
     }
     usort($rows, function ($a, $b) { return ($b['made'] ?? 0) <=> ($a['made'] ?? 0); });
     answer(['ok' => true, 'rows' => $rows]);
@@ -110,7 +111,7 @@ if ($do === 'delete') {
 if ($do !== 'save') answer(['ok' => false, 'error' => 'bad_request'], 400);
 if (is_file(fileOf($name)) && empty($in['replace'])) answer(['ok' => false, 'error' => 'taken'], 409);
 $kind = (($in['kind'] ?? 'link') === 'tree') ? 'tree' : 'link';
-$row = ['kind' => $kind, 'made' => time()];
+$row = ['kind' => $kind, 'made' => time(), 'message' => mb_substr(trim((string)($in['message'] ?? '')), 0, 2000)];
 if ($kind === 'link') {
     $row['url'] = goodUrl($in['url'] ?? '');
     if ($row['url'] === '') answer(['ok' => false, 'error' => 'bad_url'], 400);

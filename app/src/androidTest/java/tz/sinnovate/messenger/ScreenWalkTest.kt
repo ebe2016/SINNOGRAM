@@ -143,6 +143,18 @@ class ScreenWalkTest {
         open(NavShell.TAB_HOME); tapWords("Menu: tools"); shot("side-menu", "WhatsApp group info", "Link tools", "Everything else", "Officer list")
         LinkToolActivity.open(ctx); shot("link-tools-setup", "Set up", "Steps", "Copy the code", "config.php")
         ins.runOnMainSync { App.top!!.finish() }
+        // B15 (SIN-A22): words stay when the page is left; after Save: Saved, Edit, Copy, Share. Made-up server and link, nothing is sent
+        ins.runOnMainSync { Prefs(ctx).linkBase = "https://links.invalid"; Prefs(ctx).linkCode = "made-up-code-for-the-test" }
+        LinkToolActivity.open(ctx); shot("link-tools", "Shorten a link", "Your links")
+        val lt = App.top as LinkToolActivity
+        fun put(field: String, v: String) = LinkToolActivity::class.java.getDeclaredField(field).apply { isAccessible = true }.set(lt, v)
+        tapWords("Shorten a link")
+        ins.runOnMainSync { put("name", "example-form"); put("longLink", "https://example.org/form"); put("message", "Please fill in this example form: {link} Thank you"); lt.onBackPressed() }
+        tapWords("Shorten a link"); shot("link-tools-kept", "https://example.org/form", "example-form", "Please fill in this example form", "Clear and start again")
+        ins.runOnMainSync { LinkToolActivity::class.java.getDeclaredMethod("saved", Boolean::class.javaPrimitiveType, String::class.java).apply { isAccessible = true }.invoke(lt, true, "") }
+        shot("link-tools-saved", "links.invalid/example-form", "Saved", "Edit", "Copy the new link", "Share", "Please fill in this example form: https://links.invalid/example-form Thank you")
+        tapWords("Edit"); shot("link-tools-edit", "Change a short link", "https://example.org/form", "Please fill in this example form")
+        ins.runOnMainSync { lt.finish(); Prefs(ctx).linkCode = ""; Prefs(ctx).linkBase = LinkRules.DEFAULT_BASE }
         open(NavShell.TAB_HOME); tapWords("Profile"); shot("profile-menu", "All modules", "Settings for this screen", "Half screen")
         ProjectThreadActivity.open(ctx, "ERMS", "ERM-ASG-1"); shot("thread", "Minutes, ERM-X01", "You, to approve", "Approve", "Write an answer", "Reject")
         tapWords("Approve"); shot("thread-confirm")

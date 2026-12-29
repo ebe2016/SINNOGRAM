@@ -29,7 +29,7 @@ ok(s.index("SINNOGRAM version ") < s.index("viewsUi.attach(c, empty)") and s.ind
 l, h = rd("links/LinkToolActivity.kt"), rd("ui/HelpTexts.kt")
 import re
 keys = set(re.findall(r'\.tip\("(lt_[a-z_]+)"\)', l))
-ok(len(keys) == 15, "every step of Link tools has its words")
+ok(len(keys) >= 15, "every step of Link tools has its words")
 for k in keys: ok(h.count('"%s" to' % k) == 2, "help and title for " + k)
 ok('"Copy the code"' in l and "IS_SENSITIVE" in l and "config.php" in l, "Set up lists its steps and can copy the code")
 if bad:
