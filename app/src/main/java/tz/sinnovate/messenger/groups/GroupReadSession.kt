@@ -21,6 +21,7 @@ object GroupReadSession {
     var status: String = ""
 
     fun beginVisit() {
+        GroupReadBar.reset()
         consented = false
         reading = false
         groupName = ""
@@ -34,11 +35,19 @@ object GroupReadSession {
         status = "Open WhatsApp, open the group, then tap the group name to open Group info."
     }
 
+    // B16: WhatsApp is opened again after Stop
+    fun resumeReading() {
+        if (consented) reading = true
+        GroupReadBar.reset()
+    }
+
     fun stopReading() {
         reading = false
+        GroupReadBar.hide()
     }
 
     fun clear() {
+        GroupReadBar.reset()
         consented = false
         reading = false
         groupName = ""

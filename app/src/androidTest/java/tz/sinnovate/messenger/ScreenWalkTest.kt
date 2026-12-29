@@ -162,6 +162,16 @@ class ScreenWalkTest {
         shot("link-tools-saved", "links.invalid/example-form", "Saved", "Edit", "Copy the new link", "Share", "Please fill in this example form: https://links.invalid/example-form Thank you")
         tapWords("Edit"); shot("link-tools-edit", "Change a short link", "https://example.org/form", "Please fill in this example form")
         ins.runOnMainSync { lt.finish(); Prefs(ctx).linkCode = ""; Prefs(ctx).linkBase = LinkRules.DEFAULT_BASE }
+        // B16 (SIN-A19.01): the bar that stands over WhatsApp while a group is read, drawn here without WhatsApp; made-up people
+        GroupReadActivity.open(ctx); shot("group-info-consent", "I agree")
+        ins.runOnMainSync {
+            val a = App.top!!
+            val all = android.widget.LinearLayout(a).apply { orientation = android.widget.LinearLayout.VERTICAL }
+            GroupReadBar.Step.values().forEach { st -> all.addView(GroupReadBar.view(a, st, if (st == GroupReadBar.Step.DONE) 34 else 14, "Test Group", {}, {}, {}), android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = 40 }) }
+            a.setContentView(all)
+        }
+        shot("group-read-bar", "Step 1: open the group", "Read this group", "Reading… 14 people so far", "Finished: 34 people in Test Group", "Check the list", "Stop")
+        ins.runOnMainSync { App.top!!.finish() }
         open(NavShell.TAB_HOME); tapWords("Profile"); shot("profile-menu", "All modules", "Settings for this screen", "Half screen")
         ProjectThreadActivity.open(ctx, "ERMS", "ERM-ASG-1"); shot("thread", "Minutes, ERM-X01", "You, to approve", "Approve", "Write an answer", "Reject")
         tapWords("Approve"); shot("thread-confirm")

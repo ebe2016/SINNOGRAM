@@ -5,7 +5,7 @@
  *               (GroupShareFormat) packed after the # sign. What stands after # is read by the
  *               page on the phone only: the browser never sends it to a server. SVT fills its form
  *               from it and the consultant checks the list there before anything is saved.
- *               The address of SVT is fixed here, so the list can go to SVT and nowhere else.
+ *               The addresses of SVT and of the questionnaire are fixed here, so the list can go to these two and nowhere else.
  *               Pure Kotlin, no Android calls.
  * Created: 2026-12-29 (B12)
  */
@@ -16,6 +16,9 @@ object SvtLink {
     // The one place a group may be sent to by "Send to SVT"
     const val BASE = "https://svt-erp.jh.frappe.cloud/svt/support"
     const val PAGE = "wagnew"
+
+    // B16: the questionnaire of company registration takes the same list after #g=
+    const val QUESTIONNAIRE = "https://link.svt.ac.tz/dodoso-kampuni"
 
     // The link SVT's button uses to open this tool: sinnogram://group-info
     const val SCHEME = "sinnogram"
@@ -43,4 +46,7 @@ object SvtLink {
 
     fun address(groupName: String, members: List<GroupShareFormat.Member>): String =
         BASE + "#" + PAGE + "=" + pack(GroupShareFormat.text(groupName, members))
+
+    fun questionnaire(groupName: String, members: List<GroupShareFormat.Member>): String =
+        QUESTIONNAIRE + "#g=" + pack(GroupShareFormat.text(groupName, members))
 }

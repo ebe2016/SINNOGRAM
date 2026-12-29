@@ -6,6 +6,9 @@
  *               "View all" when it is there, and scrolls the list. Does not send anything.
  *               Stops when the user leaves the flow. WhatsApp has no public members API, so
  *               this is a best-effort read of what is on screen.
+ *               B16 (SIN-A19.01): it reads only the Group info screen. The chats list and an open chat are never
+ *               read for people, also when a message on them has a word such as "members". It scrolls the list
+ *               itself (the tallest one), not the row of photos, and waits for View all to open.
  * Created: 2026-12-29 (IN-186, IN-188)
  */
 package tz.sinnovate.messenger
@@ -20,11 +23,24 @@ object GroupMemberReader {
 
     fun scoped(pkg: String?): Boolean = pkg != null && pkg in WA_PKGS
 
+    // B16: the chats list and an open chat are not Group info, whatever words stand on them
+    private fun otherScreen(svc: WaAccessibilityService, root: AccessibilityNodeInfo): Boolean =
+        listOf("conversations_row_contact_name", "message_text", "entry").any { svc.findIds(root, it).any { n -> n.isVisibleToUser } }
+
+    fun onGroupInfo(svc: WaAccessibilityService): Boolean {
+        val root = svc.whatsAppRoot() ?: return false
+        return !otherScreen(svc, root) && GroupReadParse.looksLikeGroupInfo(svc.screenWords())
+    }
+
+    @Volatile private var inside = false   // readAll began on Group info: the page "View all" belongs to it
+
     fun harvest(svc: WaAccessibilityService): GroupReadParse.Snapshot? {
         if (!GroupReadSession.consented || !GroupReadSession.reading) return null
         val root = svc.whatsAppRoot() ?: return null
         val pkg = root.packageName?.toString() ?: return null
         if (!scoped(pkg)) return null
+        if (otherScreen(svc, root)) return null
+        if (!inside && !GroupReadParse.looksLikeGroupInfo(svc.screenWords())) return null
         val words = svc.screenWords()
         val rows = mutableListOf<GroupReadParse.Row>()
         collectNamedRows(root, pkg, rows)
@@ -44,16 +60,28 @@ object GroupMemberReader {
 
     fun scroll(svc: WaAccessibilityService): Boolean {
         if (!GroupReadSession.reading) return false
-        return svc.scrollForward()
+        val root = svc.whatsAppRoot() ?: return false
+        val all = mutableListOf<Pair<Int, AccessibilityNodeInfo>>()
+        fun walk(n: AccessibilityNodeInfo, depth: Int) {
+            if (depth > 40) return
+            if (n.isScrollable && n.isVisibleToUser) { val r = android.graphics.Rect(); n.getBoundsInScreen(r); all.add(r.height() to n) }
+            for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, depth + 1) }
+        }
+        walk(root, 0)
+        // a tall list moves the people; a low one is the row of photos
+        return all.sortedByDescending { it.first }.any { it.second.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) }
     }
 
     // Read, tap View all if needed, then scroll until no new members appear or the cap is hit.
     fun readAll(svc: WaAccessibilityService, onTick: (GroupReadParse.Snapshot) -> Unit): GroupReadParse.Snapshot? {
         if (!GroupReadSession.consented || !GroupReadSession.reading) return null
+        if (!onGroupInfo(svc)) return null
+        inside = true
+        try {
         var last: GroupReadParse.Snapshot? = null
         var stagnant = 0
         var seen = 0
-        tapViewAll(svc)
+        if (tapViewAll(svc)) pause(900)
         for (i in 0 until MAX_SCROLLS) {
             if (!GroupReadSession.reading) break
             val snap = harvest(svc) ?: break
@@ -63,20 +91,23 @@ object GroupMemberReader {
             if (now >= MAX_MEMBERS) break
             if (now == seen) stagnant++ else stagnant = 0
             seen = now
-            if (stagnant >= 3) break
+            // the top of Group info has no people yet: more patience there
+            if (stagnant >= (if (now == 0) 10 else 4)) break
             if (!scroll(svc)) {
-                tapViewAll(svc)
-                if (!scroll(svc)) break
+                if (!tapViewAll(svc)) break
+                pause(900)
             }
-            try { Thread.sleep(350) } catch (_: InterruptedException) { break }
+            pause(350)
         }
         return last
+        } finally { inside = false }
     }
+
+    private fun pause(ms: Long) { try { Thread.sleep(ms) } catch (_: InterruptedException) { } }
 
     private fun collectNamedRows(root: AccessibilityNodeInfo, pkg: String, out: MutableList<GroupReadParse.Row>) {
         val names = mutableListOf<AccessibilityNodeInfo>()
         names.addAll(safeIds(root, pkg, "name"))
-        names.addAll(safeIds(root, pkg, "conversations_row_contact_name"))
         for (n in names) {
             val name = n.text?.toString()?.trim().orEmpty()
             if (name.isEmpty()) continue

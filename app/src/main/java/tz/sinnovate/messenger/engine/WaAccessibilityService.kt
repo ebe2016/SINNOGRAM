@@ -70,6 +70,7 @@ class WaAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        GroupReadBar.hide()
         GroupHealth.checkSoon(applicationContext)
         super.onDestroy()
     }
@@ -120,6 +121,8 @@ class WaAccessibilityService : AccessibilityService() {
                     }
                 } catch (_: Exception) { }
             }
+            // B16 (SIN-A19.01): the bar over WhatsApp says what to do and what is being read
+            try { GroupReadBar.look(this, type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) } catch (_: Exception) { }
         }
     }
 

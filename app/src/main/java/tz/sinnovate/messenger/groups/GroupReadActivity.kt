@@ -9,6 +9,8 @@
  *               The user can edit or remove entries, then "Send to SVT" (B12) opens SVT's page
  *               "Add a WhatsApp group" with the list filled in, or Share uses the Android share sheet.
  *               Collected data lives in memory only for this visit.
+ *               B16 (SIN-A19.01): while WhatsApp is open a bar over it leads the person (GroupReadBar); its button "Check
+ *               the list" comes back here on the list. New: Copy the list, and Send to the questionnaire.
  * Created: 2026-12-29 (IN-186, IN-188)
  */
 package tz.sinnovate.messenger
@@ -19,8 +21,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.provider.ContactsContract
 import android.provider.Settings
 import android.view.ViewGroup
@@ -34,8 +34,16 @@ class GroupReadActivity : LookActivity() {
     companion object {
         const val TITLE = "WhatsApp group info"
         const val EXTRA_DEMO = "demo"
+        private const val EXTRA_REVIEW = "review"
         private const val REQ_CONTACTS = 1861
         private const val REQ_PICK = 1862
+
+        // B16: from the bar over WhatsApp, back to the list that was read
+        fun review(ctx: android.content.Context) {
+            val i = Intent(ctx, GroupReadActivity::class.java).putExtra(EXTRA_REVIEW, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            try { ctx.startActivity(i) } catch (_: Exception) { }
+        }
 
         fun open(ctx: android.content.Context) {
             val i = Intent(ctx, GroupReadActivity::class.java)
@@ -47,15 +55,15 @@ class GroupReadActivity : LookActivity() {
     private enum class Page { CONSENT, COLLECT, REVIEW }
 
     private var page = Page.CONSENT
-    private val main = Handler(Looper.getMainLooper())
-    private var readingNow = false
     private var pendingPick = false
     private var demo = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         demo = if (BuildConfig.DEBUG) intent?.getStringExtra(EXTRA_DEMO).orEmpty() else ""
-        if (savedInstanceState == null) GroupReadSession.beginVisit()
+        val back = intent?.getBooleanExtra(EXTRA_REVIEW, false) == true && GroupReadSession.consented
+        if (savedInstanceState == null && !back) GroupReadSession.beginVisit()
+        if (back) page = if (GroupReadSession.members.isEmpty()) Page.COLLECT else Page.REVIEW
         if (demo == "review") loadDemoReview()
         else if (demo == "consent") page = Page.CONSENT
         else if (savedInstanceState != null) {
@@ -70,9 +78,21 @@ class GroupReadActivity : LookActivity() {
         out.putString("page", page.name)
     }
 
+    override fun onNewIntent(i: Intent) {
+        super.onNewIntent(i)
+        if (i.getBooleanExtra(EXTRA_REVIEW, false) && GroupReadSession.consented) {
+            page = if (GroupReadSession.members.isEmpty()) Page.COLLECT else Page.REVIEW
+            draw()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
-        if (page == Page.COLLECT && GroupReadSession.consented) tryRead(quiet = true)
+        GroupReadBar.hide()
+        if (page == Page.COLLECT && GroupReadSession.consented) {
+            val n = GroupReadSession.members.size
+            GroupReadSession.status = if (n == 0) "No members read yet." else "Read $n member(s) of ${GroupReadSession.groupName.ifBlank { "the group" }}. Press Review list."
+        }
         if (page != Page.CONSENT) draw()
     }
 
@@ -114,7 +134,7 @@ class GroupReadActivity : LookActivity() {
         card.addView(words("What will be read", 0f, bold = true))
         card.addView(words("The WhatsApp group name, and each member's name and WhatsApp number, from the group's Group info screen while that screen is open. If WhatsApp shows a saved contact name instead of a number, SINNOGRAM may look up that name in this phone's contacts.", -0.5f, Look.sub))
         card.addView(words("Where it stays", 0f, bold = true).apply { setPadding(0, dp(10), 0, 0) })
-        card.addView(words("The list stays on this phone until you choose Send to SVT or Share. SINNOGRAM does not upload it, does not keep it after you leave this tool, and does not send it to any server.", -0.5f, Look.sub))
+        card.addView(words("The list stays on this phone until you choose Send, Copy or Share. SINNOGRAM does not upload it, does not keep it after you leave this tool, and does not send it to any server.", -0.5f, Look.sub))
         card.addView(words("Nothing is uploaded by SINNOGRAM.", 0f, Look.brandText, true).apply { setPadding(0, dp(8), 0, 0) })
         c.addView(card)
         c.addView(UiKit.button(this, "I agree", true) {
@@ -129,7 +149,7 @@ class GroupReadActivity : LookActivity() {
 
     private fun collect() {
         val c = UiKit.screen(this, TITLE, onGear = null, onBack = { GroupReadSession.clear(); finish() }, showGear = false)
-        c.addView(words("Open WhatsApp, pick the group, then tap the group name at the top to open Group info. Keep that screen open so the members can be read.", -0.5f, Look.sub))
+        c.addView(words("1. Press Open WhatsApp and open the group.\n2. Press the name of the group at the top.\n3. A bar of SINNOGRAM stands at the bottom of WhatsApp: press Read this group. It counts the people while it reads.\n4. Press Check the list. You come back here.", -0.5f, Look.sub))
         c.addView(UiKit.button(this, "Open WhatsApp", true) { openWhatsApp(WaListenerService.WA) })
         c.addView(UiKit.button(this, "Open WhatsApp Business", false) { openWhatsApp(WaListenerService.WAB) })
         if (WaAccessibilityService.instance == null) {
@@ -138,7 +158,6 @@ class GroupReadActivity : LookActivity() {
                 try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: Exception) { }
             })
         }
-        c.addView(UiKit.button(this, if (readingNow) "Reading…" else "Read the open Group info", true) { tryRead(quiet = false) })
         val status = words(GroupReadSession.status.ifBlank { "No members read yet." }, -0.5f, Look.sub)
         c.addView(status)
         manualBlock(c)
@@ -183,6 +202,18 @@ class GroupReadActivity : LookActivity() {
             sendToSvt()
         })
         c.addView(words("SVT opens with the group name and the people filled in. Nothing is saved there until you press Save.", -0.5f, Look.sub))
+        // B16: the questionnaire of company registration, and a plain copy
+        c.addView(UiKit.button(this, "Send to the questionnaire", true) {
+            GroupReadSession.groupName = nameBox.text.toString().trim().ifBlank { GroupReadSession.groupName }
+            sendTo(SvtLink::questionnaire)
+        })
+        c.addView(words("The questionnaire opens with these people in its list. You choose the project there and press Add.", -0.5f, Look.sub))
+        c.addView(UiKit.button(this, "Copy the list", false) {
+            GroupReadSession.groupName = nameBox.text.toString().trim().ifBlank { GroupReadSession.groupName }
+            (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Group",
+                GroupShareFormat.text(GroupReadSession.groupName, GroupReadSession.members.toList())))
+            toast("Copied: ${GroupReadSession.members.size} people")
+        })
         c.addView(UiKit.button(this, "Share another way", false) {
             GroupReadSession.groupName = nameBox.text.toString().trim().ifBlank { GroupReadSession.groupName }
             shareNow()
@@ -208,43 +239,13 @@ class GroupReadActivity : LookActivity() {
         })
     }
 
-    private fun tryRead(quiet: Boolean) {
-        if (!GroupReadSession.consented) return
-        val svc = WaAccessibilityService.instance
-        if (svc == null) {
-            if (!quiet) toast("Turn on SINNOGRAM Accessibility, then open Group info in WhatsApp")
-            return
-        }
-        if (readingNow) return
-        readingNow = true
-        GroupReadSession.status = "Reading Group info…"
-        Thread {
-            val snap = try { GroupMemberReader.readAll(svc) { s ->
-                GroupReadSession.replaceAll(s.groupName, GroupContacts.fillMissing(this, s.members))
-            } } catch (_: Exception) { null }
-            main.post {
-                readingNow = false
-                if (snap == null) {
-                    GroupReadSession.status = "Group info is not on screen. Open the group, tap its name, then try again. You can also type the list."
-                    if (!quiet) toast(GroupReadSession.status)
-                } else {
-                    GroupReadSession.replaceAll(snap.groupName, GroupContacts.fillMissing(this, snap.members))
-                    GroupReadSession.status = "Read ${GroupReadSession.members.size} member(s) of ${GroupReadSession.groupName.ifBlank { "the group" }}. Check the list before sharing."
-                    if (!quiet) {
-                        page = Page.REVIEW
-                    }
-                }
-                if (!isFinishing) draw()
-            }
-        }.start()
-    }
-
     private fun openWhatsApp(pkg: String) {
         val launch = packageManager.getLaunchIntentForPackage(pkg)
         if (launch == null) {
             toast(if (pkg == WaListenerService.WAB) "WhatsApp Business is not installed" else "WhatsApp is not installed")
             return
         }
+        GroupReadSession.resumeReading()
         try { startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {
             toast("Could not open WhatsApp")
         }
@@ -332,14 +333,16 @@ class GroupReadActivity : LookActivity() {
 
     // B12: opens SVT (the installed SVT app, or the browser) on "Add a WhatsApp group" with this list.
     // The list travels after the # sign of the address, which stays on the phone.
-    private fun sendToSvt() {
+    private fun sendToSvt() = sendTo(SvtLink::address)
+
+    private fun sendTo(where: (String, List<GroupShareFormat.Member>) -> String) {
         val group = GroupReadSession.groupName.trim()
         if (group.isEmpty()) { toast("Type the group name first"); return }
         if (GroupReadSession.members.isEmpty()) { toast("Add at least one member first"); return }
-        val address = SvtLink.address(group, GroupReadSession.members.toList())
+        val address = where(group, GroupReadSession.members.toList())
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (_: Exception) { toast("Could not open SVT. Use Share another way.") }
+        } catch (_: Exception) { toast("Could not open it. Use Copy the list.") }
     }
 
     private fun loadDemoReview() {
