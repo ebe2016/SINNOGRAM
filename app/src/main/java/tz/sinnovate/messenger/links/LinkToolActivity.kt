@@ -12,6 +12,7 @@
  *               B15 (SIN-A22): after Save the page says Saved, with Edit, Copy the new link and Share; each link keeps its
  *               own message on this phone; what is being written is kept until it is saved or cleared.
  *               The list the server gave last stays in sight without internet; only Delete takes a link away.
+ *               B16 (SIN-A22.01): "Saved links" is a line that opens and closes, on every screen of the tool; with nothing saved it says so.
  * Created: 2026-12-29 (B13)
  */
 package tz.sinnovate.messenger
@@ -59,6 +60,7 @@ class LinkToolActivity : LookActivity() {
     private var replacing = false
     private var doneLink = ""
     private var isTree = false
+    private var savedOpen = false   // B16 (SIN-A22.01): the line Saved links is open
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -167,7 +169,7 @@ class LinkToolActivity : LookActivity() {
         LinkServer.list(this) { r, e ->
             rows = r ?: rows
             listError = e
-            if (!isFinishing && page == Page.HOME) draw()
+            if (!isFinishing && (page == Page.HOME || savedOpen)) draw()
         }
     }
 
@@ -177,11 +179,24 @@ class LinkToolActivity : LookActivity() {
         c.addView(words("Give any long link a short name. Whoever presses the short link lands on the long one.", -0.5f, Look.sub))
         c.addView(UiKit.button(this, "Shorten a link", true) { startShort() }.tip("lt_short"))
         c.addView(UiKit.button(this, "Make a page of links", false) { startTree() }.tip("lt_tree"))
-        c.addView(words("Your links", 0f, bold = true).tip("lt_list"), gap(16))
-        if (listError.isNotEmpty()) c.addView(words(listError, -0.5f, Look.badText))
+        savedLinks(c)
+        c.addView(words("A link stays until you delete it yourself. An update or a new installation of SINNOGRAM does not remove it; after a new installation enter the code in Set up and the list comes back.", -1f, Look.sub), gap(12))
+        c.addView(UiKit.button(this, "Set up", false) { page = Page.SETUP; draw() }.tip("lt_steps"))
+        stamp(c)
+    }
+
+    // ---------- B16 (SIN-A22.01): Saved links, a line that opens and closes ----------
+    private fun savedLinks(c: LinearLayout) {
         val list = rows
-        if (list == null && listError.isEmpty()) c.addView(words("Reading the list…", -0.5f, Look.sub))
-        if (list != null && list.isEmpty()) c.addView(words("No links yet.", -0.5f, Look.sub))
+        val count = if (list == null) "" else " (" + list.size + ")"
+        c.addView(UiKit.button(this, "Saved links" + count + if (savedOpen) "  ▾" else "  ▸", false) {
+            keepDraft(); savedOpen = !savedOpen; draw()
+            if (savedOpen && rows == null) load()
+        }.apply { contentDescription = "Saved links" + count + if (savedOpen) ", open. Press to close" else ", closed. Press to open" }.tip("lt_list"), gap(16))
+        if (!savedOpen) return
+        if (listError.isNotEmpty()) c.addView(words(listError, -0.5f, Look.badText))
+        if (list == null && listError.isEmpty()) c.addView(words(if (LinkServer.ready(this)) "Reading the list…" else "Empty. Finish Set up first, then save your first link.", -0.5f, Look.sub))
+        if (list != null && list.isEmpty()) c.addView(words("Empty. No link is saved yet. Press Shorten a link, then Save, and it stands here.", -0.5f, Look.sub))
         list?.forEach { r ->
             val card = ProjectsUi.panel(this)
             val short = LinkRules.shortLink(LinkRules.cleanBase(prefs.linkBase), r.name)
@@ -192,15 +207,12 @@ class LinkToolActivity : LookActivity() {
                 line.addView(UiKit.button(this, label, false) { go() }.apply {
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (!first) leftMargin = dp(6) }
                 })
-            small("Share", { fill(r); doneLink = short; page = Page.DONE; draw() }, true)
-            small("Change", { change(r) })
+            small("Share", { keepDraft(); fill(r); doneLink = short; page = Page.DONE; draw() }, true)
+            small("Change", { keepDraft(); change(r) })
             small("Delete", { askDelete(r) })
             card.addView(line)
             c.addView(card, gap(8))
         }
-        c.addView(words("A link stays until you delete it yourself. An update or a new installation of SINNOGRAM does not remove it; after a new installation enter the code in Set up and the list comes back.", -1f, Look.sub), gap(12))
-        c.addView(UiKit.button(this, "Set up", false) { page = Page.SETUP; draw() }.tip("lt_steps"))
-        stamp(c)
     }
 
     private fun blank(tree: Boolean) {
@@ -234,6 +246,7 @@ class LinkToolActivity : LookActivity() {
     private fun drawShort() {
         val c = UiKit.screen(this, TITLE, onGear = null, onBack = { home() }, showGear = false)
         c.addView(words(if (replacing) "Change a short link" else "Shorten a link", 1f, Look.brandText, true))
+        savedLinks(c)
         c.addView(words("1. The long link", 0f, bold = true).tip("lt_long"), gap(10))
         val long = UiKit.input(this, "Paste the long link here", longLink, lines = 3)
         long.addTextChangedListener(watch { longLink = it })
@@ -297,6 +310,7 @@ class LinkToolActivity : LookActivity() {
     private fun drawTree() {
         val c = UiKit.screen(this, TITLE, onGear = null, onBack = { home() }, showGear = false)
         c.addView(words(if (replacing) "Change a page of links" else "Make a page of links", 1f, Look.brandText, true))
+        savedLinks(c)
         c.addView(words("One short link opens a page that lists several links.", -0.5f, Look.sub))
         c.addView(words("1. The name of the page", 0f, bold = true).tip("lt_name"), gap(10))
         val nm = UiKit.input(this, "For example: huduma", name)
@@ -389,7 +403,7 @@ class LinkToolActivity : LookActivity() {
         val said = ProjectsUi.panel(this)
         said.addView(words(LinkRules.fill(message, doneLink)).apply { setTextIsSelectable(true) })
         c.addView(said, gap(8))
-        c.addView(UiKit.button(this, "See all your links", false) { home() })
+        c.addView(UiKit.button(this, "See all your links", false) { savedOpen = true; home() })
         stamp(c)
     }
 
@@ -397,6 +411,7 @@ class LinkToolActivity : LookActivity() {
     private fun drawSetup() {
         val c = UiKit.screen(this, TITLE, onGear = null, onBack = { if (LinkServer.ready(this)) home() else finish() }, showGear = false)
         c.addView(words("Set up", 1f, Look.brandText, true))
+        savedLinks(c)
         c.addView(words("Short links live on your own web address, so that people see a name they trust and you can change or delete a link later. " +
             "This is done once.", -0.5f, Look.sub))
         // B14 (SIN-A21): the steps, in order

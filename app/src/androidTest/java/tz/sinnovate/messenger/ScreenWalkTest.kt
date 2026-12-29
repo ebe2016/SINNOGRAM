@@ -145,8 +145,15 @@ class ScreenWalkTest {
         ins.runOnMainSync { App.top!!.finish() }
         // B15 (SIN-A22): words stay when the page is left; after Save: Saved, Edit, Copy, Share. Made-up server and link, nothing is sent
         ins.runOnMainSync { Prefs(ctx).linkBase = "https://links.invalid"; Prefs(ctx).linkCode = "made-up-code-for-the-test" }
-        LinkToolActivity.open(ctx); shot("link-tools", "Shorten a link", "Your links")
+        LinkToolActivity.open(ctx); shot("link-tools", "Shorten a link", "Saved links")
         val lt = App.top as LinkToolActivity
+        // B16 (SIN-A22.01): Saved links opens and closes; empty says so; a saved one shows its buttons
+        fun saved(rows: List<LinkServer.Row>, open: Boolean) = ins.runOnMainSync {
+            for ((k, v) in listOf("rows" to rows, "listError" to "", "savedOpen" to open)) LinkToolActivity::class.java.getDeclaredField(k).apply { isAccessible = true }.set(lt, v)
+            LinkToolActivity::class.java.getDeclaredMethod("draw").apply { isAccessible = true }.invoke(lt)
+        }
+        saved(emptyList(), true); shot("link-tools-empty", "Saved links (0)", "Empty. No link is saved yet")
+        saved(emptyList(), false); shot("link-tools-closed", "Saved links (0)")
         fun put(field: String, v: String) = LinkToolActivity::class.java.getDeclaredField(field).apply { isAccessible = true }.set(lt, v)
         tapWords("Shorten a link")
         ins.runOnMainSync { put("name", "example-form"); put("longLink", "https://example.org/form"); put("message", "Please fill in this example form: {link} Thank you"); lt.onBackPressed() }

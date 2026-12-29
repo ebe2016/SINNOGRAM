@@ -1,3 +1,17 @@
+B16 – Link tools: Saved links opens and closes (SIN-A22.01).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: SIN-A22.01 (asked by Ismail on 29 Dec 2026, 18:33 EAT, by voice).
+
+What is new:
+- Link tools has a button Saved links with the number of links you saved. Press it to open the list, press it again to close it.
+- With nothing saved it says plainly: Empty. No link is saved yet.
+- The button stands on every screen of the tool, so you find your links also while you write a new one, and in Set up.
+- Each saved link keeps its buttons Share, Change and Delete. Nothing was removed and no setting was renamed.
+
+Package id and signing key are unchanged, so this installs over B15. The release file is SINNOGRAM_B16.apk (exactly one APK).
+
 B15 – Link tools: Saved, Edit and Copy, and your message stays (SIN-A22).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
