@@ -38,7 +38,7 @@ for k in ["photoStatus(", "ImageUtil.FIX_PERMISSION", "ImageUtil.FIX_AUTODOWNLOA
 ok('"Photo $kind' in L and 'OK' in L and 'SKIPPED' in L and 'FAILED' in L, "each photo read logged as OK / SKIPPED / FAILED")
 ok("uriToBase64" in L and "base64" not in L.split("private fun photoStatus")[1].split("\n    }\n")[0].lower(), "status/log never contain image data")
 ok("prefs.livePhotos" in L and "Let the AI see photos in live messages" in L, "existing switch reused")
-ok("photoStatusLine" in F and "Open photo permission settings" in F and "ACTION_APPLICATION_DETAILS_SETTINGS" in F
+ok("photoStatusLine" in F and "Open photo permission settings" in F and 'openPermission("photos")' in F
    and "Open WhatsApp" in F, "Quick actions status + one-tap fixes")
 ok('"photo_status" to' in H and H.count('"photo_status"') == 2, "help text + title")
 ok("Only the photos you selected" in S and "permissionRequest()" in S, "settings card explains partial access")

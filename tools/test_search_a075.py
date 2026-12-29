@@ -87,7 +87,7 @@ for q in ["sleep", "invite", "Sleep", " ", "a1", "a2", "a3", "a4", "a5", "a6", "
 ok(r[0] == "a9" and len(r) == 10 and r.count("Sleep") + r.count("sleep") <= 1, "recent: newest first, no repeats, 10")
 
 # every place target is real
-tags = set(re.findall(r'\.tag = "([a-z_]+)"', SET))
+tags = set(re.findall(r'\.tag = "([a-z_]+)"', SET + rd("ui/AppInfoCards.kt")))
 for t in re.findall(r'"settings:([a-z_]+)"', IDX):
     ok(t in tags, "Settings section exists: " + t)
 for t in re.findall(r'"tab:" \+ NavShell\.([A-Z_]+)', IDX):

@@ -882,7 +882,7 @@ class FloatingBubble(
     private fun promptAccessibility() {
         val msg = "Turn on Accessibility for SINNOGRAM so SINNO can see the open chat"
         val openSettings = {
-            startAct(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            if (!PermissionsActivity.openOne(host, "a11y")) startAct(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
         try {
             val dlg = android.app.AlertDialog.Builder(ctx)
@@ -2046,7 +2046,7 @@ class FloatingBubble(
         b.addView(chatLine)
         if (a11y == null) {
             b.addView(pill("Turn on accessibility", true) {
-                startAct(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                openPermission("a11y")
             })
         }
         // one short status line (tap for the details / settings as before)
@@ -2234,7 +2234,7 @@ class FloatingBubble(
             head.addView(text("Turn on SINNO accessibility so SINNO can act on the chat open in WhatsApp.", size(), RED, true))
             head.addView(text("If the switch is greyed out: App info → ⋮ → Allow restricted settings.", size() - 2f, MUTED, false))
             head.addView(pill("Turn on accessibility", true) {
-                startAct(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                openPermission("a11y")
             })
         } else {
             head.addView(text(if (open != null) "Open chat: ${open.name}" else "Open a chat in WhatsApp",
@@ -2319,8 +2319,7 @@ class FloatingBubble(
             head.addView(pl)
             when (prefs.photoStatusFix) {
                 ImageUtil.FIX_PERMISSION -> head.addView(pill("Open photo permission settings", false) {
-                    startAct(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        android.net.Uri.parse("package:" + host.packageName)))
+                    openPermission("photos")
                 })
                 ImageUtil.FIX_AUTODOWNLOAD -> head.addView(pill("Open WhatsApp (Settings → Storage and data)", false) {
                     val pm = host.packageManager
@@ -3793,7 +3792,7 @@ class FloatingBubble(
             body.addView(text((if (a11yOn) "✔" else "✖") + " SINNO accessibility (reply to open chat)", size() - 1f,
                 if (a11yOn) GREEN else RED, true).apply { setPadding(0, dp(6), 0, 0) })
             if (!a11yOn) body.addView(pill("Turn on accessibility", true) {
-                startAct(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                openPermission("a11y")
             })
         }
 
@@ -5457,8 +5456,7 @@ class FloatingBubble(
     // A066: the one fix for "Photo could not be read" (same actions as the Quick actions card)
     private fun runPhotoFix(fix: String, line: String) {
         when (fix) {
-            ImageUtil.FIX_PERMISSION -> startAct(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                android.net.Uri.parse("package:" + host.packageName)))
+            ImageUtil.FIX_PERMISSION -> openPermission("photos")
             ImageUtil.FIX_AUTODOWNLOAD -> {
                 val pm = host.packageManager
                 val i = pm.getLaunchIntentForPackage(prefs.photoStatusPkg)
@@ -5716,10 +5714,10 @@ class FloatingBubble(
             }
             when (ex.fix) {
                 "notification" -> box.addView(actionPill("🔔 Notification access settings", "details_notif_settings") {
-                    startAct(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    openPermission("notif")
                 })
                 "accessibility" -> box.addView(actionPill("♿ Accessibility settings", "details_a11y_settings") {
-                    startAct(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    openPermission("a11y")
                 })
             }
             box.addView(actionPill("✖ Clear", "details_clear") {
@@ -6121,22 +6119,10 @@ class FloatingBubble(
         if (!InfoMode.on) SwipeRevealRow.closeOpen()
     }
 
-    private fun openOverlaySettings() {
-        try {
-            startAct(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                android.net.Uri.parse("package:" + host.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (_: Exception) {
-            toast("Open Settings and allow Display over other apps")
-        }
-    }
-
-    private fun openUsageSettings() {
-        try {
-            startAct(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (_: Exception) {
-            toast("Open Settings and allow Usage access")
-        }
-    }
+    // B16 (SIN-A23): one way to every permission: why, where to press, then Android's page
+    private fun openPermission(id: String) = openApp { if (!PermissionsActivity.openOne(host, id)) toast("Open Settings and look for SINNOGRAM") }
+    private fun openOverlaySettings() = openPermission("overlay")
+    private fun openUsageSettings() = openPermission("usage")
 
     private fun toast(s: String) = Toast.makeText(host, s, Toast.LENGTH_SHORT).show()
 }

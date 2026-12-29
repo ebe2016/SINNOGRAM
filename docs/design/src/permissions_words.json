@@ -24,6 +24,7 @@
   "bg": ["", "", "", "", ["Press Battery.", "Choose Unrestricted, then come back."], ["Bonyeza Battery.", "Chagua Unrestricted, kisha rudi."]],
   "quick": ["Android's short questions", "Maswali mafupi ya Android", "Android asks about each of these by itself.", "Android inauliza kila moja kati ya hizi yenyewe.", ["Press Allow on every question. For photos choose “Allow all”."], ["Bonyeza Allow kwenye kila swali. Kwa picha chagua “Allow all”."]],
   "one": ["", "", "", "", ["Press Allow in the question that opens."], ["Bonyeza Allow kwenye swali litakalofunguka."]],
+  "postpage": ["", "", "", "", ["Switch notifications on, then come back."], ["Washa Notifications, kisha rudi."]],
   "blocked": ["", "", "", "", ["Press Permissions.", "Press the one named above, choose Allow, then come back."], ["Bonyeza Permissions.", "Bonyeza iliyotajwa hapo juu, chagua Allow, kisha rudi."]],
   "install": ["", "", "", "", ["Switch on “Allow from this source”, then come back."], ["Washa “Allow from this source”, kisha rudi."]]
  },

@@ -129,7 +129,11 @@ class MainActivity : LookActivity() {
     // setup scan. If the sign-up screen was just opened, the scan runs when it closes (onResume).
     private fun afterFirstRun() {
         if (isFinishing || firstRunShowing || backupBusy) return
-        if (!maybeOfferSignUp()) SetupScanUi.onOpen(this)
+        if (!maybeOfferSignUp()) {
+            // B16 (SIN-A23): the one question about permissions comes first, once; Check setup stays as it was
+            if (intent?.getBooleanExtra(SetupScanUi.EXTRA_MANUAL, false) != true && PermissionsActivity.offerOnce(this)) return
+            SetupScanUi.onOpen(this)
+        }
     }
 
     // Offer Sign in / Sign up once per install; Later keeps using the app without an account.

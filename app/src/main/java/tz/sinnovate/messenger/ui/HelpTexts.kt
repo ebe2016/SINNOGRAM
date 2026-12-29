@@ -336,7 +336,7 @@ object HelpTexts {
         "floater_toggle" to "Shows or hides the floating icon. This is the same as dragging the icon onto the close target (off) or tapping Open floating icon (on). Auto-replies keep running when it is hidden. You can also long-press the SINNOGRAM launcher icon and choose Open floating icon.",
         "floater_shortcut" to "Long-press the SINNOGRAM app icon on the home screen and choose Open floating icon to show the floater again, without hunting for the button on the home screen.",
 
-        "phone_permissions" to "These are the phone permissions SINNOGRAM needs: notification access (to read WhatsApp messages), running in the background, and Display over other apps (for the floating icon). They used to be on the home screen; they now live here in Settings so the launcher can open the same panel as the floating icon.",
+        "phone_permissions" to "Permissions (Ruhusa): every permission SINNOGRAM uses, on or off. Switch on goes straight to its page and shows where to press. Switch on the rest takes you through all that are off, one after another. Android lets only you switch them on.",
         "customers_waiting" to "Shows how many chats have not been answered, and opens the Unanswered and Officer lists. You can also reach these from the Waiting and Officer tabs on the main screen or the floating panel.",
         "current_rules" to "A short summary of groups, reply delay, sleep, quiet hours, pause and the hourly limit. Change the values in the sections below, or search for them at the top of Settings.",
         "activity_log" to "Recent messages SINNOGRAM read or sent. Tap a line to open that chat in WhatsApp. Refresh reloads the list; Clear empties it.",

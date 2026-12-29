@@ -22,7 +22,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
-import android.provider.Settings
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -133,10 +132,9 @@ class GroupReadActivity : LookActivity() {
         c.addView(UiKit.button(this, "Open WhatsApp", true) { openWhatsApp(WaListenerService.WA) })
         c.addView(UiKit.button(this, "Open WhatsApp Business", false) { openWhatsApp(WaListenerService.WAB) })
         if (WaAccessibilityService.instance == null) {
-            c.addView(words("Accessibility is off, so the group cannot be read from the screen. You can still type the group and members below.", -0.5f, Look.badText))
-            c.addView(UiKit.button(this, "Turn on Accessibility", false) {
-                try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: Exception) { }
-            })
+            // B16 (SIN-A23): the same button as in Settings, straight to the page of this permission
+            c.addView(PermissionsUi.needCard(this, "a11y"))
+            c.addView(words("You can still type the group and members below.", -0.5f, Look.sub))
         }
         c.addView(UiKit.button(this, if (readingNow) "Reading…" else "Read the open Group info", true) { tryRead(quiet = false) })
         val status = words(GroupReadSession.status.ifBlank { "No members read yet." }, -0.5f, Look.sub)

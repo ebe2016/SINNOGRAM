@@ -46,8 +46,8 @@ const android = () => { const id = S.a;
   if (id === 'quick' || QUICK.includes(id)) { const q = quickNow(); return `<header><b>SINNOGRAM</b></header>${TAG()}<div class="ov mid"><div class="dlg"><span style="color:#174EA6">${ic(q, 28)}</span><b>${{ post: 'Allow SINNOGRAM to send you notifications?', contacts: 'Allow SINNOGRAM to access your contacts?', photos: 'Allow SINNOGRAM to access photos on this device?', mic: 'Allow SINNOGRAM to record audio?' }[q]}</b><button class="ring" data-a="turn">${q === 'photos' ? 'Allow all' : q === 'mic' ? 'While using the app' : 'Allow'}</button><button data-a="deny">Don’t allow</button></div></div>`; }
   return `<header><button data-a="ret">${ic('back', 24)}</button><b>${AT[id]}</b></header>${TAG()}<main>${id === 'a11y' ? '<div class="it"><span>TalkBack<small>Off</small></span></div>' : ''}<button class="it ring" data-a="turn"><span>${id === 'install' ? 'Allow from this source' : 'SINNOGRAM'}<small>Off</small></span><i class="sw"></i></button><div class="it"><span>Mfano App<small>Off</small></span><i class="sw"></i></div></main>`; };
 const quickNow = () => S.a === 'quick' ? S.ql[S.q] : S.a;
-const next = () => { S.bad = S.back = S.help = false; S.n++; if (S.n >= S.w.length) S.v = S.from === 'ask' || S.w.length > 1 ? 'done' : S.from; };
-const go = (w, from) => { Object.assign(S, { w, n: 0, from, v: 'step', bad: false, back: false, help: false }); if (!w.length) S.v = 'done'; };
+const next = () => { S.bad = S.back = S.help = false; S.n++; if (S.n >= S.w.length) S.v = S.multi ? 'done' : S.from; };
+const go = (w, from, multi = true) => { Object.assign(S, { w, n: 0, from, multi, v: 'step', bad: false, back: false, help: false }); if (!w.length) S.v = 'done'; };
 const leave = () => { S.a = ''; S.pop = false; };
 const DO = {
   en: () => sw = 0, sw: () => sw = 1, x: () => {}, later: () => S.v = 'list', yes: () => go(way(), 'ask'), rest: () => go(way(), 'list'), finish: () => S.v = 'list',
@@ -59,7 +59,7 @@ const DO = {
   deny: () => { if (S.a === 'quick') { if (++S.q < S.ql.length) return; leave(); next(); } else { leave(); S.bad = true; } } };
 const draw = () => { document.documentElement.lang = sw ? 'sw' : 'en'; $('#ver').textContent = sw ? 'PENDEKEZO, toleo la 1, 29 Des 2026. Halijajengwa.' : 'PROPOSED, version 1, 29 Dec 2026. Not built.';
   $('#pick').value = S.v; $('#ph').className = S.a ? 'an' : ''; $('#ph').innerHTML = S.a ? android() : { ask, step, done, list, group }[S.v](); };
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a.startsWith('one:')) { const id = a.slice(4); go((!S.lock && ['notif', 'a11y'].includes(id)) ? ['gate', id] : [id], S.v); } else DO[a](); draw(); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a.startsWith('one:')) { const id = a.slice(4); go((!S.lock && ['notif', 'a11y'].includes(id)) ? ['gate', id] : [id], S.v, false); } else DO[a](); draw(); });
 $('#pick').addEventListener('change', (e) => { const v = e.target.value; fresh(); if (v === 'step') go(way(), 'ask'); else if (v === 'done') { IDS.forEach((x) => on[x] = !['usage', 'install'].includes(x)); S.v = v; } else if (v === 'list') { ['notif', 'overlay', 'post', 'battery', 'contacts', 'install'].forEach((x) => on[x] = true); S.v = v; } else S.v = v; draw(); });
 fresh(); draw();
 window.PERM = { get S() { return S; }, get on() { return on; }, IDS };

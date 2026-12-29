@@ -4,14 +4,13 @@
  * What it does: Phone permissions, customers waiting / unanswered, a current-rules
  *               summary, the activity log, a compact update-ready banner, the Cloud API
  *               mode line and the AI provider picker. Search finds each section by tag.
+ *               B16 (SIN-A23): the permissions come from PermissionsUi.
  */
 package tz.sinnovate.messenger
 
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
-import android.os.PowerManager
 import android.provider.Settings
 import android.view.View
 import android.widget.AdapterView
@@ -43,52 +42,12 @@ object AppInfoCards {
         UpdateProgress.attachUi(act, card, install)
     }
 
-    fun addPermissions(act: Activity, parent: LinearLayout) {
-        val perm = UiKit.card(act, "Phone permissions", "☎")
+    // B16 (SIN-A23): the part Permissions / Ruhusa: every permission with On or its button
+    fun addPermissions(act: Activity, parent: LinearLayout, changed: () -> Unit) {
+        val perm = UiKit.card(act)
         perm.tag = "permissions"
         InfoMode.mark(perm, "phone_permissions")
-        val access = hasNotificationAccess(act)
-        perm.addView(UiKit.label(act,
-            if (access) "✔ Notification access granted" else "✖ Notification access NOT granted",
-            1f, true, if (access) UiKit.GREEN else UiKit.RED))
-        if (!access) {
-            perm.addView(UiKit.label(act,
-                "Android 13+: if the switch is greyed out, open App info for SINNOGRAM, tap ⋮ " +
-                "(top right) → \"Allow restricted settings\", then try again.", 0.85f, false, UiKit.MUTED))
-            perm.addView(UiKit.button(act, "Grant notification access") {
-                act.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            })
-            perm.addView(UiKit.button(act, "Open App info", primary = false) {
-                act.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.parse("package:${act.packageName}")))
-            })
-        }
-        val pm = act.getSystemService(Context.POWER_SERVICE) as PowerManager
-        if (!pm.isIgnoringBatteryOptimizations(act.packageName)) {
-            perm.addView(UiKit.label(act, "Battery saver may stop the app in the background.",
-                0.9f, false, UiKit.MUTED))
-            perm.addView(UiKit.button(act, "Allow running in background", primary = false) {
-                try {
-                    act.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                        Uri.parse("package:${act.packageName}")))
-                } catch (_: Exception) {
-                    act.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                }
-            })
-        }
-        val over = FloatingBubble.canOverlay(act)
-        perm.addView(UiKit.label(act, (if (over) "✔" else "✖") + " Display over other apps",
-            1f, true, if (over) UiKit.GREEN else UiKit.RED))
-        if (!over) {
-            perm.addView(UiKit.label(act,
-                "The floating SINNOGRAM icon sits on top of every app (or WhatsApp only, if you choose that). " +
-                "Android will not show it until you allow Display over other apps. Tap the button, then turn the switch on for SINNOGRAM.",
-                0.85f, false, UiKit.RED))
-            perm.addView(UiKit.button(act, "Allow display over other apps") {
-                act.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:${act.packageName}")))
-            })
-        }
+        PermissionsUi.fill(act, perm, changed)
         // A033: one place that checks everything (notification access, AI key, battery, Auto-reply, ...)
         val chk = UiKit.button(act, "Check setup", primary = false) { SetupScanUi.runManual(act) }
         InfoMode.mark(chk, "check_setup")

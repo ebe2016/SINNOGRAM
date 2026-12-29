@@ -45,7 +45,7 @@ home = FB.split("private fun renderHome")[1].split("private fun renderIssues")[0
 ok('"Needs attention on this phone"' in home and "IssueLog.isOpen(photoAt, prefs.issueDismissedAt(IssueLog.PHOTO))" in home, "Needs attention lists the photo problem while open")
 ok("IssueLog.photoFixLabel(fix), true, { runPhotoFix(fix, line) }" in home and '"Dismiss", false' in home, "photo card: its own single fix action + Dismiss")
 ok("IssueLog.photoCause(line)" in home and "SleepSchedule.dateTime(photoAt, prefs)" in home, "photo card shows the cause and the date")
-ok("ImageUtil.FIX_PERMISSION -> startAct(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS" in FB and "ImageUtil.FIX_AUTODOWNLOAD ->" in FB, "fix actions are the Quick actions ones")
+ok("ImageUtil.FIX_PERMISSION -> openPermission(\"photos\")" in FB and "ImageUtil.FIX_AUTODOWNLOAD ->" in FB, "fix actions are the Quick actions ones")
 ok('item("Issue history", "home_history"' in FB and 'openPage("issues")' in FB, "Tools › Reports: Issue history (A099: moved from Home)")
 ok('"issues" -> renderIssues(b)' in FB and 'if (page == "issues") "‹  Back to Home"' in FB, "history page + back label")
 ren = FB.split("private fun renderIssues")[1].split("private fun goTab")[0]

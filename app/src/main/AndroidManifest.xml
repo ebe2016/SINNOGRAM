@@ -258,6 +258,12 @@
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- B16 (SIN-A23): Permissions / Ruhusa – one question, then one page after another -->
+        <activity
+            android:name=".PermissionsActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
         <!-- B13 (SIN-A20): Link tools – short names for long links, pages of links. Also listed in the share sheet for text. -->
         <activity
             android:name=".LinkToolActivity"

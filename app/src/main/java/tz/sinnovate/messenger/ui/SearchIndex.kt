@@ -70,6 +70,7 @@ object SearchIndex {
         Place("Floating icon over WhatsApp", "Settings › Floating icon over WhatsApp", "◉", "settings:floating", "bubble overlay icon lock screen whatsapp only"),
         Place("Timing and limits", "Settings › Timing and limits", "⏱", "settings:timing", "delay pause limits per hour"),
         Place("Sleep schedule", "Settings › Sleep schedule", "😴", "settings:sleep", "night sleep wake bedtime"),
+        Place("Permissions (Ruhusa)", "Settings › Permissions", "🔓", "settings:permissions", "ruhusa allow restricted settings accessibility denied access notification overlay usage battery contacts photos microphone install"),
         Place("Quiet hours", "Settings › Quiet hours", "🌙", "settings:quiet", "silent mute do not disturb"),
         Place("About", "Settings › About", "ℹ", "settings:about", "version info help"),
         Place("Auto-reply status", "Settings › Auto-reply status", "⏺", "settings:auto_status", "status errors attempts sent today"),

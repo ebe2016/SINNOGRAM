@@ -82,6 +82,9 @@ Rules
   from one page to the next and shows where to press. (3) Android lets the app only open the page, never switch it on. For an app from outside the Play Store,
   Android 13 and later first needs "Allow restricted settings" (App info, three dots): lead there first, with one plain line.
   Drawn: `docs/design/SINNOGRAM_PERMISSIONS_ver001.html` and `.png` (made by `docs/design/src/permissions_make.py`; the words are in `permissions_words.json`).
-  PROPOSED, WAITING FOR HIS YES. The code is prepared on the branch `claude/permissions`; it does not go to main before his plain yes.
+  PROPOSED, WAITING FOR HIS YES. The code is prepared on the branch `claude/permissions` as B16 (SIN-A23): `settings/Permission*.kt`; it does not go to main before his plain yes.
+  Checked 29 Dec: every static test, and the code against the Kotlin compiler with the Android 6 classes only. NOT yet: the real Android build, the screen walk (check-pr.yml runs both on a pull request), and any phone.
+  Android does not tell an app whether "Allow restricted settings" was given, so the user is asked; on some phones the line under the three dots may show only after Android has refused once (not proved): the page leads there.
+  Check setup (`SetupScanUi`) was left as it was: it still has its own rows for some of the same permissions.
 - RULE FOR EVERY SCREEN (29 Dec 2026, 16:50): every part has a title and one line that says what is done there.
 - Also WAITING FOR HIS YES, build nothing before it (branch `claude/sinnonote-requirements`): `docs/design/SINNONOTE_REQUIREMENTS_ver003.html`, `docs/design/SINNOGRAM_TOOLS_ver001.html`.

@@ -1,3 +1,20 @@
+B16 – Permissions (Ruhusa): one question, then the app takes you to each page (SIN-A23).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: SIN-A23 (asked by Ismail on 29 Dec 2026, 17:51 to 17:54 EAT, by voice, when Android refused Accessibility with "App was denied access").
+
+What is new:
+- One question for all permissions. After your yes SINNOGRAM leads you from one page to the next, shows where to press, and goes on when the permission is on. You can skip any of them. The question comes by itself once only.
+- Android's lock (Allow restricted settings) comes first, with where to find it, because Android refuses Accessibility and Notification access to an app from outside the Play Store until it is open.
+- Settings, Permissions (Ruhusa): all ten permissions with On or a button that goes straight to its page, and Switch on the rest. It replaces the old part Phone permissions; Check setup stays.
+- The same button stands where a feature needs a permission: reading a WhatsApp group, the floating panel, photos, group features.
+- These screens speak English and Kiswahili (EN | SW at the top).
+- SINNOGRAM never switches a permission on by itself; Android lets only you do that.
+- New test tools/test_permissions_b16.py; nothing is renamed and no setting is lost.
+
+Package id and signing key are unchanged, so this installs over B15. The release file is SINNOGRAM_B16.apk (exactly one APK).
+
 B15 – Link tools: Saved, Edit and Copy, and your message stays (SIN-A22).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

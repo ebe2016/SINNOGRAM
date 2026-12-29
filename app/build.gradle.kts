@@ -23,6 +23,7 @@
  * Changed: 2026-12-29 (B13): version name B13, versionCode 1012.
  * Changed: 2026-12-29 (B14): version name B14, versionCode 1013.
  * Changed: 2026-12-29 (B15): version name B15, versionCode 1014.
+ * Changed: 2026-12-29 (B16): version name B16, versionCode 1015.
  */
 plugins {
     id("com.android.application")
@@ -37,8 +38,8 @@ android {
         applicationId = "tz.sinnovate.messenger"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1014
-        versionName = "B15"
+        versionCode = 1015
+        versionName = "B16"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"   // only for tools/ui-check.sh
         // A031: Supabase project for sign-up. The anon/publishable key is public by design
         // (Row Level Security protects the data); it is kept in gradle.properties.

@@ -109,7 +109,7 @@ class ScreenWalkTest {
     @Test fun walk() {
         // first-run cards out of the way
         ins.runOnMainSync {
-            FirstRun.done(ctx); AuthStore.setPromptShown(ctx)
+            FirstRun.done(ctx); AuthStore.setPromptShown(ctx); PermissionCheck.setOffered(ctx); PermissionCheck.setSwahili(ctx, false)
             Prefs(ctx).lookMode = Look.MODE_DEVICE; Look.apply(ctx, Look.MODE_DEVICE)
             Prefs(ctx).profName = "Test Person"
             Prefs(ctx).quietOn = false      // the walk must not depend on the hour of the day
@@ -141,6 +141,16 @@ class ScreenWalkTest {
         open(NavShell.TAB_HOME); tapWords("Quick actions"); shot("quick-actions", "Create post")
         // B14 (SIN-A21): the three lines open the side menu, with the two tools near its top
         open(NavShell.TAB_HOME); tapWords("Menu: tools"); shot("side-menu", "WhatsApp group info", "Link tools", "Everything else", "Officer list")
+        // B16 (SIN-A23): Permissions / Ruhusa; Android's own pages are not opened here
+        PermissionsActivity.openRest(ctx); shot("permissions-step", "Step 1 of", "Open Android's lock", "Where to press", "Skip this one", "Open the page")
+        tapWords("Skip this one"); shot("permissions-step-2", "Step 2 of")
+        ins.runOnMainSync { App.top!!.finish() }
+        ctx.startActivity(android.content.Intent(ctx, PermissionsActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        shot("permissions-ask", "May SINNOGRAM use these permissions?", "Accessibility", "Not now", "Yes, start")
+        tapWords("Kiswahili"); shot("permissions-ask-sw", "Unakubali SINNOGRAM itumie ruhusa hizi?", "Nakubali, tuanze"); tapWords("English")
+        ins.runOnMainSync { App.top!!.finish() }
+        SettingsActivity.open(ctx, "permissions", ""); shot("permissions-settings", "Permissions", "Switch on the rest", "Accessibility", "Install updates")
+        ins.runOnMainSync { App.top!!.finish() }
         LinkToolActivity.open(ctx); shot("link-tools-setup", "Set up", "Steps", "Copy the code", "config.php")
         ins.runOnMainSync { App.top!!.finish() }
         // B15 (SIN-A22): words stay when the page is left; after Save: Saved, Edit, Copy, Share. Made-up server and link, nothing is sent

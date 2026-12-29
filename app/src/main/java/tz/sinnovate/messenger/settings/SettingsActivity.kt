@@ -345,7 +345,7 @@ class SettingsActivity : LookActivity() {
         UiKit.updateModeRows(this, upd)
         c.addView(upd)
         }
-        if (include("permissions")) AppInfoCards.addPermissions(this, c)
+        if (include("permissions")) AppInfoCards.addPermissions(this, c) { build() }
         if (include("send")) addSendModeCard(c)
         if (include("auto_status")) addAutoReplyStatusCard(c)
         if (include("waiting")) AppInfoCards.addWaiting(this, c)
@@ -492,7 +492,7 @@ class SettingsActivity : LookActivity() {
                 ImageUtil.Access.NONE -> "✖ Photo access not allowed yet"
             }, 0.9f, true, if (acc == ImageUtil.Access.FULL) UiKit.GREEN else UiKit.RED))
         if (acc != ImageUtil.Access.FULL) photosCard.addView(UiKit.button(this, "Allow photo access") {
-            requestPermissions(ImageUtil.permissionRequest(), 7)
+            PermissionsActivity.openOne(this, "photos")
         })
         photosCard.addView(UiKit.label(this,
             "If WhatsApp has not saved a photo, SINNO takes a screenshot of the chat instead, only when that chat " +
@@ -597,14 +597,13 @@ class SettingsActivity : LookActivity() {
                 "The icon cannot appear until you allow Display over other apps. Tap the button below — nothing is drawn over the system until then.",
                 0.85f, false, UiKit.RED))
             fl.addView(UiKit.button(this, "Allow display over other apps") {
-                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    android.net.Uri.parse("package:$packageName")))
+                PermissionsActivity.openOne(this, "overlay")
             })
         }
         fl.addView(UiKit.label(this, (if (usage) "✔" else "✖") + " Usage access (needed for WhatsApp only, to know when WhatsApp is open)",
             0.9f, true, if (usage) UiKit.GREEN else UiKit.RED))
         if (!usage) fl.addView(UiKit.button(this, "Allow usage access") {
-            startActivity(Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            PermissionsActivity.openOne(this, "usage")
         })
         c.addView(fl)
         }
@@ -896,7 +895,7 @@ class SettingsActivity : LookActivity() {
         "window" -> "window size layout half full floating card panel resize"
         "display" -> "text size font display zoom save size window layout half full floating card icon close drag"
         "updates" -> "update version automatic manual check for update ready install later progress retry verifying installing cancelled failed"
-        "permissions" -> "phone permissions notification access battery background overlay display over other apps"
+        "permissions" -> "ruhusa phone permissions accessibility usage access contacts photos microphone install updates notification access battery background overlay display over other apps"
         "send" -> "quote reply swipe send mode automatic manual draft auto-reply auto reply after replying cloud api bot provider add new contacts to group after auto-reply default group sinnovate check group 2 invite"
         "waiting" -> "customers waiting unanswered officer import chat new customer"
         "rules" -> "current rules groups reply delay sleep quiet hours pause limit"
