@@ -205,15 +205,7 @@ class ScreenWalkTest {
         // B17 (SIN-A25): the state and the three dots of an AI key; made-up key, nothing is sent
         ins.runOnMainSync { Prefs(ctx).setApiKey("claude", "made-up-key-for-the-test"); AiUsage.saw("claude", "made-up-key-for-the-test", AiUsage.State.CREDIT); Prefs(ctx).setApiKey("openai", "made-up-key-number-two"); AiUsage.saw("openai", "made-up-key-number-two", AiUsage.State.OK) }
         SettingsActivity.open(ctx, "ai_provider", ""); shot("ai-keys", "Connected: it works", "Out of credit", "Disconnected: no key is saved", "Last check:")
-        val seen = StringBuilder()
-        fun look(v: View) { if (v is android.widget.Button && v.isShown) { val g = android.graphics.Rect(); if (v.getGlobalVisibleRect(g)) seen.append("${v.text} $g alpha=${v.alpha} z=${v.z} el=${v.elevation} ty=${v.translationY} parent=${v.parent.javaClass.simpleName} top=${v.top} h=${v.height}\n") }
-            if (v is ViewGroup) for (k in 0 until v.childCount) look(v.getChildAt(k)) }
-        ins.runOnMainSync { look(App.top!!.window.decorView) }
-        File(File(ctx.getExternalFilesDir(null), "ui-check"), "buttons-$look.txt").writeText(seen.toString())
-        SettingsActivity.open(ctx, "updates", ""); shot("diag-updates")
-        SettingsActivity.open(ctx, "ai_provider", ""); shot("diag-again", "Connect with this key")
-        ins.runOnMainSync { fun flat(v: View) { if (v is android.widget.Button) { v.stateListAnimator = null; v.elevation = 0f }; if (v is ViewGroup) for (k in 0 until v.childCount) flat(v.getChildAt(k)) }; flat(App.top!!.window.decorView) }
-        shot("diag-flat")
+        Thread.sleep(1500); shot("ai-keys-still", "Connect with this key")
         tapWords("More for OpenAI"); shot("ai-key-dots")
         ins.runOnMainSync {
             assertTrue(AiKeyMenu.usageWords(AiUsage.Sum(3, 40, 2, 0L, "2026-12-29"), Prefs(ctx)).contains("Last 30 days: 40 calls, 2 of them failed"))

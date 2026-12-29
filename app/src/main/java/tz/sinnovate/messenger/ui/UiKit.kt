@@ -367,15 +367,10 @@ object UiKit {
     // A075 (2026-12-12): after a 🔍 Search result scrolls to a section, it blinks twice so you can see it
     fun flashSection(act: Activity, tag: String) {
         val target = act.window.decorView.findViewWithTag<View>(tag) ?: return
-        target.postDelayed({
-            target.animate().alpha(0.3f).setDuration(220).withEndAction {
-                target.animate().alpha(1f).setDuration(220).withEndAction {
-                    target.animate().alpha(0.3f).setDuration(220).withEndAction {
-                        target.animate().alpha(1f).setDuration(260).start()
-                    }.start()
-                }.start()
-            }.start()
-        }, 500L)
+        // B17: a light over the section, not a fade: on the test phone the raised buttons of a card were not painted after a fade
+        val before = target.foreground
+        val light = GradientDrawable().apply { setColor((Look.warnEdge and 0x00FFFFFF) or 0x55000000); cornerRadius = dp(act, 14).toFloat() }
+        for (i in 0 until 4) target.postDelayed({ target.foreground = if (i % 2 == 0) light else before }, 500L + i * 300L)
     }
 
     // [P003] Basic pieces
