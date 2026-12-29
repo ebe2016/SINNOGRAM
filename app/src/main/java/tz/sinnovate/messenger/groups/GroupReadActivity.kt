@@ -132,7 +132,7 @@ class GroupReadActivity : LookActivity() {
         c.addView(UiKit.button(this, "Open WhatsApp", true) { openWhatsApp(WaListenerService.WA) })
         c.addView(UiKit.button(this, "Open WhatsApp Business", false) { openWhatsApp(WaListenerService.WAB) })
         if (WaAccessibilityService.instance == null) {
-            // B16 (SIN-A23): the same button as in Settings, straight to the page of this permission
+            // B17 (SIN-A23): the same button as in Settings, straight to the page of this permission
             c.addView(PermissionsUi.needCard(this, "a11y"))
             c.addView(words("You can still type the group and members below.", -0.5f, Look.sub))
         }

@@ -102,7 +102,7 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `groups/GroupReadActivity.kt` | — | IN-186 / IN-188 – WhatsApp group info: consent, read or type, review, share. |
 | `groups/SvtLink.kt` | — | B12 – the address of SVT's "Add a WhatsApp group" with the checked list after the # sign (Send to SVT). |
 | `groups/GroupInfoLinkActivity.kt` | — | B12 – answers sinnogram://group-info (SVT's button "Open SINNOGRAM"); only opens WhatsApp group info. |
-| `settings/PermissionWords.kt` | — | SIN-A23 (B16) – the words of Permissions / Ruhusa, English and Kiswahili (same as the drawing). |
+| `settings/PermissionWords.kt` | — | SIN-A23 (B17) – the words of Permissions / Ruhusa, English and Kiswahili (same as the drawing). |
 | `settings/PermissionCheck.kt` | — | SIN-A23 – which permissions are on, the order they are asked in, Android's page for each. |
 | `settings/PermissionsUi.kt` | — | SIN-A23 – the part in Settings, one line of a permission, the card where a feature needs one. |
 | `settings/PermissionsActivity.kt` | — | SIN-A23 – one question for all, then one page after another. |

@@ -1,5 +1,5 @@
 {
- "_": "File: permissions_words.json. Purpose: the words of the part Permissions / Ruhusa, English then Kiswahili, used by the drawing and checked against PermissionWords.kt by tools/test_permissions_b16.py. Created: 2026-12-29",
+ "_": "File: permissions_words.json. Purpose: the words of the part Permissions / Ruhusa, English then Kiswahili, used by the drawing and checked against PermissionWords.kt by tools/test_permissions_b17.py. Created: 2026-12-29",
  "perms": {
   "notif": ["Notification access", "Kusoma arifa", "Reads the WhatsApp messages that come in. Without it no reply is sent.", "Inasoma ujumbe wa WhatsApp unaoingia. Bila hii hakuna jibu linalotumwa."],
   "a11y": ["Accessibility", "Accessibility", "Reads and writes the WhatsApp chat or group that is open.", "Inasoma na kuandika kwenye chat au group la WhatsApp lililo wazi."],

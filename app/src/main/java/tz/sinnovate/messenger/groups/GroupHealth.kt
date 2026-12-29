@@ -89,7 +89,7 @@ object GroupHealth {
     }
 
     fun openIntent(ctx: Context, id: String): Intent = when (id) {
-        "notif", "a11y", "battery" -> PermissionsActivity.intent(ctx, id)      // B16 (SIN-A23)
+        "notif", "a11y", "battery" -> PermissionsActivity.intent(ctx, id)      // B17 (SIN-A23)
         "signin" -> Intent(ctx, SignUpActivity::class.java)
         else -> GroupsActivity.intent(ctx, GroupsActivity.KNOWLEDGE)
     }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-File: test_permissions_b16.py
+File: test_permissions_b17.py
 Purpose: SIN-A23 – static checks of Permissions / Ruhusa (B16).
 What it does: compares the words of the app with the drawing's words, checks both languages, mirrors the order in which
               permissions are asked, and checks that every permission of the manifest that needs a yes has its place.
-Created: 2026-12-29 (B16)
+Created: 2026-12-29 (B17)
 """
 import json, re, sys
 from pathlib import Path
@@ -58,4 +58,4 @@ ok(B.count("Settings.ACTION_ACCESSIBILITY_SETTINGS") == 1 and B.count('openPermi
 for f in (C, A, U): ok("performAction" not in f and "WRITE_SECURE" not in f, "never switches on by itself")
 if bad:
     print("FAILED:"); [print(" -", x) for x in bad]; sys.exit(1)
-print("B16 permissions: all checks passed")
+print("B17 permissions: all checks passed")

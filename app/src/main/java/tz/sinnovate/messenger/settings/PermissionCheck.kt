@@ -6,7 +6,7 @@
  *               one page each, the short questions together, installing updates last. page() gives the Android page to open.
  *               The app can only open these pages; the user switches everything on himself.
  *               Android does not tell an app whether its lock is open, so the user's own answer is kept (lockOpen).
- * Created: 2026-12-29 (B16)
+ * Created: 2026-12-29 (B17)
  */
 package tz.sinnovate.messenger
 

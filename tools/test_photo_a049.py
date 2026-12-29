@@ -41,7 +41,7 @@ ok("prefs.livePhotos" in L and "Let the AI see photos in live messages" in L, "e
 ok("photoStatusLine" in F and "Open photo permission settings" in F and 'openPermission("photos")' in F
    and "Open WhatsApp" in F, "Quick actions status + one-tap fixes")
 ok('"photo_status" to' in H and H.count('"photo_status"') == 2, "help text + title")
-ok("Only the photos you selected" in S and "permissionRequest()" in S, "settings card explains partial access")
+ok("Only the photos you selected" in S and 'openOne(this, "photos")' in S, "settings card explains partial access")
 
 # ---- screenshot fallback ----
 ok("takeScreenshot(" in A and "SDK_INT < 30" in A and "wrapHardwareBuffer" in A, "takeScreenshot, Android 11+")

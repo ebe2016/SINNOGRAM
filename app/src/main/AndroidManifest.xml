@@ -258,7 +258,7 @@
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- B16 (SIN-A23): Permissions / Ruhusa – one question, then one page after another -->
+        <!-- B17 (SIN-A23): Permissions / Ruhusa – one question, then one page after another -->
         <activity
             android:name=".PermissionsActivity"
             android:exported="false"

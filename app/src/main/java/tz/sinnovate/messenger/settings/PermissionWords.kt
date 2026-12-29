@@ -3,8 +3,8 @@
  * Purpose: SIN-A23 – every word of the part Permissions / Ruhusa, in English and Kiswahili.
  * What it does: Holds the names and reasons of the ten permissions, the lines "where to press" of each Android page, and the
  *               words on the buttons. The same words stand in the drawing (docs/design/src/permissions_words.json);
- *               tools/test_permissions_b16.py checks that the two agree. Words between quotation marks are Android's own.
- * Created: 2026-12-29 (B16)
+ *               tools/test_permissions_b17.py checks that the two agree. Words between quotation marks are Android's own.
+ * Created: 2026-12-29 (B17)
  */
 package tz.sinnovate.messenger
 

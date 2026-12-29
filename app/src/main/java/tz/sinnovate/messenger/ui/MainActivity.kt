@@ -130,7 +130,7 @@ class MainActivity : LookActivity() {
     private fun afterFirstRun() {
         if (isFinishing || firstRunShowing || backupBusy) return
         if (!maybeOfferSignUp()) {
-            // B16 (SIN-A23): the one question about permissions comes first, once; Check setup stays as it was
+            // B17 (SIN-A23): the one question about permissions comes first, once; Check setup stays as it was
             if (intent?.getBooleanExtra(SetupScanUi.EXTRA_MANUAL, false) != true && PermissionsActivity.offerOnce(this)) return
             SetupScanUi.onOpen(this)
         }

@@ -141,7 +141,7 @@ class ScreenWalkTest {
         open(NavShell.TAB_HOME); tapWords("Quick actions"); shot("quick-actions", "Create post")
         // B14 (SIN-A21): the three lines open the side menu, with the two tools near its top
         open(NavShell.TAB_HOME); tapWords("Menu: tools"); shot("side-menu", "WhatsApp group info", "Link tools", "Everything else", "Officer list")
-        // B16 (SIN-A23): Permissions / Ruhusa; Android's own pages are not opened here
+        // B17 (SIN-A23): Permissions / Ruhusa; Android's own pages are not opened here
         PermissionsActivity.openRest(ctx); shot("permissions-step", "Step 1 of", "Open Android's lock", "Where to press", "Skip this one", "Open the page")
         tapWords("Skip this one"); shot("permissions-step-2", "Step 2 of")
         ins.runOnMainSync { App.top!!.finish() }

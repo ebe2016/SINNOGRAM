@@ -6119,7 +6119,7 @@ class FloatingBubble(
         if (!InfoMode.on) SwipeRevealRow.closeOpen()
     }
 
-    // B16 (SIN-A23): one way to every permission: why, where to press, then Android's page
+    // B17 (SIN-A23): one way to every permission: why, where to press, then Android's page
     private fun openPermission(id: String) = openApp { if (!PermissionsActivity.openOne(host, id)) toast("Open Settings and look for SINNOGRAM") }
     private fun openOverlaySettings() = openPermission("overlay")
     private fun openUsageSettings() = openPermission("usage")

@@ -4,7 +4,7 @@
  * What it does: Phone permissions, customers waiting / unanswered, a current-rules
  *               summary, the activity log, a compact update-ready banner, the Cloud API
  *               mode line and the AI provider picker. Search finds each section by tag.
- *               B16 (SIN-A23): the permissions come from PermissionsUi.
+ *               B17 (SIN-A23): the permissions come from PermissionsUi.
  */
 package tz.sinnovate.messenger
 
@@ -42,7 +42,7 @@ object AppInfoCards {
         UpdateProgress.attachUi(act, card, install)
     }
 
-    // B16 (SIN-A23): the part Permissions / Ruhusa: every permission with On or its button
+    // B17 (SIN-A23): the part Permissions / Ruhusa: every permission with On or its button
     fun addPermissions(act: Activity, parent: LinearLayout, changed: () -> Unit) {
         val perm = UiKit.card(act)
         perm.tag = "permissions"

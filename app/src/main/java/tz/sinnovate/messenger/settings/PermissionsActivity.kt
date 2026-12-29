@@ -7,7 +7,7 @@
  *               still off the page says so and offers Android's lock (Allow restricted settings) first. END says what is on.
  *               openOne() is the short way from a feature or from Settings and goes back there. The question comes up by
  *               itself once only. Nothing is ever switched on by the app: Android lets only the user do that.
- * Created: 2026-12-29 (B16)
+ * Created: 2026-12-29 (B17)
  */
 package tz.sinnovate.messenger
 

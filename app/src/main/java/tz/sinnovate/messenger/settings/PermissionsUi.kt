@@ -5,7 +5,7 @@
  * What it does: fill() draws the part in Settings: title, one line, how many are on, "Switch on the rest", and every
  *               permission with On or its button. needCard() says which permission is missing and leads straight to it.
  *               language() is the small switch EN | SW of this part only.
- * Created: 2026-12-29 (B16)
+ * Created: 2026-12-29 (B17)
  */
 package tz.sinnovate.messenger
 
