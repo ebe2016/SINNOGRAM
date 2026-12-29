@@ -141,4 +141,4 @@ SIN-A20.09 (610)|B17|Link fupi kwa kila mtumiaji, kwa kuingia na email yake|LEFT
 SIN-A20.10 (608)|B17|Tabu SINNOGRAM kwenye svt.ac.tz/tools.html|LEFT Mchoro SINNOGRAM_TOOLS_ver001 unasubiri ndiyo yake
 SIN-A20.11 (658)|B17|Dodoso lifunguke ndani ya SINNOGRAM|LEFT Lilikuwa swali tu; hajaamua
 SIN-A26 (630)|B17|SINNONOTE kama OneNote: picha, alama, namba yenyewe, done au not done (namba SIN-A23 ya mchoro imeshachukuliwa na ruhusa)|LEFT Mchoro SINNONOTE_REQUIREMENTS_ver003 unasubiri ndiyo yake
-SIN-A27|B17|WhatsApp CRM ya Sinnovate (19:53)|LEFT Imetajwa tu; mchoro SINNOGRAM_CRM_ver001 unasubiri ndiyo yake
+SIN-A27|B17|WhatsApp CRM ya Sinnovate (19:53)|LEFT Imetajwa tu; mchoro SINNOGRAM_CRM_ver001 (29 Des) unasubiri ndiyo yake
