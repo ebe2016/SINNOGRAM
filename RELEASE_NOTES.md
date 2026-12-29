@@ -5,7 +5,8 @@ If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap 
 Requirements: SIN-A22.01 (asked by Ismail on 29 Dec 2026, 18:33 EAT) and SIN-A19.01 (18:38 EAT), both by voice.
 
 What is new:
-- WhatsApp group info: a bar of SINNOGRAM stands at the bottom of WhatsApp. It says what to press; on Group info it has the button Read this group; while it reads it counts the people; then Check the list brings you back. Stop ends it.
+- WhatsApp group info: a bar of SINNOGRAM stands at the bottom of WhatsApp. When you open a group it shows its name with ✓ Read it and ✕ Not this one. Nothing is read before ✓.
+- After ✓ SINNOGRAM opens Group info by itself and counts the people while it reads; then Check the list brings you back. Stop ends it.
 - It scrolls the list by itself and reads only the Group info screen: names from the chats list or an open chat no longer slip in.
 - The list can go straight to the questionnaire of company registration, or be copied with one press. Send to SVT and Share another way are still there.
 - The button Read the open Group info is gone: it could not see WhatsApp while SINNOGRAM was in front. The bar takes its place.

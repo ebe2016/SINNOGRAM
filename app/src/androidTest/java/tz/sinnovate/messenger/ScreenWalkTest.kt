@@ -170,7 +170,7 @@ class ScreenWalkTest {
             GroupReadBar.Step.values().forEach { st -> all.addView(GroupReadBar.view(a, st, if (st == GroupReadBar.Step.DONE) 34 else 14, "Test Group", {}, {}, {}), android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = 40 }) }
             a.setContentView(all)
         }
-        shot("group-read-bar", "Step 1: open the group", "Read this group", "Reading… 14 people so far", "Finished: 34 people in Test Group", "Check the list", "Stop")
+        shot("group-read-bar", "Open the group you want", "You chose: Test Group", "Read it", "Not this one", "Reading Test Group… 14 people so far", "Finished: 34 people in Test Group", "Check the list", "Stop")
         ins.runOnMainSync { App.top!!.finish() }
         open(NavShell.TAB_HOME); tapWords("Profile"); shot("profile-menu", "All modules", "Settings for this screen", "Half screen")
         ProjectThreadActivity.open(ctx, "ERMS", "ERM-ASG-1"); shot("thread", "Minutes, ERM-X01", "You, to approve", "Approve", "Write an answer", "Reject")

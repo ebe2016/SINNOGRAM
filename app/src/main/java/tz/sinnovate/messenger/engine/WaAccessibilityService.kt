@@ -113,14 +113,7 @@ class WaAccessibilityService : AccessibilityService() {
         // IN-186 / IN-188: WhatsApp group info reads only after this visit's consent, and only WhatsApp / WhatsApp Business
         if (GroupReadSession.reading && (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED ||
                 type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)) {
-            val wpkg = e.packageName?.toString()
-            if (GroupMemberReader.scoped(wpkg)) {
-                try {
-                    GroupMemberReader.harvest(this)?.let { snap ->
-                        GroupReadSession.replaceAll(snap.groupName, GroupContacts.fillMissing(applicationContext, snap.members))
-                    }
-                } catch (_: Exception) { }
-            }
+            // B16: nothing is read here any more; reading begins only when the person presses the tick on the bar
             // B16 (SIN-A19.01): the bar over WhatsApp says what to do and what is being read
             try { GroupReadBar.look(this, type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) } catch (_: Exception) { }
         }

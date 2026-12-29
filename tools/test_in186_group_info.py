@@ -144,7 +144,7 @@ ok("Add from phone contacts" in UI and "Type name and number" in UI, "manual fal
 ok("getSharedPreferences" not in SES and "Prefs" not in SES, "session is not stored in Prefs")
 ok("http" not in SES.lower() and "Supabase" not in SES and "LogSync" not in SES, "session never uploads")
 ok("com.whatsapp" in READ or "WaListenerService.WA" in READ, "reader is scoped to WhatsApp packages")
-ok("GroupReadSession.reading" in A11Y and "GroupMemberReader.scoped" in A11Y, "accessibility reads only during a consented visit")
+ok("GroupReadSession.reading" in A11Y and "harvest" not in A11Y, "the service itself reads no people; only the tick on the bar does")
 ok("READ_CONTACTS" in MAN, "contacts permission already declared")
 ok('android:name=".GroupReadActivity"' in MAN and 'android:exported="false"' in MAN.split("GroupReadActivity")[1][:200],
    "screen is private to the app")
@@ -175,7 +175,8 @@ ok('android:exported="true"' in door and 'android:scheme="sinnogram"' in door an
 BAR = strip(rd("groups/GroupReadBar.kt"))
 ok("TYPE_ACCESSIBILITY_OVERLAY" in BAR and "!GroupReadSession.consented || !GroupReadSession.reading" in BAR, "the bar shows only on a consented visit")
 ok("svc.whatsAppRoot() == null" in BAR, "the bar stands over WhatsApp only")
-for s in ("Read this group", "Check the list", "Stop", "Do not touch the screen"): ok(s in BAR, "the bar says: " + s)
+for s in ("You chose: ", "✓ Read it", "✕ Not this one", "Check the list", "Stop", "Do not touch the screen"): ok(s in BAR, "the bar says: " + s)
+ok(BAR.count("GroupMemberReader.readAll") == 1 and "readAll" in BAR.split("fun read(")[1], "people are read only after the tick")
 ok("GroupReadBar.look(this" in A11Y, "the service moves the bar")
 ok(READ.index("if (otherScreen(svc, root)) return null") < READ.index("collectNamedRows(root, pkg, rows)"), "the chats list and an open chat are never read")
 ok("conversations_row_contact_name" not in READ.split("fun collectNamedRows")[1], "no names from the chats list")

@@ -149,7 +149,7 @@ class GroupReadActivity : LookActivity() {
 
     private fun collect() {
         val c = UiKit.screen(this, TITLE, onGear = null, onBack = { GroupReadSession.clear(); finish() }, showGear = false)
-        c.addView(words("1. Press Open WhatsApp and open the group.\n2. Press the name of the group at the top.\n3. A bar of SINNOGRAM stands at the bottom of WhatsApp: press Read this group. It counts the people while it reads.\n4. Press Check the list. You come back here.", -0.5f, Look.sub))
+        c.addView(words("1. Press Open WhatsApp and open the group.\n2. A bar of SINNOGRAM at the bottom of WhatsApp shows the name of the group you chose. Press ✓ to read it, or ✕ if it is the wrong one. Nothing is read before ✓.\n3. It counts the people while it reads: the group's name, and the names and numbers.\n4. Press Check the list. You come back here.", -0.5f, Look.sub))
         c.addView(UiKit.button(this, "Open WhatsApp", true) { openWhatsApp(WaListenerService.WA) })
         c.addView(UiKit.button(this, "Open WhatsApp Business", false) { openWhatsApp(WaListenerService.WAB) })
         if (WaAccessibilityService.instance == null) {

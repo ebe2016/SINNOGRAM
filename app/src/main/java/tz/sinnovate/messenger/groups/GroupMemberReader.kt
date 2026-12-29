@@ -32,6 +32,28 @@ object GroupMemberReader {
         return !otherScreen(svc, root) && GroupReadParse.looksLikeGroupInfo(svc.screenWords())
     }
 
+    // The name of the chat or group in sight: from the top of an open chat, or from Group info. Empty on every other screen.
+    fun nameInSight(svc: WaAccessibilityService): String {
+        val root = svc.whatsAppRoot() ?: return ""
+        if (svc.findIds(root, "conversations_row_contact_name").any { it.isVisibleToUser }) return ""
+        val info = onGroupInfo(svc)
+        for (id in if (info) listOf("group_title", "conversation_contact_name", "title") else listOf("conversation_contact_name")) {
+            val t = svc.findIds(root, id).firstOrNull { it.isVisibleToUser }?.text?.toString()?.trim().orEmpty()
+            if (t.isNotEmpty() && !GroupReadParse.skipLabel(t)) return t
+        }
+        return if (info) GroupReadSession.groupName.ifBlank { "this group" } else ""
+    }
+
+    // After the tick: from the open chat to its Group info, by pressing the name at the top. True when Group info is there.
+    fun openInfo(svc: WaAccessibilityService): Boolean {
+        if (onGroupInfo(svc)) return true
+        val root = svc.whatsAppRoot() ?: return false
+        val top = svc.findIds(root, "conversation_contact_name").firstOrNull { it.isVisibleToUser } ?: return false
+        if (!svc.clickNode(top)) return false
+        for (i in 0 until 12) { pause(300); if (onGroupInfo(svc)) { pause(400); return true } }
+        return false
+    }
+
     @Volatile private var inside = false   // readAll began on Group info: the page "View all" belongs to it
 
     fun harvest(svc: WaAccessibilityService): GroupReadParse.Snapshot? {
