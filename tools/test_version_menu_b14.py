@@ -22,6 +22,8 @@ ok(d.index("prefs.locked") < d.index('menuHeading("Tools")'), "a locked app show
 for k in ("drawer_quick", "drawer_officer", "drawer_waiting", "drawer_group", "drawer_send", "drawer_knowledge", "drawer_biz_intake",
           "drawer_minutes_inbox", "header_profile", "drawer_settings", "drawer_check_setup", "drawer_help", "drawer_about"):
     ok(d.count('"%s"' % k) == 1, "still in the side menu: " + k)
+r = b[b.index("private fun renderTools("):b.index("private fun navTap(")]
+ok('"drawer_link_tools"' in r and '"drawer_group_info"' in r, "the page Tools has both tools")
 s = rd("settings/SettingsActivity.kt")
 ok(s.index("SINNOGRAM version ") < s.index("viewsUi.attach(c, empty)") and s.index('mark(app, "app_settings")') < s.index("SINNOGRAM version "), "Settings ends with the version")
 if bad:

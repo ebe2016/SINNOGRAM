@@ -133,12 +133,14 @@ class ScreenWalkTest {
         open(NavShell.TAB_WAITING); shot("chats-customers", "Customers", "Projects", "General", "Nobody is waiting")
         tapWords("Projects (4)"); shot("chats-projects", "Open project", "Take the example key out of the code")
         tapWords("General (1)"); shot("chats-general", "Agree one colour for every app")
-        open(NavShell.TOOLS); shot("tools", "Train AI", "Posts", "Audience", "Images", "Apps", "SVT app", "Group knowledge", "Group replies", "Group check", "SINNONOTE", "Knowledge and courses", "Daily stats", "App settings")
+        open(NavShell.TOOLS); shot("tools", "Train AI", "Posts", "Audience", "Images", "Apps", "SVT app", "Group knowledge", "Group replies", "Group check", "SINNONOTE", "Knowledge and courses", "Daily stats", "App settings", "Link tools", "WhatsApp group info")
         tapWords("Train AI"); shot("train-ai")
         ins.runOnMainSync { App.top!!.onBackPressed() }; shot("back-to-tools", "Group check")
         listOf(NavShell.POSTS, NavShell.AUDIENCE, NavShell.IMAGES, NavShell.COLLECTION, NavShell.TAB_QUICK, NavShell.TAB_OFFICER, NavShell.TAB_HANDLED, NavShell.TAB_LEADS)
             .forEach { open(it); shot(it) }
         open(NavShell.TAB_HOME); tapWords("Quick actions"); shot("quick-actions", "Create post")
+        // B14 (SIN-A21): the three lines open the side menu, with the two tools near its top
+        open(NavShell.TAB_HOME); tapWords("Menu: tools"); shot("side-menu", "WhatsApp group info", "Link tools", "Everything else", "Officer list")
         open(NavShell.TAB_HOME); tapWords("Profile"); shot("profile-menu", "All modules", "Settings for this screen", "Half screen")
         ProjectThreadActivity.open(ctx, "ERMS", "ERM-ASG-1"); shot("thread", "Minutes, ERM-X01", "You, to approve", "Approve", "Write an answer", "Reject")
         tapWords("Approve"); shot("thread-confirm")
@@ -150,7 +152,7 @@ class ScreenWalkTest {
         show(board())
         ProjectThreadActivity.open(ctx, "SIN", "SIN-ASG-2"); shot("thread-answered", "Go ahead with step one.", "Claude")
         ProjectConnectActivity.open(ctx); shot("connect", "Paste the connection code")
-        SettingsActivity.open(ctx, "text", ""); shot("settings", "Light or dark", "Top bar")
+        SettingsActivity.open(ctx, "text", ""); shot("settings", "Light or dark", "Top bar", "SINNOGRAM version B")
         for (s in listOf(Look.TOP_WHITE, Look.TOP_GREY, Look.TOP_TEAL)) {
             ins.runOnMainSync { Prefs(ctx).topStyle = s; Look.sync(ctx); App.top!!.finish() }
             open(NavShell.TAB_HOME); shot("home-top-$s", "Hello, Test", "RESULTS")
