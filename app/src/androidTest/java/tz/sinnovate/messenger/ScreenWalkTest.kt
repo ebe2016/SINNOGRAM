@@ -205,11 +205,17 @@ class ScreenWalkTest {
         // B17 (SIN-A25): the state and the three dots of an AI key; made-up key, nothing is sent
         ins.runOnMainSync { Prefs(ctx).setApiKey("claude", "made-up-key-for-the-test"); AiUsage.saw("claude", "made-up-key-for-the-test", AiUsage.State.CREDIT); Prefs(ctx).setApiKey("openai", "made-up-key-number-two"); AiUsage.saw("openai", "made-up-key-number-two", AiUsage.State.OK) }
         SettingsActivity.open(ctx, "ai_provider", ""); shot("ai-keys", "Connected: it works", "Out of credit", "Disconnected: no key is saved", "Last check:")
+        ins.runOnMainSync {
+            fun look(v: View, d: Int) { if (v is android.widget.Button && v.isShown) { val g = android.graphics.Rect(); val on = v.getGlobalVisibleRect(g); if (on) println("BUTTON ${v.text} $g alpha=${v.alpha} z=${v.z} ty=${v.translationY} bg=${v.background?.alpha} fg=${v.foreground}") }
+                if (v is ViewGroup) for (k in 0 until v.childCount) look(v.getChildAt(k), d + 1) }
+            look(App.top!!.window.decorView, 0)
+            App.top!!.window.decorView.findViewWithTag<View>("sinno_scroll")?.scrollBy(0, 40)
+        }
+        Thread.sleep(1500); shot("ai-keys-again", "Connect with this key")
         tapWords("More for OpenAI"); shot("ai-key-dots")
-        ins.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); Thread.sleep(500)
         ins.runOnMainSync {
             assertTrue(AiKeyMenu.usageWords(AiUsage.Sum(3, 40, 2, 0L, "2026-12-29"), Prefs(ctx)).contains("Last 30 days: 40 calls, 2 of them failed"))
-            ProviderConnect.disconnect(ctx, "claude"); ProviderConnect.disconnect(ctx, "openai"); App.top!!.finish()
+            ProviderConnect.disconnect(ctx, "claude"); ProviderConnect.disconnect(ctx, "openai"); App.top?.finish()
         }
         // A100: decisions are written in the sheet while the app cannot prove the owner
         ins.runOnMainSync { App.top!!.finish() }

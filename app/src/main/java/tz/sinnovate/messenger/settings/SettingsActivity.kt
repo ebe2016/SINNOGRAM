@@ -326,7 +326,7 @@ class SettingsActivity : LookActivity() {
         searchBar?.let { top.addView(it) }
         // B17 (SIN-A24): after a sentence was pressed, one press brings the results back
         backToResults = UiKit.button(this, "", primary = false) { showResultsAgain() }.apply { visibility = if (lastFind.isBlank()) android.view.View.GONE else android.view.View.VISIBLE; text = "‹ Back to results: “$lastFind”" }
-        top.addView(backToResults)
+        top.addView(backToResults, android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(UiKit.dp(this@SettingsActivity, 16), UiKit.dp(this@SettingsActivity, 2), UiKit.dp(this@SettingsActivity, 16), 0) })
         top.addView(viewsUi.bar())
         val c = UiKit.screen(this, TabSettings.title(filterArg), onGear = null, onBack = { onBackPressed() },
             extraTop = top, showGear = false)
