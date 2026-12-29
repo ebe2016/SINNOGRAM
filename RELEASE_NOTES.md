@@ -1,3 +1,23 @@
+B13 – Link tools: a short name for any long link, and a page of links (SIN-A20).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: SIN-A20 (asked by Ismail on 29 Dec 2026, 09:18 to 09:25 EAT, by voice: a service in SINNOGRAM that shortens any long link and gives it a name, with the link's name and the message chosen by the user, and a "link tree"; address link.svt.ac.tz).
+
+What is new:
+- The side menu, under Messages › Tools, and the Chats screen have a new line: Link tools.
+- Shorten a link: paste any long link (a Google form, a web app, a video), type a name, write the message. You get a short link such as link.svt.ac.tz/kampuni. Whoever presses it lands on the long link.
+- Make a page of links: one name opens a page with a title and up to 30 links, each with its own words.
+- The message is yours: {link} marks where the short link goes. Share opens WhatsApp or any other app; Copy takes the short link alone.
+- Your links are listed. Each one can be shared again, changed (the name stays, the long link behind it changes) or deleted.
+- From any app: Share a link, choose "Shorten with SINNOGRAM", and the long link is already filled in.
+- A name already in use is refused. Only web links (http, https) are kept.
+- Set up, once: the address of your link server and its code. The code is kept with the other keys on this phone and is not part of a backup.
+- The link server is your own: the files are in server/links/ (index.php, .htaccess, config.sample.php), guide in docs/LINK_SERVER_SETUP.md. Until it is on the web and the code is pasted, Link tools opens on Set up and saves nothing.
+- New tests tools/test_link_tool_b13.py (it also runs the server with made-up links when php is installed); nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over B12. The release file is SINNOGRAM_B13.apk (exactly one APK).
+
 B12 – WhatsApp group info: read a group and send it to SVT (SIN-A19).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

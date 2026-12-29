@@ -79,6 +79,8 @@ object SearchIndex {
         Place("Group check", "Settings › Group check", "👥", "settings:group", "whatsapp group invite joined add"),
         Place("WhatsApp group info", "App › Messages › Tools › WhatsApp group info", "👥", "screen:group_info",
             "whatsapp group info members share sandwich menu consent chats"),
+        Place("Link tools", "App › Messages › Tools › Link tools", "🔗", "screen:link_tools",
+            "short link shorten url name link tree page of links share google form"),
         Place("AI jobs", "Settings › AI jobs", "🧠", "settings:ai_jobs", "follow up course answers officer hand over"),
         Place("AI setup", "Settings › AI setup", "🔑", "settings:ai", "chatgpt openai claude gemini api key provider connect")
     )

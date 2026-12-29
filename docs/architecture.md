@@ -101,6 +101,7 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `groups/GroupMemberReader.kt` | — | IN-186 – read Group info through Accessibility, WhatsApp and WhatsApp Business only. |
 | `groups/GroupReadActivity.kt` | — | IN-186 / IN-188 – WhatsApp group info: consent, read or type, review, share. |
 | `groups/SvtLink.kt` | — | B12 – the address of SVT's "Add a WhatsApp group" with the checked list after the # sign (Send to SVT). |
+- `links/LinkRules.kt`, `links/LinkServer.kt`, `links/LinkToolActivity.kt` (B13, SIN-A20) – Link tools: a short name for any long link and a page of links, kept on the owner's own link server (`server/links/`, guide `docs/LINK_SERVER_SETUP.md`).
 | `groups/GroupInfoLinkActivity.kt` | — | B12 – answers sinnogram://group-info (SVT's button "Open SINNOGRAM"); only opens WhatsApp group info. |
 | `ui/HelpTexts.kt` | 516 | Short plain-English explanations for Info mode (the shared 'i' control). |
 | `overlay/HomeLaunch.kt` | 119 | Open SINNOGRAM's main screen from the floating icon, reliably (A024). |

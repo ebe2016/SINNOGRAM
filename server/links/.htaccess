@@ -1,0 +1,8 @@
+# File: server/links/.htaccess  (SINNOGRAM link server, version 1)
+# Purpose: SIN-A20 – every address of this folder is answered by index.php; the code and the data are never served.
+# Created: 2026-12-29 (B13)
+Options -Indexes
+RewriteEngine On
+RewriteRule ^(config\.php|config\.sample\.php|data(/.*)?)$ - [F,L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]
