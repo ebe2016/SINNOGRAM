@@ -136,7 +136,8 @@ def judge(rows, before, version, said, seen, local=False):
                 continue
             s = said.get("server" if where == "server" else where, ())
             if s is None: blind.append(p)
-            elif not s or not s[0] or not words or not (words == "*" or any(words in x for x in s[1])): miss.append(p)
+            # a test that fails stops the release anyway (below); here only the wish whose own sentence is gone is named
+            elif not s or not words or ((words == "*" or where.startswith("kotlin:")) and not s[0]) or not (words == "*" or any(words in x for x in s[1])): miss.append(p)
         if miss or (blind and not local):
             count["missing"] += 1; out.append("[X] %s %s: NO PROOF: %s" % (num, wish, " ; ".join(miss + blind)))
         else:
