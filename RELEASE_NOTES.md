@@ -1,15 +1,18 @@
-IN-186 / IN-188 (not released – feature branch only) – WhatsApp group info.
+B12 – WhatsApp group info: read a group and send it to SVT (SIN-A19).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
 
-Requirement: IN-186 (build approved 29 Dec 2026, 00:33 EAT) and IN-188 (label and placement, 29 Dec 2026, 00:35 and 00:37 EAT). This note is for the branch only. The version stays B11. Nothing is merged, published or deployed.
+Requirement: SIN-A19 (AI Inbox rows 186 and 188: WhatsApp group info, approved by Ismail 29 Dec 2026, 00:33 to 00:37), and his words of 29 Dec 2026, 08:02 to 08:04: a button in SVT that opens SINNOGRAM, "Build that part in Sinnogram quickly. I don't want manual things."
 
 What is new:
-- The side (hamburger) menu has a Messages section, and under it a Tools group with WhatsApp group info. The Chats screen, which already has the side menu, shows the same Tools group.
-- Every visit starts with a consent screen: what will be read, that the list stays on this phone until you share, and that SINNOGRAM uploads nothing.
-- After you agree, WhatsApp opens so you can pick a group. With Accessibility on, SINNOGRAM reads the group name and the member rows visible on Group info. You can always type the group and add members from contacts or by hand.
-- You review and edit the list, then Share opens the Android share sheet. The text is `Group: <name>` then one `<Name> — <number>` line per member.
-- The list is kept in memory only for that visit. New tests: tools/test_in186_group_info.py.
+- The side menu has Messages, and under it Tools with WhatsApp group info. The Chats screen shows the same Tools group.
+- Every visit starts with a consent screen: what will be read, and that the list stays on this phone until you send or share it.
+- After you agree, open WhatsApp, open the group and tap its name. With Accessibility on, SINNOGRAM reads the group name and the member rows of Group info. You can always type the group and add members from contacts or by hand.
+- You check the list, then press Send to SVT. SVT opens on "Add a WhatsApp group" with the name and the people filled in; nothing is saved there until you press Save. "Share another way" opens the Android share sheet as before.
+- SVT's button "Open SINNOGRAM" opens this tool directly (link sinnogram://group-info). The link carries nothing and the consent screen still comes first.
+- The list is kept in memory only for that visit. Tests: tools/test_in186_group_info.py.
+
+Not yet proved on a phone: reading the members of a real group. WhatsApp shows only a name for some people; such a person comes without a number and you write it in.
 
 B11 – SINNONOTE: notes and ideas, by project, and who does them (SIN-A18).
 

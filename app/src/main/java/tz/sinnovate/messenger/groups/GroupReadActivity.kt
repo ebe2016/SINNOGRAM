@@ -6,7 +6,8 @@
  *               WhatsApp so the user can pick a group. While Group info is open and Accessibility is
  *               on, it reads the group name and member rows. Manual fallback is always on the same
  *               flow: type the group name, add members from contacts or by typing name + number.
- *               The user can edit or remove entries, then Share uses the Android share sheet.
+ *               The user can edit or remove entries, then "Send to SVT" (B12) opens SVT's page
+ *               "Add a WhatsApp group" with the list filled in, or Share uses the Android share sheet.
  *               Collected data lives in memory only for this visit.
  * Created: 2026-12-29 (IN-186, IN-188)
  */
@@ -113,7 +114,7 @@ class GroupReadActivity : LookActivity() {
         card.addView(words("What will be read", 0f, bold = true))
         card.addView(words("The WhatsApp group name, and each member's name and WhatsApp number, from the group's Group info screen while that screen is open. If WhatsApp shows a saved contact name instead of a number, SINNOGRAM may look up that name in this phone's contacts.", -0.5f, Look.sub))
         card.addView(words("Where it stays", 0f, bold = true).apply { setPadding(0, dp(10), 0, 0) })
-        card.addView(words("The list stays on this phone until you choose Share. SINNOGRAM does not upload it, does not keep it after you leave this tool, and does not send it to any server.", -0.5f, Look.sub))
+        card.addView(words("The list stays on this phone until you choose Send to SVT or Share. SINNOGRAM does not upload it, does not keep it after you leave this tool, and does not send it to any server.", -0.5f, Look.sub))
         card.addView(words("Nothing is uploaded by SINNOGRAM.", 0f, Look.brandText, true).apply { setPadding(0, dp(8), 0, 0) })
         c.addView(card)
         c.addView(UiKit.button(this, "I agree", true) {
@@ -176,7 +177,13 @@ class GroupReadActivity : LookActivity() {
             c.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
         }
         manualBlock(c)
-        c.addView(UiKit.button(this, "Share", true) {
+        // B12: one press hands the checked list to SVT's page "Add a WhatsApp group"
+        c.addView(UiKit.button(this, "Send to SVT", true) {
+            GroupReadSession.groupName = nameBox.text.toString().trim().ifBlank { GroupReadSession.groupName }
+            sendToSvt()
+        })
+        c.addView(words("SVT opens with the group name and the people filled in. Nothing is saved there until you press Save.", -0.5f, Look.sub))
+        c.addView(UiKit.button(this, "Share another way", false) {
             GroupReadSession.groupName = nameBox.text.toString().trim().ifBlank { GroupReadSession.groupName }
             shareNow()
         })
@@ -321,6 +328,18 @@ class GroupReadActivity : LookActivity() {
         val text = GroupShareFormat.text(group, GroupReadSession.members.toList())
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         try { startActivity(Intent.createChooser(send, "Share")) } catch (_: Exception) { toast("No app can share this text") }
+    }
+
+    // B12: opens SVT (the installed SVT app, or the browser) on "Add a WhatsApp group" with this list.
+    // The list travels after the # sign of the address, which stays on the phone.
+    private fun sendToSvt() {
+        val group = GroupReadSession.groupName.trim()
+        if (group.isEmpty()) { toast("Type the group name first"); return }
+        if (GroupReadSession.members.isEmpty()) { toast("Add at least one member first"); return }
+        val address = SvtLink.address(group, GroupReadSession.members.toList())
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) { toast("Could not open SVT. Use Share another way.") }
     }
 
     private fun loadDemoReview() {

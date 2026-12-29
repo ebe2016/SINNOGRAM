@@ -155,6 +155,22 @@ ok("Amina Test" in UI and "Test Group Arusha" in UI, "debug demo uses fictional 
 for real in ("Ismail", "Sinnovate Institute", "+255743"):
     ok(real not in text, "share fixture stays fictional")
 
+# ---- B12: Send to SVT and the link that SVT's button opens ----
+import base64
+LINK = strip(rd("groups/SvtLink.kt"))
+DOOR = strip(rd("groups/GroupInfoLinkActivity.kt"))
+def pack(s):
+    return base64.urlsafe_b64encode(s.encode("utf-8")).decode().rstrip("=")
+sample = share_text("Test Group Arusha", [("Amina Test", "0700000001"), ("Neema Demo", "")])
+ok(base64.urlsafe_b64decode(pack(sample) + "=" * (-len(pack(sample)) % 4)).decode("utf-8") == sample, "packed text comes back the same")
+ok('BASE = "https://svt-erp.jh.frappe.cloud/svt/support"' in LINK and 'PAGE = "wagnew"' in LINK, "Send to SVT goes to SVT's Add a WhatsApp group only")
+ok('"#"' in LINK and "?" not in LINK.split("fun address")[1], "the list travels after #, never in a query")
+ok("SvtLink.address(" in UI and "Send to SVT" in UI and "Intent.ACTION_VIEW" in UI, "review page has Send to SVT")
+ok("intent" not in DOOR.split("onCreate")[1].replace("Intent", "").lower() or "getStringExtra" not in DOOR, "the link door reads nothing from the link")
+ok("getStringExtra" not in DOOR and ".data" not in DOOR and "GroupReadActivity.open(this)" in DOOR and "finish()" in DOOR, "the link door only opens the tool")
+door = MAN.split('android:name=".GroupInfoLinkActivity"')[1][:700]
+ok('android:exported="true"' in door and 'android:scheme="sinnogram"' in door and 'android:host="group-info"' in door and "BROWSABLE" in door, "sinnogram://group-info is declared")
+
 # Kotlin check when the compiler is installed
 kotlinc = shutil.which("kotlinc")
 if kotlinc:
