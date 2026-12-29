@@ -11,6 +11,7 @@
  *               B14 (SIN-A21): the i button explains every step of every screen; Set up lists its steps and can copy the code.
  *               B15 (SIN-A22): after Save the page says Saved, with Edit, Copy the new link and Share; each link keeps its
  *               own message on this phone; what is being written is kept until it is saved or cleared.
+ *               The list the server gave last stays in sight without internet; only Delete takes a link away.
  * Created: 2026-12-29 (B13)
  */
 package tz.sinnovate.messenger
@@ -63,6 +64,7 @@ class LinkToolActivity : LookActivity() {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         message = prefs.linkMessage
+        rows = LinkServer.kept(this)
         // a long link shared to SINNOGRAM from another app arrives here
         intent?.getStringExtra(Intent.EXTRA_TEXT)?.let { t ->
             val found = t.split(Regex("\\s+")).map { LinkRules.cleanUrl(it) }.firstOrNull { it.isNotEmpty() && it.contains("://") }
@@ -196,6 +198,8 @@ class LinkToolActivity : LookActivity() {
             card.addView(line)
             c.addView(card, gap(8))
         }
+        c.addView(words("A link stays until you delete it yourself. An update or a new installation of SINNOGRAM does not remove it; after a new installation enter the code in Set up and the list comes back.", -1f, Look.sub), gap(12))
+        c.addView(UiKit.button(this, "Set up", false) { page = Page.SETUP; draw() }.tip("lt_steps"))
         stamp(c)
     }
 
@@ -208,7 +212,7 @@ class LinkToolActivity : LookActivity() {
 
     private fun fill(r: LinkServer.Row) {
         blank(r.kind == "tree")
-        name = r.name; replacing = true; message = messageOf(r.name)
+        name = r.name; replacing = true; message = r.message.ifBlank { messageOf(r.name) }
         longLink = r.url; treeTitle = r.title; treeNote = r.note; items.addAll(r.items)
     }
 
@@ -254,7 +258,7 @@ class LinkToolActivity : LookActivity() {
             if (url.isEmpty()) { toast("Paste a web link first, for example https://…"); return@button }
             if (!LinkRules.nameOk(name)) { toast(LinkRules.say("bad_name")); return@button }
             busy = true; draw()
-            LinkServer.saveLink(this, name, url, replacing) { ok, e -> saved(ok, e) }
+            LinkServer.saveLink(this, name, url, message, replacing) { ok, e -> saved(ok, e) }
         }.tip("lt_save"))
         clearForm(c)
         stamp(c)
@@ -276,6 +280,8 @@ class LinkToolActivity : LookActivity() {
 
     private fun saved(ok: Boolean, error: String) {
         busy = false
+        // the keyboard would cover the buttons of the next page
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(window.decorView.windowToken, 0)
         if (isFinishing) return
         if (!ok) { toast(error); draw(); return }
         dropDraft(draftKey())
@@ -329,7 +335,7 @@ class LinkToolActivity : LookActivity() {
             if (!LinkRules.nameOk(name)) { toast(LinkRules.say("bad_name")); return@button }
             if (treeTitle.isEmpty() || items.isEmpty()) { toast(LinkRules.say("bad_page")); return@button }
             busy = true; draw()
-            LinkServer.saveTree(this, name, treeTitle, treeNote, items.toList(), replacing) { ok, e -> saved(ok, e) }
+            LinkServer.saveTree(this, name, treeTitle, treeNote, items.toList(), message, replacing) { ok, e -> saved(ok, e) }
         }.tip("lt_save"))
         clearForm(c)
         stamp(c)
@@ -383,7 +389,7 @@ class LinkToolActivity : LookActivity() {
         val said = ProjectsUi.panel(this)
         said.addView(words(LinkRules.fill(message, doneLink)).apply { setTextIsSelectable(true) })
         c.addView(said, gap(8))
-        c.addView(UiKit.button(this, "Back to Link tools", false) { home() })
+        c.addView(UiKit.button(this, "See all your links", false) { home() })
         stamp(c)
     }
 

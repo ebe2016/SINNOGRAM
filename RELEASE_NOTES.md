@@ -7,8 +7,10 @@ Requirement: SIN-A22 (asked by Ismail on 29 Dec 2026, 15:19 to 15:23 EAT, by voi
 What is new:
 - After Save the page says Saved, with Edit beside it, then Copy the new link and Share.
 - Your message is no longer lost: each short link keeps its own message, and what you are writing stays on the phone until you save it or press Clear and start again.
+- Your links stay in sight without internet, and only Delete takes one away. They live on your link server, so an update or a new installation of SINNOGRAM does not remove them; after a new installation enter the code in Set up. The message is kept on the server too (index.php version 2 must be uploaded for that).
+- The keyboard closes after Save, so it no longer covers Share. A button Set up stands at the end of Link tools.
 - The page Tools begins with Link tools and WhatsApp group info, above Apps. Before, they stood far down, under Messages. Nothing was removed.
-- New test tools/test_link_saved_b15.py; two new settings (link_messages, link_drafts), nothing is renamed.
+- New test tools/test_link_saved_b15.py; three new settings (link_messages, link_rows, link_drafts), nothing is renamed.
 
 Package id and signing key are unchanged, so this installs over B14. The release file is SINNOGRAM_B15.apk (exactly one APK).
 

@@ -499,6 +499,9 @@ class Prefs(ctx: Context) {
     var linkMessages: String
         get() = str("link_messages", "{}")
         set(v) = put("link_messages", v)
+    var linkRows: String
+        get() = str("link_rows", "")
+        set(v) = put("link_rows", v)
     var linkDrafts: String
         get() = str("link_drafts", "{}")
         set(v) = put("link_drafts", v)

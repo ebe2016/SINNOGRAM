@@ -18,6 +18,11 @@ saved = u[u.index("private fun saved("):u.index("private fun drawTree()")]
 ok(saved.index("if (!ok)") < saved.index("dropDraft(draftKey())") < saved.index("replacing = true"), "a refused save keeps the draft; the right draft is dropped")
 ok("keepMessage(name, message)" in saved, "each link keeps its message")
 ok("override fun onPause()" in u and "private fun home() { keepDraft();" in u, "leaving the page keeps what was written")
+s = rd("links/LinkServer.kt")
+php = (S.parents[6] / "server/links/index.php").read_text(encoding="utf-8")
+ok(s.count('.put("message", message)') == 2 and "'message' => $r['message']" in php and "$in['message']" in php, "the message is kept on the server, so it survives a new installation")
+ok("rows = LinkServer.kept(this)" in u and "linkRows = a.toString()" in s, "the list stays in sight without internet")
+ok("hideSoftInputFromWindow" in saved and 'button(this, "Set up"' in u, "the keyboard closes after Save; Set up can be opened again")
 for k in ("name = it", "longLink = it", "message = it", "treeTitle = it", "treeNote = it"): ok(k in u, "typed words are followed: " + k)
 ok('str("link_messages", "{}")' in p and 'str("link_drafts", "{}")' in p, "safe defaults")
 r = b[b.index("private fun renderTools("):b.index("private fun navTap(")]

@@ -20,7 +20,7 @@ import java.util.concurrent.Executors
 
 object LinkServer {
     data class Row(val name: String, val kind: String, val url: String, val title: String, val note: String,
-                   val items: List<Pair<String, String>>)
+                   val items: List<Pair<String, String>>, val message: String = "")
 
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -64,15 +64,15 @@ object LinkServer {
         }
     }
 
-    fun saveLink(ctx: Context, name: String, url: String, replace: Boolean, done: (Boolean, String) -> Unit) =
-        run(ctx, JSONObject().put("do", "save").put("kind", "link").put("name", name).put("url", url).put("replace", replace)) { o, e -> done(o != null, e) }
+    fun saveLink(ctx: Context, name: String, url: String, message: String, replace: Boolean, done: (Boolean, String) -> Unit) =
+        run(ctx, JSONObject().put("do", "save").put("kind", "link").put("name", name).put("url", url).put("message", message).put("replace", replace)) { o, e -> done(o != null, e) }
 
-    fun saveTree(ctx: Context, name: String, title: String, note: String, items: List<Pair<String, String>>, replace: Boolean,
+    fun saveTree(ctx: Context, name: String, title: String, note: String, items: List<Pair<String, String>>, message: String, replace: Boolean,
                  done: (Boolean, String) -> Unit) {
         val arr = JSONArray()
         items.forEach { arr.put(JSONObject().put("label", it.first).put("url", it.second)) }
         run(ctx, JSONObject().put("do", "save").put("kind", "tree").put("name", name).put("title", title).put("note", note)
-            .put("items", arr).put("replace", replace)) { o, e -> done(o != null, e) }
+            .put("items", arr).put("message", message).put("replace", replace)) { o, e -> done(o != null, e) }
     }
 
     fun delete(ctx: Context, name: String, done: (Boolean, String) -> Unit) =
@@ -81,15 +81,23 @@ object LinkServer {
     fun list(ctx: Context, done: (List<Row>?, String) -> Unit) =
         run(ctx, JSONObject().put("do", "list")) { o, e ->
             if (o == null) { done(null, e); return@run }
-            val rows = ArrayList<Row>()
             val a = o.optJSONArray("rows") ?: JSONArray()
+            Prefs(ctx).linkRows = a.toString()
+            done(read(a), "")
+        }
+
+    // B15 (SIN-A22): the last list the server gave, so that the links stay in sight without internet
+    fun kept(ctx: Context): List<Row>? = Prefs(ctx).linkRows.takeIf { it.isNotBlank() }?.let { try { read(JSONArray(it)) } catch (_: Exception) { null } }
+
+    private fun read(a: JSONArray): List<Row> {
+            val rows = ArrayList<Row>()
             for (i in 0 until a.length()) {
                 val r = a.optJSONObject(i) ?: continue
                 val its = ArrayList<Pair<String, String>>()
                 val ia = r.optJSONArray("items") ?: JSONArray()
                 for (k in 0 until ia.length()) ia.optJSONObject(k)?.let { its.add(it.optString("label") to it.optString("url")) }
-                rows.add(Row(r.optString("name"), r.optString("kind", "link"), r.optString("url"), r.optString("title"), r.optString("note"), its))
+                rows.add(Row(r.optString("name"), r.optString("kind", "link"), r.optString("url"), r.optString("title"), r.optString("note"), its, r.optString("message")))
             }
-            done(rows, "")
-        }
+            return rows
+    }
 }
