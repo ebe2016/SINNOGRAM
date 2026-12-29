@@ -1656,6 +1656,8 @@ class SettingsActivity : LookActivity() {
             prefs.setModel(p, m.text.toString())
             true
         })
+        // B17: flat buttons on this card: on the test phone the raised ones were sometimes not painted when the card was opened straight away
+        for (i in 0 until card.childCount) (card.getChildAt(i) as? android.widget.Button)?.let { it.stateListAnimator = null; it.elevation = 0f; it.translationZ = 0f }
         c.addView(card)
     }
 
