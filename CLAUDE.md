@@ -74,3 +74,14 @@ Rules
   what Android allows (muted group, Watch WhatsApp) and tells the rest. Screens: `GroupsActivity.kt`. Keep the two apart.
 - `Prefs.kt` – every setting; `ChatStore.kt` / `LogDb.kt` – chat history and activity log.
 - Full module list with purposes: `docs/architecture.md`.
+
+## Agreed with the owner, and what still waits
+- 29 Dec 2026, 17:51 to 17:54 (by voice, while Android refused Accessibility with "App was denied access"), PERMISSIONS:
+  (1) Settings has a part "Ruhusa" (Permissions): every permission shows on or off, with a button that goes straight to its page. The same button
+  stands where a feature needs the permission, for example reading a group. (2) All permissions are asked in ONE question; after his yes the app leads him
+  from one page to the next and shows where to press. (3) Android lets the app only open the page, never switch it on. For an app from outside the Play Store,
+  Android 13 and later first needs "Allow restricted settings" (App info, three dots): lead there first, with one plain line.
+  Drawn: `docs/design/SINNOGRAM_PERMISSIONS_ver001.html` and `.png` (made by `docs/design/src/permissions_make.py`; the words are in `permissions_words.json`).
+  PROPOSED, WAITING FOR HIS YES. The code is prepared on the branch `claude/permissions`; it does not go to main before his plain yes.
+- RULE FOR EVERY SCREEN (29 Dec 2026, 16:50): every part has a title and one line that says what is done there.
+- Also WAITING FOR HIS YES, build nothing before it (branch `claude/sinnonote-requirements`): `docs/design/SINNONOTE_REQUIREMENTS_ver003.html`, `docs/design/SINNOGRAM_TOOLS_ver001.html`.
