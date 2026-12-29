@@ -1,0 +1,144 @@
+# File: tools/AGREED.txt
+# Purpose: every wish that Ismail and SINNOGRAM agreed on, so that none of them disappears in a later version (his rule, 29 Dec 2026, 20:13).
+# What it does: one line for each wish. tools/release_gate.py looks for its proof and refuses the release while one is missing.
+# Created: 2026-12-29 (from RELEASE_NOTES.md B01 to B17, the Project Checklist and the tracker)
+#
+# number | version | the wish, in Kiswahili | the proof
+#   number   the requirement (SIN-A..) and, in brackets, the row of the Project Checklist
+#   version  where it came in. A line of a LATER version than the app's own waits; it is asked for when the app reaches that version
+#   proof    parts with ; between them, and all of them are needed:
+#              test_x.py: words      a check of tools/test_x.py that has these words and passed
+#              test_x.py: *          the whole test passed (it has no sentences of its own)
+#              kotlin:XCheck: words  the app's REAL Kotlin rule ran and passed (tools/kotlin-checks)
+#              server: words         the REAL link server ran and passed (tools/links_server_check.sh)
+#              walk:screen: words    the emulator opens this screen and must see these words (ScreenWalkTest.kt, run on the pull request)
+#            or LEFT and the reason: agreed or asked, not there yet     or REPLACED and by what
+# RULES: a new wish gets its line AT ONCE, and its check, before it is built. A line is never deleted: it becomes LEFT or REPLACED.
+
+# --- Works underneath every version ---
+SIN-A00.01|A099|Kusasisha app hakupotezi mipangilio, chats wala orodha ya wanaosubiri|test_upgrade_keeps_data.py: *
+SIN-A07.01|B01|Baada ya A099 na A100 jina la toleo ni B01, B02 hadi B99, kisha C01|test_versioning.py: *
+SIN-A07.02a|B02|Check for update inaona toleo jipya hata kwenye A100 na ya zamani|test_top_b02.py: the release tag keeps three digits
+
+# --- The look (B02, B03) ---
+SIN-A07.02b|B02|Kuvuta chini kwa ajili ya update kunashika kwanza, kunafunguka ukisisitiza tu|test_pull_update_a072.py: it sticks: 84 dp of finger
+SIN-A07.02c|B02|Update ikimaliza kuingia, maneno na taarifa yake vinaondoka papo hapo|test_agreed_gaps.py: B02 the update words and the notice go away once installed
+SIN-A07.02d|B02|Mpira unaozunguka kama dunia|REPLACED B03: mpira ni wa SVT app tu, hapa ni kitufe cha bluu chenye jumlisha
+SIN-A07.03a|B03|Hakuna mpira ndani ya SINNOGRAM; kitufe cha haraka ni cha bluu chenye jumlisha|test_top_b02.py: no ball in SINNOGRAM;test_agreed_gaps.py: B03 Quick actions is a round blue button with a plus
+SIN-A07.03b|B03|Juu pana rangi ya bluu iliyotulia, na chaguo tatu nyingine kwenye Settings|test_top_b02.py: muted navy is the first choice;test_top_b02.py: the four agreed styles are in Settings
+SIN-A07.03c|B03|Maneno yanasomeka kwenye kila rangi, mwanga na giza|test_top_b02.py: navy top: light words are readable;test_top_b02.py: warm white top, dark: words are readable;test_projects_a099.py: dark: ink on card
+SIN-A07.03d|B03|Home: kadi ya bluu yenye jina na namba tatu|walk:home: Hello, Test, 0  Reply, 0  Officer, 5  Minutes
+SIN-A07.03e|B03|Home: orodha nne za inbox, miradi na matokeo|walk:home: INBOX, Waiting for reply, Leads (CRM), PROJECTS, RESULTS;test_agreed_gaps.py: B03 Home has the four inbox lists
+SIN-A07.03f|B03|Home inasema kinachohitaji kushughulikiwa kwenye simu hii|test_agreed_gaps.py: B03 Home says what needs attention
+SIN-A07.03g|B03|Chini ya jina panaonekana kama Auto-reply imewashwa; ukigusa unaibadilisha|walk:home: Auto-reply is;test_agreed_gaps.py: B03 a tap on the auto-reply words opens its setting
+SIN-A07.03h|B03|Search ni kitufe juu; kengele ina nukta nyekundu kitu kikikuhitaji|test_agreed_gaps.py: B03 Search is a button at the top;test_agreed_gaps.py: B03 the Bell shows a red dot
+SIN-A07.03i|B03|Train AI, Posts, Audience, Images na SVT app ziko kwenye Tools|walk:tools: Train AI, Posts, Audience, Images, SVT app
+SIN-A07.03j|B03|Mwanga, giza au kama simu, na chaguo linabaki|test_appearance_compat_a099.py: *;walk:settings: Light or dark
+
+# --- Projects, Bell and progress (B04, B05) ---
+SIN-A08.01|A099|Kinachokuhitaji kinatambuliwa kwa kanuni moja, na kinachohitaji uamuzi hakifichwi|kotlin:ProjectBoardCheck: case 0: APPROVE;kotlin:ProjectBoardCheck: never silent about a sheet that was not read
+SIN-A08.06a (56)|B04|Kila mradi unaanza na maendeleo yake: hatua, kazi na tiki ya kijani|walk:project-progress: 25%, 1 of 4 finished, Example design;kotlin:ProjectBoardCheck: how much is finished
+SIN-A08.06b (54)|B04|Chati ya siku (Gantt) pembeni, na mstari mwekundu wa leo|kotlin:ProjectBoardCheck: the chart runs from the first to the last day;test_agreed_gaps.py: B04 a bar for the days and a red line for today
+SIN-A08.06c|B04|Vitufe Everything, Ongoing, Not finished; na nani anafanya|kotlin:ProjectBoardCheck: the buttons, and who does the work;walk:project-who: Build the example and test it on a phone
+SIN-A08.06d|B04|Orodha ya miradi inaonyesha kiasi kilichokwisha|test_agreed_gaps.py: B04 the list of projects shows how much is finished
+SIN-A08.06e (53)|B04|Inasoma tabu ya Project Checklist; haiibadilishi|test_projects_a099.py: the checklist is only read
+SIN-A08.07a (67)|B05|Refresh iko juu ya Projects, kila mradi na kengele, na inasema lini sheet zilisomwa|test_projects_a099.py: Refresh is at the top of every list;walk:bell: Refresh
+SIN-A08.07b (67)|B05|Kazi zako ambazo hazijaisha ziko kwenye kengele na kitufe I finished this|walk:bell: Your assignments 1, I finished this
+SIN-A08.07c (68)|B05|Tiki kutoka simuni inaandika mstari wako tu, mara moja, na tarehe|test_project_approval_a099.py: a tick from the phone finishes only his own row;kotlin:ProjectBoardCheck: a tick finishes his own row and no other
+SIN-A08.07d|B05|Hati mpya ya script ikikosekana, kitufe kinasema Open the checklist|walk:bell-read-only: Open the checklist
+SIN-A08.07e|B05|Code ya kuunganisha inaonekana kama nukta tu, na Disconnect ipo|test_projects_a099.py: the connection screen shows dots, never the code;test_agreed_gaps.py: B05 Connected and Disconnect stand on the connection screen
+SIN-A08.08|A099|Hakuna nakala ya sheet wala siri kwenye simu au GitHub|test_projects_a099.py: no copy of the sheets on the phone;test_projects_a099.py: no link or secret is built into the app
+
+# --- Groups (B06) ---
+SIN-A11.01 (111)|B06|Kusoma makundi hakutumi ujumbe kamwe|test_group_features_b06.py: group knowledge / health never sends (RemoteInput)
+SIN-A11.02 (111)|B06|Kusoma makundi na kujibu makundi ni vitu viwili; kimoja hakiwashi kingine|test_group_features_b06.py: the knowledge screen cannot turn replies on;test_group_features_b06.py: the replies screen cannot turn reading on
+SIN-A11.03|B06|Inahifadhi makundi uliyotiki tu|test_group_features_b06.py: only ticked groups are kept;kotlin:GroupFeaturesCheck: another group is not picked
+SIN-A11.04|B06|Kutafuta ndani ya makundi, na kuongeza ujumbe wa zamani kwa Export chat|test_agreed_gaps.py: B06 search the backup and add older messages
+SIN-A11.05|B06|AI inatumia jibu la kundi baada ya wewe kubonyeza Use it tu|kotlin:GroupFeaturesCheck: nothing reaches the AI before Use it;walk:group-learned: Use it, Leave out
+SIN-A11.06|B06|Majina na namba za simu zinaondolewa kabla AI haijasoma|kotlin:GroupFeaturesCheck: name, numbers and e-mail are out;test_group_features_b06.py: private details are out before the AI reads
+SIN-A10.01|B06|Kila kundi lina chaguo lake: Off, Ask me, By itself|walk:group-replies-off: Reply in groups, Ask me, By itself;test_group_features_b06.py: a group nobody chose for is Off
+SIN-A10.02|B06|Vyote viwili huanza vikiwa vimezimwa|test_group_features_b06.py: both start off;test_group_features_b06.py: off once after the update
+SIN-A11.07 (112)|B06|Kilichozimwa kinawashwa pale Android inaporuhusu, na unaambiwa|test_group_features_b06.py: only the exact word Unmute is tapped;test_agreed_gaps.py: B06 what is off is switched on or told
+SIN-A11.08|B06|Ruhusa ambayo wewe tu unaweza kuitoa: taarifa inafungua ukurasa wake|walk:group-knowledge: Notification access is off, Switch it on;test_agreed_gaps.py: B06 a notice opens the right page
+
+# --- Read aloud and approving (B07, B08) ---
+SIN-A12.01|B07|Shika kitufe kinachoelea: Read the whole screen, na Read a part|test_readaloud_b07.py: two lines in the floating-button menu
+SIN-A12.02|B07|Inasoma kwa mpangilio, juu hadi chini, bila vitufe wala nywila|test_readaloud_b07.py: order and duplicates;test_readaloud_b07.py: no passwords, buttons skipped
+SIN-A12.03|B07|Nyuma, simama, mbele, kasi, funga, Copy na Share|test_readaloud_b07.py: bar has key("⏸";test_readaloud_b07.py: bar has action("⧉ Copy")
+SIN-A12.04|B07|Kiswahili kinasomwa kwa sauti ya Kiswahili simu ikiwa nayo|test_readaloud_b07.py: Swahili detection;test_agreed_gaps.py: B07 the Swahili voice, else the phone's own, and the bar says which
+SIN-A12.05|B07|Reply to this iko kwenye WhatsApp tu|test_readaloud_b07.py: Reply to this only in WhatsApp
+SIN-A13.01|B08|Kukubali kazi kwa kuingia na Google|test_owner_signin_b08.py: sign-in button and the sheet route
+SIN-A13.02|B08|Alama ya kidole au PIN kabla ya kila kuhifadhi|test_owner_signin_b08.py: fingerprint or PIN before every save
+SIN-A13.03|B08|Mwenye code peke yake hawezi kuandika; Google inathibitisha mmiliki|test_project_approval_a099.py: anonymous token holder cannot approve;test_owner_signin_b08.py: audience, issuer, expiry, verified owner
+SIN-A13.04|B08|Kuingia hakuhifadhiwi kwenye simu|test_owner_signin_b08.py: token in memory only
+
+# --- Floating button, message log, notes (B09, B10, B11) ---
+SIN-A14 (218)|B09|Kitufe kinachoelea kinakaa chini ya sehemu ya juu, hakifuniki kengele|test_bubble_tap.py: *
+SIN-A15.01|B10|Kila ujumbe unabaki kwa ukamilifu; uliofutwa una alama Deleted|kotlin:MessageLogCheck: seen again: already marked;walk:message-log: Deleted, seen
+SIN-A15.02|B10|Ujumbe wa mtu mwingine hauwekewi alama kwa kubahatisha|kotlin:MessageLogCheck: another person's message is never marked;kotlin:MessageLogCheck: two could be it: nothing is guessed
+SIN-A15.03|B10|Kutafuta kwa neno, jina au tarehe; na kuona vilivyofutwa tu|test_agreed_gaps.py: B10 search any word, name or date, and only the deleted ones
+SIN-A15.04|B10|Inafunguka kwa alama ya kidole au PIN, na inauliza tena baada ya dakika moja|test_message_log_b10.py: nothing is drawn before the fingerprint;test_agreed_gaps.py: B10 it asks again after a minute away
+SIN-A15.05|B10|Siku 90; au 30, au mwaka mmoja; kufupisha kunauliza kwanza|test_message_log_b10.py: defaults;test_message_log_b10.py: a shorter time asks first
+SIN-A15.06|B10|Hautumwi popote na AI hausomi|test_message_log_b10.py: the log never sends, uploads or asks the AI (http);test_message_log_b10.py: the log stays on this phone
+SIN-A18.01 (269)|B11|SINNONOTE iko kwenye Tools, na kwenye kitufe kinachoelea: Write a note|walk:tools: SINNONOTE;test_sinnonote_b11.py: both ways in
+SIN-A18.02|B11|Kuandika, kusema, mwandiko, picha, kuscan na orodha ya tiki|walk:sinnonote-write: Speak, Handwrite, Tidy up;test_agreed_gaps.py: B11 speak, handwrite, photo, scan and checklist;kotlin:NoteRulesCheck: ticks
+SIN-A18.03|B11|Kila mradi ni daftari lake; unaongeza madaftari na sehemu zako|walk:sinnonote: Notebooks, Needs a project;test_agreed_gaps.py: B11 own notebooks, sections and people
+SIN-A18.04|B11|Kuchagua nani afanye, na Send baada ya alama ya kidole|walk:sinnonote-who: Send to Grok;test_sinnonote_b11.py: one way out, after the fingerprint or PIN
+SIN-A18.05|B11|Tidy up: AI inapanga, wewe unachagua kutumia au kubaki na yako|test_sinnonote_b11.py: the AI reads a note only on Tidy up;test_agreed_gaps.py: B11 Tidy up leaves the choice to him
+SIN-A18.06|B11|Noti haipotei ukitoka, na iko kwenye backup|test_sinnonote_b11.py: a note is kept when the screen is left;test_sinnonote_b11.py: a backup adds notes and drops none
+SIN-A18.07|B11|Kutafuta noti, kushare na kufuta|kotlin:NoteRulesCheck: search;walk:sinnonote-note: Share, Delete
+
+# --- WhatsApp group info (B12, B16) ---
+SIN-A19.02 (555)|B12|Kila mara inaomba ridhaa kabla ya kusoma kundi|test_in186_group_info.py: consent is asked on every visit;walk:group-info-consent: I agree
+SIN-A19.03 (555)|B12|Send to SVT: jina la kundi na watu vinafika vimejazwa|test_in186_group_info.py: review page has Send to SVT;test_in186_group_info.py: packed text comes back the same
+SIN-A19.04 (553)|B12|Kitufe cha SVT kinafungua SINNOGRAM; link haibebi kitu|test_in186_group_info.py: sinnogram://group-info is declared;test_in186_group_info.py: the link door only opens the tool
+SIN-A19.05|B12|Unaweza kuandika mwenyewe au kuchukua kwenye phone book|test_in186_group_info.py: manual fallback
+SIN-A19.06|B12|Orodha haihifadhiwi wala haipakiwi; namba haibuniwi|test_in186_group_info.py: session is not stored in Prefs;test_in186_group_info.py: never invents a number
+SIN-A19.01a (663)|B16|Bar juu ya WhatsApp yenye jina la kundi, tiki na msalaba; inasoma baada ya tiki tu|walk:group-read-bar: You chose: Test Group, Read it, Not this one;test_in186_group_info.py: people are read only after the tick
+SIN-A19.01b (663)|B16|Inaonyesha inasoma na idadi ya watu|walk:group-read-bar: Reading Test Group… 14 people so far, Finished: 34 people in Test Group
+SIN-A19.01c|B16|Majina ya chats nyingine hayaingii|test_in186_group_info.py: the chats list and an open chat are never read
+SIN-A19.01d (628)|B16|Orodha inaenda moja kwa moja kwenye dodoso, au inanakiliwa|test_in186_group_info.py: the list goes to the questionnaire, or is copied
+
+# --- Link tools and the side menu (B13 to B16) ---
+SIN-A20.01 (572)|B13|Kufupisha link yoyote ndefu kwa jina unalochagua|server: save a link;server: redirect;test_link_tool_b13.py: words become a name
+SIN-A20.02 (572)|B13|Ukurasa wa link (link tree): jina moja, link hadi 30|server: page shows the good link;test_agreed_gaps.py: B13 a page holds up to 30 links, each with its own words
+SIN-A20.03 (572)|B13|Ujumbe wako; {link} ni mahali pa link fupi|test_link_tool_b13.py: the link goes where {link} stands
+SIN-A20.04|B13|Jina lililotumika linakataliwa|server: taken name refused
+SIN-A20.05|B13|Kubadilisha na kufuta link; kufuta kunauliza kwanza|server: replace allowed;server: gone after delete;test_link_tool_b13.py: deleting asks first
+SIN-A20.06|B13|Kushare link kutoka app yoyote kuja SINNOGRAM|test_link_tool_b13.py: a link shared from another app can be shortened
+SIN-A20.07|B13|Mtu bila code hawezi kutengeneza wala kuona orodha ya link|server: wrong code refused;server: list needs the code
+SIN-A21.01 (604)|B14|Namba ya toleo kwenye kichwa cha Home|test_version_menu_b14.py: Home shows the version in its heading
+SIN-A21.02 (605)|B14|Namba ya toleo mwisho wa Settings|test_version_menu_b14.py: Settings ends with the version;walk:settings: SINNOGRAM version B
+SIN-A21.03 (606)|B14|Mistari mitatu inafungua side menu yenye Tools karibu na juu|test_version_menu_b14.py: the three lines open the side menu;walk:side-menu: WhatsApp group info, Link tools
+SIN-A21.04 (609)|B14|Maelezo (i) kwa kila hatua ya Link tools, na kunakili code|test_version_menu_b14.py: every step of Link tools has its words;walk:link-tools-setup: Steps, Copy the code
+SIN-A22.02 (612)|B15|Baada ya Save: Saved, Edit, Copy the new link, Share|test_link_saved_b15.py: Saved, Edit, Copy, Share in this order;walk:link-tools-saved: Saved, Edit, Copy the new link, Share
+SIN-A22.03 (613)|B15|Tools imepangwa: Link tools na WhatsApp group info kwanza|test_link_saved_b15.py: Link tools stands first on Tools;walk:tools: Link tools, WhatsApp group info
+SIN-A22.04 (614)|B15|Ujumbe ulioandika haupotei|test_link_saved_b15.py: each link keeps its message;walk:link-tools-kept: Please fill in this example form
+SIN-A22.05 (615)|B15|Link inabaki hadi uifute mwenyewe, hata baada ya kuinstall upya|test_link_saved_b15.py: the message is kept on the server;test_link_saved_b15.py: the list stays in sight without internet
+SIN-A22.01a (657)|B16|Kitufe Saved links kinachofungua na kufunga, kwenye kila ukurasa|test_link_saved_menu_b16.py: the line stands on Home;test_link_saved_menu_b16.py: it opens and closes
+SIN-A22.01b (657)|B16|Kama hakuna link inasema Empty|walk:link-tools-empty: Empty. No link is saved yet
+SIN-A22.01c|B16|Kila link iliyohifadhiwa ina Share, Change na Delete|test_agreed_gaps.py: B16 a saved link has Share, Change and Delete
+
+# --- The leads that a CRM would build on (SIN-A01, released in A089) ---
+SIN-A01.01|A089|Mteja akiuliza kozi, ada au kodi anaingia kwenye Leads; makundi hapana|test_crm_leads_sin175.py: capture runs only for 1-to-1 chats
+SIN-A01.02|A089|Hali ya kila lead: New, Contacted, Enrolled, Lost|test_crm_leads_sin175.py: status order New
+SIN-A01.03|A089|Follow-up inaandikwa na AI, unatuma mwenyewe|test_crm_leads_sin175.py: follow-up is never sent automatically
+SIN-A01.05|A089|Nakala kwenye Google Sheet yako imezimwa hadi uiwashe|test_crm_leads_sin175.py: Sheet copy is off until
+
+# --- B17: built, pull request 41, waits for his yes ---
+SIN-A24 (665)|B17|Search inaonyesha kila sentensi yenye neno, na inakupeleka hapo hapo|test_search_b17.py: a sentence is highlighted and leads to its line;test_search_b17.py: Search settings goes to the line and back
+SIN-A25.01 (666)|B17|Kila AI inasema hali yake: Connected, Disconnected, Expired, Out of credit|test_ai_keys_b17.py: plain words: Key refused or expired;test_ai_keys_b17.py: plain words: Out of credit
+SIN-A25.02 (666)|B17|Kuedit au kunakili key kunafunguliwa kwa alama ya kidole au PIN|test_ai_keys_b17.py: the key opens only after a lock
+SIN-A25.03 (666)|B17|Nukta tatu: hali, matumizi, edit, copy, disconnect|test_ai_keys_b17.py: the three dots
+
+# --- Agreed or asked, not there yet ---
+SIN-A23 (650, 660, 667)|B18|Ruhusa zote kwa swali moja, kisha ukurasa kwa ukurasa|LEFT Msimbo uko tawi claude/permissions; unasubiri ndiyo yako, utakuwa B18. Ukiingia, weka hapa ushahidi wa test_permissions
+SIN-A16|B17|Needs you: orodha ya ujumbe unaokuhitaji, na jibu tayari|LEFT Mchoro ulikubaliwa 28 Des (skrini 1 na 3), haijajengwa
+SIN-A17|B17|Majibu yanayotumwa kwa saa uliyopanga|LEFT Iko kwenye mchoro huo huo wa 28 Des, haijajengwa
+SIN-A22.06|B17|Nukta tatu kwenye link iliyohifadhiwa (18:33)|LEFT Sentensi ilikatika; aseme nini kikae hapo
+SIN-A20.08 (621)|B17|Template za ujumbe unaoenda na link|LEFT Mchoro SINNOGRAM_TOOLS_ver001 unasubiri ndiyo yake
+SIN-A20.09 (610)|B17|Link fupi kwa kila mtumiaji, kwa kuingia na email yake|LEFT Mchoro SINNOGRAM_TOOLS_ver001 unasubiri ndiyo yake
+SIN-A20.10 (608)|B17|Tabu SINNOGRAM kwenye svt.ac.tz/tools.html|LEFT Mchoro SINNOGRAM_TOOLS_ver001 unasubiri ndiyo yake
+SIN-A20.11 (658)|B17|Dodoso lifunguke ndani ya SINNOGRAM|LEFT Lilikuwa swali tu; hajaamua
+SIN-A26 (630)|B17|SINNONOTE kama OneNote: picha, alama, namba yenyewe, done au not done (namba SIN-A23 ya mchoro imeshachukuliwa na ruhusa)|LEFT Mchoro SINNONOTE_REQUIREMENTS_ver003 unasubiri ndiyo yake
+SIN-A27|B17|WhatsApp CRM ya Sinnovate (19:53)|LEFT Imetajwa tu; mchoro SINNOGRAM_CRM_ver001 unasubiri ndiyo yake

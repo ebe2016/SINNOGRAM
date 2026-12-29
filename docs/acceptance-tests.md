@@ -6,7 +6,15 @@
 -->
 # Acceptance and regression tests
 
-Run all of them before every release (CI does not run them; the developer does):
+**The release gate (29 Dec 2026).** `tools/AGREED.txt` holds every agreed wish with its proof. `python3 tools/release_gate.py` runs all
+tests, the real Kotlin rules and the real link server, and says STOP while one proof is missing. GitHub runs it on every pull request and
+before every published build. A new wish gets its line and its check before it is built; a line is never deleted, it becomes `LEFT` or
+`REPLACED` with the reason. On a computer without `kotlinc` add `--local`.
+
+Limits: many proofs read the source, they do not run the app. A `walk:` proof is only the promise that the emulator looks for those words; the
+walk itself runs on the pull request. None of it replaces trying the version on a phone.
+
+Run all of the tests alone:
 
 ```bash
 for t in tools/test_*.py; do python3 "$t" > /dev/null || echo "FAIL $t"; done

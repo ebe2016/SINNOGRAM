@@ -5,6 +5,7 @@
 #               The pictures and the build log go to the branch ci/ui-check so a reviewer can look at them.
 #               It uses no secrets and never publishes an APK.
 # Created: 2026-12-24 (SIN-A08, A099)
+# Changed: 2026-12-29: the release gate runs too; its ticked list is agreed.txt on ci/ui-check.
 # Changed: 2026-12-25 (B01): pull requests also check the B01 version numbering.
 name: Check pull request
 
@@ -59,6 +60,7 @@ jobs:
           git branch -f main origin/main
           bad=0
           for t in tools/test_*.py; do python3 "$t" > /tmp/o 2>&1 || { bad=1; echo "== FAIL $t" >> out/static.txt; tail -15 /tmp/o >> out/static.txt; }; done
+          bash tools/release_gate.sh origin/main > out/agreed.txt 2>&1 || { bad=1; echo "== the release gate says STOP, see agreed.txt" >> out/static.txt; }
           echo "static failures: $bad" >> out/static.txt
           exit $bad
       - name: Build (no release)

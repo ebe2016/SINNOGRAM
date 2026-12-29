@@ -8,6 +8,7 @@
 #               A074: passes SINNOGRAM_FEATURE_URL / SINNOGRAM_FEATURE_TOKEN secrets to the build (Suggest a feature).
 #               A087: passes SINNOGRAM_INSTRUCTION_URL / SINNOGRAM_INSTRUCTION_TOKEN (AI Instruction Register, LRN-01).
 # Created: 2026-12-05
+# Changed: 2026-12-29: the release gate (tools/release_gate.py) runs before the build; no release while a proof is missing.
 # Changed: 2026-12-25 (B01): version names A017-A100, then B01-B99, C01; release notes headings match.
 name: Build APK
 
@@ -24,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2      # the gate compares the list of agreed wishes with the version before
 
       - uses: actions/setup-java@v5
         with:
@@ -58,6 +61,10 @@ jobs:
         run: python3 tools/test_upgrade_keeps_data.py
       - name: Check reference IDs (DOC-01.07)
         run: python3 tools/test_reference_ids_a087.py
+
+      # 29 Dec 2026: nothing that was agreed may disappear. One missing proof in tools/AGREED.txt = no release
+      - name: Release gate (what was agreed is still there)
+        run: bash tools/release_gate.sh HEAD^
 
       # The Android SDK is already installed on GitHub's ubuntu runners (ANDROID_HOME is set)
       - name: Build APK
