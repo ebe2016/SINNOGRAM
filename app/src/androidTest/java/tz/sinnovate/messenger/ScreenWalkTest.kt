@@ -145,8 +145,15 @@ class ScreenWalkTest {
         ins.runOnMainSync { App.top!!.finish() }
         // B15 (SIN-A22): words stay when the page is left; after Save: Saved, Edit, Copy, Share. Made-up server and link, nothing is sent
         ins.runOnMainSync { Prefs(ctx).linkBase = "https://links.invalid"; Prefs(ctx).linkCode = "made-up-code-for-the-test" }
-        LinkToolActivity.open(ctx); shot("link-tools", "Shorten a link", "Your links")
+        LinkToolActivity.open(ctx); shot("link-tools", "Shorten a link", "Saved links")
         val lt = App.top as LinkToolActivity
+        // B16 (SIN-A22.01): Saved links opens and closes; empty says so; a saved one shows its buttons
+        fun saved(rows: List<LinkServer.Row>, open: Boolean) = ins.runOnMainSync {
+            for ((k, v) in listOf("rows" to rows, "listError" to "", "savedOpen" to open)) LinkToolActivity::class.java.getDeclaredField(k).apply { isAccessible = true }.set(lt, v)
+            LinkToolActivity::class.java.getDeclaredMethod("draw").apply { isAccessible = true }.invoke(lt)
+        }
+        saved(emptyList(), true); shot("link-tools-empty", "Saved links (0)", "Empty. No link is saved yet")
+        saved(emptyList(), false); shot("link-tools-closed", "Saved links (0)")
         fun put(field: String, v: String) = LinkToolActivity::class.java.getDeclaredField(field).apply { isAccessible = true }.set(lt, v)
         tapWords("Shorten a link")
         ins.runOnMainSync { put("name", "example-form"); put("longLink", "https://example.org/form"); put("message", "Please fill in this example form: {link} Thank you"); lt.onBackPressed() }
@@ -155,6 +162,16 @@ class ScreenWalkTest {
         shot("link-tools-saved", "links.invalid/example-form", "Saved", "Edit", "Copy the new link", "Share", "Please fill in this example form: https://links.invalid/example-form Thank you")
         tapWords("Edit"); shot("link-tools-edit", "Change a short link", "https://example.org/form", "Please fill in this example form")
         ins.runOnMainSync { lt.finish(); Prefs(ctx).linkCode = ""; Prefs(ctx).linkBase = LinkRules.DEFAULT_BASE }
+        // B16 (SIN-A19.01): the bar that stands over WhatsApp while a group is read, drawn here without WhatsApp; made-up people
+        GroupReadActivity.open(ctx); shot("group-info-consent", "I agree")
+        ins.runOnMainSync {
+            val a = App.top!!
+            val all = android.widget.LinearLayout(a).apply { orientation = android.widget.LinearLayout.VERTICAL }
+            GroupReadBar.Step.values().forEach { st -> all.addView(GroupReadBar.view(a, st, if (st == GroupReadBar.Step.DONE) 34 else 14, "Test Group", {}, {}, {}), android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = 40 }) }
+            a.setContentView(all)
+        }
+        shot("group-read-bar", "Open the group you want", "You chose: Test Group", "Read it", "Not this one", "Reading Test Group… 14 people so far", "Finished: 34 people in Test Group", "Check the list", "Stop")
+        ins.runOnMainSync { App.top!!.finish() }
         open(NavShell.TAB_HOME); tapWords("Profile"); shot("profile-menu", "All modules", "Settings for this screen", "Half screen")
         ProjectThreadActivity.open(ctx, "ERMS", "ERM-ASG-1"); shot("thread", "Minutes, ERM-X01", "You, to approve", "Approve", "Write an answer", "Reject")
         tapWords("Approve"); shot("thread-confirm")

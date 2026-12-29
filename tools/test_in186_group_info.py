@@ -144,7 +144,7 @@ ok("Add from phone contacts" in UI and "Type name and number" in UI, "manual fal
 ok("getSharedPreferences" not in SES and "Prefs" not in SES, "session is not stored in Prefs")
 ok("http" not in SES.lower() and "Supabase" not in SES and "LogSync" not in SES, "session never uploads")
 ok("com.whatsapp" in READ or "WaListenerService.WA" in READ, "reader is scoped to WhatsApp packages")
-ok("GroupReadSession.reading" in A11Y and "GroupMemberReader.scoped" in A11Y, "accessibility reads only during a consented visit")
+ok("GroupReadSession.reading" in A11Y and "harvest" not in A11Y, "the service itself reads no people; only the tick on the bar does")
 ok("READ_CONTACTS" in MAN, "contacts permission already declared")
 ok('android:name=".GroupReadActivity"' in MAN and 'android:exported="false"' in MAN.split("GroupReadActivity")[1][:200],
    "screen is private to the app")
@@ -165,11 +165,23 @@ sample = share_text("Test Group Arusha", [("Amina Test", "0700000001"), ("Neema 
 ok(base64.urlsafe_b64decode(pack(sample) + "=" * (-len(pack(sample)) % 4)).decode("utf-8") == sample, "packed text comes back the same")
 ok('BASE = "https://svt-erp.jh.frappe.cloud/svt/support"' in LINK and 'PAGE = "wagnew"' in LINK, "Send to SVT goes to SVT's Add a WhatsApp group only")
 ok('"#"' in LINK and "?" not in LINK.split("fun address")[1], "the list travels after #, never in a query")
-ok("SvtLink.address(" in UI and "Send to SVT" in UI and "Intent.ACTION_VIEW" in UI, "review page has Send to SVT")
+ok("sendTo(SvtLink::address)" in UI and "Send to SVT" in UI and "Intent.ACTION_VIEW" in UI, "review page has Send to SVT")
 ok("intent" not in DOOR.split("onCreate")[1].replace("Intent", "").lower() or "getStringExtra" not in DOOR, "the link door reads nothing from the link")
 ok("getStringExtra" not in DOOR and ".data" not in DOOR and "GroupReadActivity.open(this)" in DOOR and "finish()" in DOOR, "the link door only opens the tool")
 door = MAN.split('android:name=".GroupInfoLinkActivity"')[1][:700]
 ok('android:exported="true"' in door and 'android:scheme="sinnogram"' in door and 'android:host="group-info"' in door and "BROWSABLE" in door, "sinnogram://group-info is declared")
+
+# ---- B16: the bar over WhatsApp, only Group info is read, and the questionnaire ----
+BAR = strip(rd("groups/GroupReadBar.kt"))
+ok("TYPE_ACCESSIBILITY_OVERLAY" in BAR and "!GroupReadSession.consented || !GroupReadSession.reading" in BAR, "the bar shows only on a consented visit")
+ok("svc.whatsAppRoot() == null" in BAR, "the bar stands over WhatsApp only")
+for s in ("You chose: ", "✓ Read it", "✕ Not this one", "Check the list", "Stop", "Do not touch the screen"): ok(s in BAR, "the bar says: " + s)
+ok(BAR.count("GroupMemberReader.readAll") == 1 and "readAll" in BAR.split("fun read(")[1], "people are read only after the tick")
+ok("GroupReadBar.look(this" in A11Y, "the service moves the bar")
+ok(READ.index("if (otherScreen(svc, root)) return null") < READ.index("collectNamedRows(root, pkg, rows)"), "the chats list and an open chat are never read")
+ok("conversations_row_contact_name" not in READ.split("fun collectNamedRows")[1], "no names from the chats list")
+ok('QUESTIONNAIRE + "#g="' in LINK and "Copy the list" in UI and "sendTo(SvtLink::questionnaire)" in UI, "the list goes to the questionnaire, or is copied")
+ok("tryRead" not in UI, "no button that cannot see WhatsApp")
 
 # Kotlin check when the compiler is installed
 kotlinc = shutil.which("kotlinc")
