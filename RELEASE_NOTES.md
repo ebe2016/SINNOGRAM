@@ -1,3 +1,18 @@
+B17 – Search shows every sentence and goes to it; the state, usage and three dots of each AI key (SIN-A24, SIN-A25).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirements: SIN-A24 (asked by Ismail on 29 Dec 2026, 18:58 EAT) and SIN-A25 (18:59 to 19:00 EAT), both by voice.
+
+What is new:
+- Search: under the name of each place stand all its sentences that have your word, with the word highlighted. Press a sentence and SINNOGRAM goes to that very line and lights it up. The same in the box Search settings, with Back to results.
+- Search SINNOGRAM has a last row that looks for the word in every setting, also in the words on the buttons.
+- AI setup: each AI says its state in plain words: Connected, Disconnected, Key refused or expired, Out of credit, Not tested yet, with the time of the last check.
+- Three dots on each AI: State now, Usage, Edit the key, Copy the key, Disconnect. Edit and Copy ask for your fingerprint or PIN first. A copied key leaves the clipboard after one minute.
+- Usage is what SINNOGRAM counted on this phone. The bill stands with the provider; a button opens its page.
+
+Package id and signing key are unchanged, so this installs over B16. The release file is SINNOGRAM_B17.apk (exactly one APK).
+
 B16 – A bar over WhatsApp while a group is read, and Saved links that opens and closes (SIN-A19.01, SIN-A22.01).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

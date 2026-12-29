@@ -63,7 +63,7 @@ ok("findSave" in SV and '"section_save"' in SV and "save.performClick()" in SV
    and "section_save_dirty" in SV, "Done runs each dirty Save using the dirty tag, not isEnabled")
 ok("Show only unattended" in SV and "prefs.settingsOnlyUnattended" in SV, "only unattended toggle")
 ok("SettingsQuery.matches(q, SettingsQuery.haystack(s.card" in SV and "searching ||" in SV, "search works in every view")
-ok("viewsUi.attach(c, empty)" in SA and "viewsUi.update(searchQuery)" in SA and "views?.let { it.update(q); return }" in SA, "wired into SettingsActivity")
+ok("viewsUi.attach(c, empty)" in SA and "viewsUi.update(searchQuery)" in SA and "it.update(q)" in SA, "wired into SettingsActivity")
 ok("revealSection" in SA and "(act as? SettingsActivity)?.revealSection(tag)" in UK, "scrollToSection brings hidden sections forward")
 for key in ["settings_view", "settings_sort", "settings_only_unattended", "section_done", "deck_nav"]:
     ok(('"%s" to' % key) in HT, "help text missing: " + key)

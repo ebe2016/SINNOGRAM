@@ -8,6 +8,8 @@
  *               Tap a result to go there (SearchNav.go); a "‹ Back to results" chip then brings you back to the same
  *               search. With an empty box it shows your last 10 searches (tap to search again, Clear to forget them).
  *               The search runs in the background, so typing never waits for it.
+ *               B17 (SIN-A24): under each place stand all its sentences that have the word, highlighted; press one to go to that very
+ *               line. The last row looks for the word in everything that stands on the Settings screen.
  * Created: 2026-12-12 (A075)
  */
 package tz.sinnovate.messenger
@@ -39,6 +41,25 @@ class SearchActivity : LookActivity() {
     companion object {
         private const val EX_QUERY = "q"
         @Volatile var lastQuery = ""
+
+        // B17: one sentence of a result; the name of its button or setting stands under it. Also used by the search in Settings.
+        fun lineRow(ctx: Context, text: CharSequence, name: String, onTap: () -> Unit) = LinearLayout(ctx).apply {
+            fun dp(v: Int) = UiKit.dp(ctx, v)
+            orientation = LinearLayout.VERTICAL
+            minimumHeight = dp(44)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(6), dp(8), dp(6))
+            background = GradientDrawable().apply { setColor(Look.card); cornerRadius = dp(10).toFloat(); setStroke(dp(1), Look.stroke) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                .apply { setMargins(dp(24), dp(2), 0, dp(2)) }
+            addView(TextView(ctx).apply { this.text = text; setTextColor(UiKit.INK); setTextSize(TypedValue.COMPLEX_UNIT_SP, UiKit.textSize(ctx) - 1f) })
+            if (name.isNotBlank() && !name.contentEquals(text)) addView(TextView(ctx).apply {
+                this.text = "› $name"; setTextColor(UiKit.MUTED); setTextSize(TypedValue.COMPLEX_UNIT_SP, UiKit.textSize(ctx) - 3f)
+            })
+            isClickable = true; isFocusable = true
+            contentDescription = "$text. $name"
+            setOnClickListener { if (!InfoMode.on) onTap() }
+        }
 
         fun open(ctx: Context, query: String = "") {
             val i = Intent(ctx, SearchActivity::class.java).putExtra(EX_QUERY, query)
@@ -165,8 +186,29 @@ class SearchActivity : LookActivity() {
                     SearchNav.showChip(this, q)
                     finish()
                 })
+                addLines(q, h)
             }
         }
+        list.addView(resultRow("⚙", "Look for “$q” in every setting", "Settings › every section, also the words on the buttons", "search_results") {
+            prefs.searchRecent = SearchRecent.add(prefs.searchRecent, q)
+            SettingsActivity.openWithQuery(this, q)
+            finish()
+        })
+    }
+
+    // B17: every sentence of this place that has the word
+    private fun addLines(q: String, h: SearchIndex.Hit) {
+        val same = SettingsQuery.expand(q)
+        h.lines.take(SearchLines.MAX_PER_PLACE).forEach { l ->
+            list.addView(lineRow(this, SearchLines.mark(l.text, q, same), l.name) {
+                prefs.searchRecent = SearchRecent.add(prefs.searchRecent, q)
+                SearchNav.go(this, h, l)
+                SearchNav.showChip(this, q)
+                finish()
+            })
+        }
+        if (h.lines.size > SearchLines.MAX_PER_PLACE) list.addView(UiKit.label(this,
+            "${h.lines.size - SearchLines.MAX_PER_PLACE} more sentences here. Type one more word to see fewer.", 0.85f, false, UiKit.MUTED))
     }
 
     private fun resultRow(icon: String, title: String, path: String, help: String, onTap: () -> Unit) =

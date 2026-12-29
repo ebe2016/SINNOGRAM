@@ -192,6 +192,25 @@ class ScreenWalkTest {
         }
         ins.runOnMainSync { Prefs(ctx).topStyle = Look.TOP_BLUE; Look.sync(ctx) }
         assertTrue(NavShell.BAR.size == 5)
+        // B17 (SIN-A24): every sentence with the word, under its place; a press goes to that very line
+        SearchActivity.open(ctx, "fingerprint"); Thread.sleep(1500); shot("search-sentences", "Places", "in every setting", "AI setup")
+        ins.runOnMainSync { App.top!!.finish() }
+        SettingsActivity.openWithQuery(ctx, "invite"); Thread.sleep(1200); shot("settings-search", "Settings › Group check", "The sections themselves")
+        ins.runOnMainSync {
+            val box = App.top!!.window.decorView.findViewWithTag<ViewGroup>(SettingsViews.LINES)
+            (0 until box.childCount).map { box.getChildAt(it) }.last { it.hasOnClickListeners() }.performClick()
+        }
+        Thread.sleep(700); shot("settings-line", "Back to results: “invite”")
+        ins.runOnMainSync { App.top!!.finish() }
+        // B17 (SIN-A25): the state and the three dots of an AI key; made-up key, nothing is sent
+        ins.runOnMainSync { Prefs(ctx).setApiKey("claude", "made-up-key-for-the-test"); AiUsage.saw("claude", "made-up-key-for-the-test", AiUsage.State.CREDIT); Prefs(ctx).setApiKey("openai", "made-up-key-number-two"); AiUsage.saw("openai", "made-up-key-number-two", AiUsage.State.OK) }
+        SettingsActivity.open(ctx, "ai_provider", ""); shot("ai-keys", "Connected: it works", "Out of credit", "Disconnected: no key is saved", "Last check:")
+        tapWords("More for OpenAI"); shot("ai-key-dots")
+        ins.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); Thread.sleep(500)
+        ins.runOnMainSync {
+            assertTrue(AiKeyMenu.usageWords(AiUsage.Sum(3, 40, 2, 0L, "2026-12-29"), Prefs(ctx)).contains("Last 30 days: 40 calls, 2 of them failed"))
+            ProviderConnect.disconnect(ctx, "claude"); ProviderConnect.disconnect(ctx, "openai"); App.top!!.finish()
+        }
         // A100: decisions are written in the sheet while the app cannot prove the owner
         ins.runOnMainSync { App.top!!.finish() }
         show(board(), false)

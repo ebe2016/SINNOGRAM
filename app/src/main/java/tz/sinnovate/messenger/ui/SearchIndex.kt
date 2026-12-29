@@ -11,6 +11,7 @@
  *               - Messages: chats whose saved messages contain the words (with a short piece of the message).
  *               - Courses: the live svt.ac.tz courses (number, title, summary).
  *               score() and the matching rules are pure and mirrored by tools/test_search_a075.py.
+ *               B17 (SIN-A24): a place also carries every sentence of its help texts that has the word (SearchLines).
  * Created: 2026-12-12 (A075)
  */
 package tz.sinnovate.messenger
@@ -22,12 +23,13 @@ object SearchIndex {
     const val G_COURSES = "Courses"
     val GROUPS = listOf(G_PLACES, G_CHATS, G_MESSAGES, G_COURSES)
     const val MAX_PER_GROUP = 25
+    const val MAX_PLACES = 60      // B17: no place that has the word is left out
 
     // target kinds: "settings:<section tag>", "tab:<NavShell id>", "screen:<id>", "chat:<chat key>", "url:<link>"
     data class Place(val title: String, val path: String, val icon: String, val target: String, val words: String = "")
 
     data class Hit(val group: String, val icon: String, val title: String, val path: String, val target: String,
-                   val score: Int, val extra: String = "")
+                   val score: Int, val extra: String = "", val lines: List<SearchLines.Line> = emptyList())
 
     // ---------------- the places ----------------
     val PLACES: List<Place> = listOf(
@@ -82,7 +84,10 @@ object SearchIndex {
         Place("Link tools", "App › Messages › Tools › Link tools", "🔗", "screen:link_tools",
             "short link shorten url name link tree page of links share google form"),
         Place("AI jobs", "Settings › AI jobs", "🧠", "settings:ai_jobs", "follow up course answers officer hand over"),
-        Place("AI setup", "Settings › AI setup", "🔑", "settings:ai", "chatgpt openai claude gemini api key provider connect")
+        Place("AI setup", "Settings › AI setup", "🔑", "settings:ai", "chatgpt openai claude gemini api key provider connect"),
+        Place("Group knowledge", "App › Tools › Group knowledge", "👥", "screen:groups", "groups read learn back up knowledge"),
+        Place("Message log", "App › Tools › Message log", "🗒", "screen:message_log", "deleted messages keep every message"),
+        Place("Buttons and bars", "App › On every screen", "☰", SearchLines.EVERYWHERE, "title bar floating panel buttons")
     )
 
     // Help texts whose key starts with this belong to that place (their words make the place findable)
@@ -150,7 +155,7 @@ object SearchIndex {
     fun arrange(hits: List<Hit>): List<Pair<String, List<Hit>>> =
         GROUPS.mapNotNull { g ->
             val list = hits.filter { it.group == g }.sortedWith(compareByDescending<Hit> { it.score }.thenBy { it.title.lowercase() })
-                .take(MAX_PER_GROUP)
+                .take(if (g == G_PLACES) MAX_PLACES else MAX_PER_GROUP)
             if (list.isEmpty()) null else g to list
         }
 
@@ -168,9 +173,12 @@ object SearchIndex {
             val target = HELP_PREFIX.entries.firstOrNull { k.startsWith(it.key) }?.value ?: continue
             helpWords.getOrPut(target) { StringBuilder() }.append(' ').append(HelpTexts.title(k)).append(' ').append(HelpTexts[k] ?: "")
         }
+        val said = SearchLines.fromHelp(q, syn)
+        val told = HashSet<String>()   // two places can open the same section: its sentences stand under the first one
         for (p in PLACES) {
-            val s = score(q, p.title, p.path + " " + p.words + (helpWords[p.target] ?: ""), syn)
-            if (s > 0) hits.add(Hit(G_PLACES, p.icon, p.title, p.path, p.target, s))
+            val lines = if (told.add(p.target)) said[p.target] ?: emptyList() else emptyList()
+            val s = maxOf(score(q, p.title, p.path + " " + p.words + (helpWords[p.target] ?: ""), syn), if (lines.isEmpty()) 0 else 20)
+            if (s > 0 && (p.target != SearchLines.EVERYWHERE || lines.isNotEmpty())) hits.add(Hit(G_PLACES, p.icon, p.title, p.path, p.target, s, lines = lines))
         }
 
         // Chats and contacts; Messages

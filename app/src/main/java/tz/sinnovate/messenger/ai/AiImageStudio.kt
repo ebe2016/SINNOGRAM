@@ -183,7 +183,7 @@ object AiImageStudio {
         val srcB64 = if (sourceFile != null) encodeFileJpegB64(sourceFile, maxPx = 1280) else null
         val body = buildGeminiRequest(prompt, srcB64, "image/jpeg")
         val url = "https://generativelanguage.googleapis.com/v1beta/models/$MODEL_GEMINI_IMAGE:generateContent"
-        val res = postJson(url, mapOf("x-goog-api-key" to key), body)
+        val res = AiUsage.counted(PROVIDER_GEMINI, key) { postJson(url, mapOf("x-goog-api-key" to key), body) }
         val extracted = extractGeminiImage(res)
             ?: throw IOException("Gemini returned text without an image. Try making the prompt more explicit about the visual to draw.")
         val bytes = Base64.decode(extracted.first, Base64.DEFAULT)
@@ -196,7 +196,7 @@ object AiImageStudio {
             throw IOException("OpenAI API key is missing. Connect ChatGPT (OpenAI) in Settings → AI setup first.")
         }
         val body = buildOpenAiGenerationRequest(prompt, MODEL_OPENAI_IMAGE)
-        val res = postJson("https://api.openai.com/v1/images/generations", mapOf("Authorization" to "Bearer $key"), body)
+        val res = AiUsage.counted(PROVIDER_OPENAI, key) { postJson("https://api.openai.com/v1/images/generations", mapOf("Authorization" to "Bearer $key"), body) }
         val bytes = decodeOpenAiResponse(res)
         return GeneratedResult(bytes, "image/png", PROVIDER_OPENAI, MODEL_OPENAI_IMAGE)
     }
@@ -225,12 +225,12 @@ object AiImageStudio {
         baos.write(pngBytes)
         baos.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
 
-        val res = postMultipart(
+        val res = AiUsage.counted(PROVIDER_OPENAI, key) { postMultipart(
             "https://api.openai.com/v1/images/edits",
             mapOf("Authorization" to "Bearer $key"),
             boundary,
             baos.toByteArray()
-        )
+        ) }
         val bytes = decodeOpenAiResponse(res)
         return GeneratedResult(bytes, "image/png", PROVIDER_OPENAI, MODEL_OPENAI_IMAGE)
     }
