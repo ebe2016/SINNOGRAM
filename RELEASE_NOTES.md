@@ -1,3 +1,17 @@
+B15 – Link tools: Saved, Edit and Copy, and your message stays (SIN-A22).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: SIN-A22 (asked by Ismail on 29 Dec 2026, 15:19 to 15:23 EAT, by voice).
+
+What is new:
+- After Save the page says Saved, with Edit beside it, then Copy the new link and Share.
+- Your message is no longer lost: each short link keeps its own message, and what you are writing stays on the phone until you save it or press Clear and start again.
+- The page Tools begins with Link tools and WhatsApp group info, above Apps. Before, they stood far down, under Messages. Nothing was removed.
+- New test tools/test_link_saved_b15.py; two new settings (link_messages, link_drafts), nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over B14. The release file is SINNOGRAM_B15.apk (exactly one APK).
+
 B14 – The version on Home and at the end of Settings, and the side menu with Tools (SIN-A21).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

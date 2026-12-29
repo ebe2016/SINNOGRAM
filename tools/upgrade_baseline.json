@@ -226,7 +226,9 @@
   "last_wait_scan_at",
   "last_wait_scan_line",
   "link_base",
+  "link_drafts",
   "link_message",
+  "link_messages",
   "link_preview_sec",
   "live_photos",
   "locked",
@@ -342,5 +344,5 @@
   "work_days_only"
  ],
  "signing_block_sha256": "5e2fab3b90cc978746eaca9b35c3c3f29bedc5cdc7dc6df24873c9c8dbbc6cdf",
- "version_code": 1012
+ "version_code": 1014
 }

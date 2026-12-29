@@ -495,6 +495,13 @@ class Prefs(ctx: Context) {
     var linkMessage: String
         get() = str("link_message", LinkRules.DEFAULT_MESSAGE)
         set(v) = put("link_message", v.ifBlank { LinkRules.DEFAULT_MESSAGE })
+    // B15 (SIN-A22): the message of each short link (name to words), and what is being written but not saved yet
+    var linkMessages: String
+        get() = str("link_messages", "{}")
+        set(v) = put("link_messages", v)
+    var linkDrafts: String
+        get() = str("link_drafts", "{}")
+        set(v) = put("link_drafts", v)
     var groupInviteTemplate: String
         get() = str("group_invite_tpl", DEFAULT_INVITE).let { if (it == OLD_DEFAULT_INVITE) DEFAULT_INVITE else it }
         set(v) = put("group_invite_tpl", v.ifBlank { DEFAULT_INVITE })

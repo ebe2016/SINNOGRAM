@@ -9,6 +9,8 @@
  *               deleted. Set up keeps the address of the link server and its secret code (the code is stored
  *               with the other keys, outside backups). Nothing is saved anywhere before Save is pressed.
  *               B14 (SIN-A21): the i button explains every step of every screen; Set up lists its steps and can copy the code.
+ *               B15 (SIN-A22): after Save the page says Saved, with Edit, Copy the new link and Share; each link keeps its
+ *               own message on this phone; what is being written is kept until it is saved or cleared.
  * Created: 2026-12-29 (B13)
  */
 package tz.sinnovate.messenger
@@ -24,6 +26,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONArray
+import org.json.JSONObject
 
 class LinkToolActivity : LookActivity() {
 
@@ -44,7 +48,7 @@ class LinkToolActivity : LookActivity() {
     private var rows: List<LinkServer.Row>? = null
     private var listError = ""
     private var busy = false
-    // what is being written; kept in memory only
+    // what is being written; B15: also kept on the phone (prefs.linkDrafts) until it is saved or cleared
     private var name = ""
     private var longLink = ""
     private var message = ""
@@ -53,6 +57,7 @@ class LinkToolActivity : LookActivity() {
     private val items = ArrayList<Pair<String, String>>()
     private var replacing = false
     private var doneLink = ""
+    private var isTree = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,12 +66,17 @@ class LinkToolActivity : LookActivity() {
         // a long link shared to SINNOGRAM from another app arrives here
         intent?.getStringExtra(Intent.EXTRA_TEXT)?.let { t ->
             val found = t.split(Regex("\\s+")).map { LinkRules.cleanUrl(it) }.firstOrNull { it.isNotEmpty() && it.contains("://") }
-            if (found != null) { longLink = found; page = Page.SHORT }
+            if (found != null) { startShort(show = false); longLink = found }
         }
         if (!LinkServer.ready(this)) page = Page.SETUP
         TextScale.bind(this) { if (!isFinishing) draw() }
         draw()
         if (page == Page.HOME) load()
+    }
+
+    override fun onPause() {
+        keepDraft()
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -89,7 +99,56 @@ class LinkToolActivity : LookActivity() {
     private fun gap(top: Int = 8) =
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(top) }
 
-    private fun home() { page = Page.HOME; draw(); load() }
+    private fun home() { keepDraft(); page = Page.HOME; draw(); load() }
+
+    // ---------- B15 (SIN-A22): what is being written stays until it is saved or cleared ----------
+    private fun json(s: String) = try { JSONObject(s) } catch (_: Exception) { JSONObject() }
+    private fun draftKey() = if (replacing) "edit:$name" else if (isTree) "new-page" else "new-link"
+
+    private fun keepDraft() {
+        if (page != Page.SHORT && page != Page.TREE) return
+        val all = json(prefs.linkDrafts)
+        val arr = JSONArray()
+        items.forEach { arr.put(JSONObject().put("label", it.first).put("url", it.second)) }
+        all.put(draftKey(), JSONObject().put("name", name).put("long", longLink).put("message", message)
+            .put("title", treeTitle).put("note", treeNote).put("items", arr))
+        prefs.linkDrafts = all.toString()
+    }
+
+    private fun useDraft() {
+        val d = json(prefs.linkDrafts).optJSONObject(draftKey()) ?: return
+        name = d.optString("name"); longLink = d.optString("long"); message = d.optString("message")
+        treeTitle = d.optString("title"); treeNote = d.optString("note")
+        items.clear()
+        val a = d.optJSONArray("items") ?: JSONArray()
+        for (i in 0 until a.length()) a.optJSONObject(i)?.let { items.add(it.optString("label") to it.optString("url")) }
+    }
+
+    private fun dropDraft(key: String) {
+        val all = json(prefs.linkDrafts)
+        all.remove(key)
+        prefs.linkDrafts = all.toString()
+    }
+
+    // each link has its own message; a link made before B15 gets the last message used
+    private fun messageOf(n: String) = json(prefs.linkMessages).optString(n).ifBlank { prefs.linkMessage }
+    private fun keepMessage(n: String, text: String?) {
+        val all = json(prefs.linkMessages)
+        if (text.isNullOrBlank()) all.remove(n) else all.put(n, text)
+        prefs.linkMessages = all.toString()
+    }
+
+    private fun clearForm(c: LinearLayout) {
+        if (replacing || busy) return
+        c.addView(UiKit.button(this, "Clear and start again", false) {
+            AlertDialog.Builder(this).setTitle("Clear what you wrote?")
+                .setPositiveButton("Clear") { _, _ ->
+                    dropDraft(draftKey())
+                    if (isTree) startTree() else startShort()
+                }
+                .setNegativeButton("Keep", null).show()
+        }.tip("lt_clear"))
+    }
 
     private fun draw() {
         when (page) {
@@ -131,7 +190,7 @@ class LinkToolActivity : LookActivity() {
                 line.addView(UiKit.button(this, label, false) { go() }.apply {
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (!first) leftMargin = dp(6) }
                 })
-            small("Share", { doneLink = short; name = r.name; page = Page.DONE; draw() }, true)
+            small("Share", { fill(r); doneLink = short; page = Page.DONE; draw() }, true)
             small("Change", { change(r) })
             small("Delete", { askDelete(r) })
             card.addView(line)
@@ -140,15 +199,20 @@ class LinkToolActivity : LookActivity() {
         stamp(c)
     }
 
-    private fun startShort() { name = ""; longLink = ""; replacing = false; message = prefs.linkMessage; page = Page.SHORT; draw() }
-    private fun startTree() { name = ""; treeTitle = ""; treeNote = ""; items.clear(); replacing = false; message = prefs.linkMessage; page = Page.TREE; draw() }
-
-    private fun change(r: LinkServer.Row) {
-        name = r.name; replacing = true; message = prefs.linkMessage
-        if (r.kind == "tree") { treeTitle = r.title; treeNote = r.note; items.clear(); items.addAll(r.items); page = Page.TREE }
-        else { longLink = r.url; page = Page.SHORT }
-        draw()
+    private fun blank(tree: Boolean) {
+        name = ""; longLink = ""; treeTitle = ""; treeNote = ""; items.clear()
+        isTree = tree; replacing = false; message = prefs.linkMessage
     }
+    private fun startShort(show: Boolean = true) { blank(false); useDraft(); page = Page.SHORT; if (show) draw() }
+    private fun startTree() { blank(true); useDraft(); page = Page.TREE; draw() }
+
+    private fun fill(r: LinkServer.Row) {
+        blank(r.kind == "tree")
+        name = r.name; replacing = true; message = messageOf(r.name)
+        longLink = r.url; treeTitle = r.title; treeNote = r.note; items.addAll(r.items)
+    }
+
+    private fun change(r: LinkServer.Row) { fill(r); useDraft(); page = if (isTree) Page.TREE else Page.SHORT; draw() }
 
     private fun askDelete(r: LinkServer.Row) {
         AlertDialog.Builder(this)
@@ -156,7 +220,7 @@ class LinkToolActivity : LookActivity() {
             .setMessage(LinkRules.shortLink(LinkRules.cleanBase(prefs.linkBase), r.name).substringAfter("://") +
                 " will stop working for everybody who has it. This cannot be undone.")
             .setPositiveButton("Delete") { _, _ ->
-                LinkServer.delete(this, r.name) { ok, e -> if (!ok) toast(e); load() }
+                LinkServer.delete(this, r.name) { ok, e -> if (ok) { keepMessage(r.name, null); dropDraft("edit:" + r.name) } else toast(e); load() }
             }
             .setNegativeButton("Keep", null)
             .show()
@@ -168,6 +232,7 @@ class LinkToolActivity : LookActivity() {
         c.addView(words(if (replacing) "Change a short link" else "Shorten a link", 1f, Look.brandText, true))
         c.addView(words("1. The long link", 0f, bold = true).tip("lt_long"), gap(10))
         val long = UiKit.input(this, "Paste the long link here", longLink, lines = 3)
+        long.addTextChangedListener(watch { longLink = it })
         c.addView(long)
         c.addView(UiKit.button(this, "Paste", false) {
             val clip = (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip
@@ -178,9 +243,9 @@ class LinkToolActivity : LookActivity() {
         val nm = UiKit.input(this, "For example: kampuni", name)
         nm.isEnabled = !replacing
         c.addView(nm)
-        val preview = words(previewOf(name), -0.5f, Look.sub)
+        val preview = words(previewOf(LinkRules.cleanName(name)), -0.5f, Look.sub)
         c.addView(preview)
-        nm.addTextChangedListener(watch { preview.text = previewOf(LinkRules.cleanName(it)) })
+        nm.addTextChangedListener(watch { name = it; preview.text = previewOf(LinkRules.cleanName(it)) })
         val msg = messageBlock(c)
         c.addView(UiKit.button(this, if (busy) "Saving…" else "Save and get the short link", true) {
             if (busy) return@button
@@ -191,6 +256,7 @@ class LinkToolActivity : LookActivity() {
             busy = true; draw()
             LinkServer.saveLink(this, name, url, replacing) { ok, e -> saved(ok, e) }
         }.tip("lt_save"))
+        clearForm(c)
         stamp(c)
     }
 
@@ -202,8 +268,9 @@ class LinkToolActivity : LookActivity() {
     private fun messageBlock(c: LinearLayout): EditText {
         c.addView(words("3. The message that goes with it", 0f, bold = true).tip("lt_message"), gap(10))
         val msg = UiKit.input(this, LinkRules.DEFAULT_MESSAGE, message, lines = 3)
+        msg.addTextChangedListener(watch { message = it })
         c.addView(msg)
-        c.addView(words("The short link is put where " + LinkRules.MARK + " stands. You can change the message again before sharing.", -1f, Look.sub))
+        c.addView(words("The short link is put where " + LinkRules.MARK + " stands. This link keeps this message; Edit changes it later.", -1f, Look.sub))
         return msg
     }
 
@@ -211,7 +278,10 @@ class LinkToolActivity : LookActivity() {
         busy = false
         if (isFinishing) return
         if (!ok) { toast(error); draw(); return }
+        dropDraft(draftKey())
         prefs.linkMessage = message
+        keepMessage(name, message)
+        replacing = true
         doneLink = LinkRules.shortLink(LinkRules.cleanBase(prefs.linkBase), name)
         page = Page.DONE
         draw()
@@ -226,13 +296,15 @@ class LinkToolActivity : LookActivity() {
         val nm = UiKit.input(this, "For example: huduma", name)
         nm.isEnabled = !replacing
         c.addView(nm)
-        val preview = words(previewOf(name), -0.5f, Look.sub)
+        val preview = words(previewOf(LinkRules.cleanName(name)), -0.5f, Look.sub)
         c.addView(preview)
-        nm.addTextChangedListener(watch { preview.text = previewOf(LinkRules.cleanName(it)) })
+        nm.addTextChangedListener(watch { name = it; preview.text = previewOf(LinkRules.cleanName(it)) })
         c.addView(words("2. The title people see", 0f, bold = true).tip("lt_title"), gap(10))
         val ti = UiKit.input(this, "Title of the page", treeTitle)
+        ti.addTextChangedListener(watch { treeTitle = it })
         c.addView(ti)
         val no = UiKit.input(this, "A short line under the title (optional)", treeNote)
+        no.addTextChangedListener(watch { treeNote = it })
         c.addView(no)
         fun keep() { name = LinkRules.cleanName(nm.text.toString()); treeTitle = ti.text.toString().trim(); treeNote = no.text.toString().trim() }
         c.addView(words("3. The links on the page", 0f, bold = true).tip("lt_items"), gap(10))
@@ -259,6 +331,7 @@ class LinkToolActivity : LookActivity() {
             busy = true; draw()
             LinkServer.saveTree(this, name, treeTitle, treeNote, items.toList(), replacing) { ok, e -> saved(ok, e) }
         }.tip("lt_save"))
+        clearForm(c)
         stamp(c)
     }
 
@@ -282,26 +355,34 @@ class LinkToolActivity : LookActivity() {
             .show()
     }
 
-    // ---------- Done: the short link and its message, ready to share ----------
+    // ---------- Saved: the short link and its message, with Edit, Copy and Share (B15, SIN-A22) ----------
     private fun drawDone() {
         val c = UiKit.screen(this, TITLE, onGear = null, onBack = { home() }, showGear = false)
         c.addView(words("Your short link", 1f, Look.brandText, true))
         val card = ProjectsUi.panel(this)
-        card.addView(words(doneLink, 1f, bold = true))
+        card.addView(words(doneLink, 1f, bold = true).apply { setTextIsSelectable(true) })
         c.addView(card, gap(8))
-        c.addView(words("The message", 0f, bold = true), gap(12))
-        val msg = UiKit.input(this, LinkRules.DEFAULT_MESSAGE, message.ifBlank { prefs.linkMessage }, lines = 4)
-        c.addView(msg)
-        c.addView(words("The short link is put where " + LinkRules.MARK + " stands.", -1f, Look.sub))
-        c.addView(UiKit.button(this, "Share", true) {
-            message = msg.text.toString(); prefs.linkMessage = message
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, LinkRules.fill(message, doneLink))
-            try { startActivity(Intent.createChooser(send, "Share")) } catch (_: Exception) { toast("No app can share this text") }
-        }.tip("lt_share"))
-        c.addView(UiKit.button(this, "Copy the short link", false) {
+        val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        line.addView(UiKit.button(this, "✓ Saved", false) { }.apply {
+            isEnabled = false
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        line.addView(UiKit.button(this, "Edit", false) { page = if (isTree) Page.TREE else Page.SHORT; draw() }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) }
+        }.tip("lt_edit"))
+        c.addView(line)
+        c.addView(UiKit.button(this, "Copy the new link", true) {
             (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Short link", doneLink))
             toast("Copied")
         }.tip("lt_copy"))
+        c.addView(UiKit.button(this, "Share", true) {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, LinkRules.fill(message, doneLink))
+            try { startActivity(Intent.createChooser(send, "Share")) } catch (_: Exception) { toast("No app can share this text") }
+        }.tip("lt_share"))
+        c.addView(words("What Share sends", 0f, bold = true), gap(12))
+        val said = ProjectsUi.panel(this)
+        said.addView(words(LinkRules.fill(message, doneLink)).apply { setTextIsSelectable(true) })
+        c.addView(said, gap(8))
         c.addView(UiKit.button(this, "Back to Link tools", false) { home() })
         stamp(c)
     }
