@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # File: photo_reminder_make.py
-# Purpose: Makes the drawing SINNOGRAM_PHOTO_REMINDER_ver001.html (SIN-A28) for Ismail's approval.
-# What it does: Writes one self-contained page with four phone screens (reminder, unlock, reading, settings), each with a
+# Purpose: Makes the drawing SINNOGRAM_PHOTO_REMINDER_ver002.html (SIN-A28) for Ismail's approval.
+# What it does: Writes one self-contained page with five phone screens (reminder, unlock, reading, settings, schedule), each with a
 #               title and an explanation; the version stands on every screen. With --png it also takes the picture.
 # Created: 2026-12-30 (SIN-A28)
+# Changed: 2026-12-30 (ver002): every 1 hour, and a screen to change the schedule (owner, by voice, 07:58). ver001 stays beside it.
 import base64, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-OUT = ROOT / "docs/design/SINNOGRAM_PHOTO_REMINDER_ver001.html"
-VER = "SIN-A28 · ver001 · 30 Des 2026"
+OUT = ROOT / "docs/design/SINNOGRAM_PHOTO_REMINDER_ver002.html"
+VER = "SIN-A28 · ver002 · 30 Des 2026"
 
 def fonts():
     css = ""
@@ -49,19 +50,26 @@ S3 = phone("""<div class="wa"><div class="wh">Mteja wa mfano</div><div class="bu
 <div class="over"><div class="b">Reading photo 1 of 3</div><div class="s">Touch the screen or press Stop and SINNOGRAM leaves WhatsApp to you.</div><div class="two" style="grid-template-columns:1fr"><span class="btn o">Stop</span></div></div>""")
 S4 = phone("""<div class="bar">Photo reminder</div><div class="pad">
 <div class="card"><div class="row"><span class="b">Remind me to unlock</span><span class="sw"></span></div><div class="s">Only when a photo is waiting. No photo, no sound.</div></div>
-<div class="card"><div class="b">When</div><div class="row"><span>Times</span><span class="val">10:00 · 13:00 · 17:00</span></div><div class="row"><span>Repeat if not unlocked</span><span class="val">every 5 min, 3×</span></div></div>
+<div class="card"><div class="b">When</div><div class="row"><span>Schedule</span><span class="val">Every 1 hour ›</span></div><div class="row"><span>Extra repeat</span><span class="val">Off</span></div></div>
 <div class="card"><div class="b">Sound</div><div class="row"><span>Kind</span><span class="val">Beep and voice</span></div><div class="row"><span>Voice</span><span class="val">Kiswahili</span></div><div class="row"><span>Phone on silent</span><span class="val">Stay silent</span></div></div>
 <span class="btn o">Try the sound</span></div>""")
 
-HTML = f"""<!doctype html><html lang="sw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SINNOGRAM Photo reminder ver001</title>
-<!-- File: SINNOGRAM_PHOTO_REMINDER_ver001.html. Purpose: drawing for Ismail's approval (SIN-A28). What it does: shows four screens. Made by docs/design/src/photo_reminder_make.py. Created: 2026-12-30 -->
+S5 = phone("""<div class="bar">Change the schedule</div><div class="pad">
+<div class="card"><div class="b">Every</div><div class="two"><span class="btn o">30 min</span><span class="btn">✓ 1 hour</span><span class="btn o">2 hours</span><span class="btn o">3 hours</span></div></div>
+<div class="card"><div class="b">Or at times I choose</div><div class="s">Add as many times as you want.</div><div class="two" style="grid-template-columns:1fr"><span class="btn o">+ Add a time</span></div></div>
+<div class="card"><div class="row"><span>From</span><span class="val">07:00</span></div><div class="row"><span>Until</span><span class="val">22:00</span></div></div>
+<span class="btn">Save</span></div>""")
+
+HTML = f"""<!doctype html><html lang="sw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SINNOGRAM Photo reminder ver002</title>
+<!-- File: SINNOGRAM_PHOTO_REMINDER_ver002.html. Purpose: drawing for Ismail's approval (SIN-A28). What it does: shows five screens. Made by docs/design/src/photo_reminder_make.py. Created: 2026-12-30 -->
 <style>{fonts()}{CSS}</style></head><body><main><div class="ver">{VER} · Mchoro, haujajengwa</div><h1>Kikumbusho cha kufungua simu, ili AI isome picha za wateja</h1>
-<p class="lead">Picha ambayo WhatsApp haijaihifadhi inaingia kwenye foleni. Muda uliouweka ukifika, simu inalia na sauti inakukumbusha. Ukifungua simu, SINNOGRAM inasoma picha zote za foleni kwa mara moja.</p>
+<p class="lead">Picha ambayo WhatsApp haijaihifadhi inaingia kwenye foleni. Kila baada ya saa moja, simu inalia na sauti inakukumbusha. Ukifungua simu, SINNOGRAM inasoma picha zote za foleni kwa mara moja.</p>
 <div class="grid">
 {item("1. Kikumbusho, simu ikiwa imefungwa", "Mlio, kisha sauti. Skrini inataja idadi tu; haionyeshi jina wala ujumbe wa mteja. <b>Later</b> inanyamazisha hadi muda unaofuata.", S1)}
 {item("2. Umefungua simu", "Sekunde tano za kukataa, ili isikukatize ghafla. <b>Not now</b> inaacha picha kwenye foleni.", S2)}
 {item("3. Inasoma picha", "Inafungua chat, inagusa picha ipakuliwe na inaisoma. Screenshot inatumika picha isipohifadhiwa. Inaenda kwa AI, kisha screenshot inafutwa.", S3)}
-{item("4. Mipangilio", "Wewe unachagua saa, marudio na aina ya sauti. Saa zilizoonyeshwa ni mfano.", S4)}
+{item("4. Mipangilio", "Kikumbusho ni kila baada ya saa moja, picha ikiwa inasubiri. Gusa <b>Schedule</b> kubadilisha. <b>Extra repeat</b> ni mlio wa ziada kati ya saa; umezimwa, na unaweza kuuwasha.", S4)}
+{item("5. Kubadilisha ratiba", "Chagua kila baada ya muda gani, au weka saa zako mwenyewe. <b>From</b> na <b>Until</b> ni mwanzo na mwisho wa siku; saa zilizoonyeshwa ni pendekezo.", S5)}
 </div>
 <div class="panel"><h2>Mambo ya kujua kabla ya kukubali</h2><ul>
 <li><b>Tiki za bluu:</b> SINNOGRAM ikifungua chat, mteja ataona ujumbe wake umesomwa, kama umewasha tiki hizo WhatsApp.</li>
