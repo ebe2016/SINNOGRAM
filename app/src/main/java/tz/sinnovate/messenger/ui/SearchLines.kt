@@ -48,7 +48,7 @@ object SearchLines {
         "tab_home" to "tab:" + NavShell.TAB_HOME
     )
     val MORE_PREFIX: Map<String, String> = mapOf(
-        "lt_" to "screen:link_tools", "ma_" to "screen:mistake_alerts", "aud_" to "screen:inspector", "leads_" to "tab:" + NavShell.TAB_LEADS,
+        "lt_" to "screen:link_tools", "ms_" to "screen:messages_to_send", "ma_" to "screen:mistake_alerts", "aud_" to "screen:inspector", "leads_" to "tab:" + NavShell.TAB_LEADS,
         "projects_" to "screen:minutes_inbox", "bell_" to "screen:bell", "gk_" to "screen:groups", "ml_" to "screen:message_log", "signup_" to "screen:profile"
     )
     // Everything that is not on one screen only: the title bar, the floating panel, the set-up check
