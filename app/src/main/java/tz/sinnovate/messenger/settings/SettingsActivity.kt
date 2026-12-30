@@ -45,6 +45,7 @@ class SettingsActivity : LookActivity() {
         const val EXTRA_SECTION = "section"
         const val EXTRA_SEARCH = "focus_search"
         const val EXTRA_FILTER = "filter"
+        const val EXTRA_QUERY = "query"           // B17: from Search SINNOGRAM, "Look in every setting"
         const val EXTRA_START_INSTALL = "start_install"
         const val EXTRA_HIGHLIGHT = "highlight"   // A075: opened from 🔍 Search – the section blinks after scrolling
 
@@ -82,6 +83,13 @@ class SettingsActivity : LookActivity() {
         // Open the filtered settings for a tab, or Profile. Scrolls to a section when given.
         fun openFilter(ctx: Context, filter: String, section: String? = null) {
             open(ctx, section, filter)
+        }
+
+        // B17 (SIN-A24): the full Settings with the search already typed
+        fun openWithQuery(ctx: Context, q: String) {
+            val i = Intent(ctx, SettingsActivity::class.java).putExtra(EXTRA_FILTER, "").putExtra(EXTRA_QUERY, q)
+            if (ctx !is Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(i)
         }
 
         // A052: open the full App settings screen directly (all sections, searchable), optionally scrolled
@@ -176,6 +184,7 @@ class SettingsActivity : LookActivity() {
         SectionSave.readState(savedInstanceState)   // A038: put unsaved drafts back after a rotation / process restart
         prefs = Prefs(this)
         filterArg = intent?.getStringExtra(EXTRA_FILTER)?.ifBlank { null }
+        intent?.getStringExtra(EXTRA_QUERY)?.let { searchQuery = it; intent?.removeExtra(EXTRA_QUERY) }
         TextScale.bind(this) {
             if (previewingSize) return@bind
             savedScroll = findViewById<android.view.View>(android.R.id.content)
@@ -315,6 +324,9 @@ class SettingsActivity : LookActivity() {
         views = viewsUi
         val top = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL }
         searchBar?.let { top.addView(it) }
+        // B17 (SIN-A24): after a sentence was pressed, one press brings the results back
+        backToResults = UiKit.button(this, "", primary = false) { showResultsAgain() }.apply { visibility = if (lastFind.isBlank()) android.view.View.GONE else android.view.View.VISIBLE; text = "‹ Back to results: “$lastFind”" }
+        top.addView(backToResults, android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(UiKit.dp(this@SettingsActivity, 16), UiKit.dp(this@SettingsActivity, 2), UiKit.dp(this@SettingsActivity, 16), 0) })
         top.addView(viewsUi.bar())
         val c = UiKit.screen(this, TabSettings.title(filterArg), onGear = null, onBack = { onBackPressed() },
             extraTop = top, showGear = false)
@@ -323,6 +335,7 @@ class SettingsActivity : LookActivity() {
             c.addView(UiKit.label(this, "✓  $it", 1f, true, UiKit.GREEN))
         }
         if (showSearch) c.addView(empty)
+        if (showSearch) c.addView(android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; tag = SettingsViews.LINES; visibility = android.view.View.GONE })
         if (include("text")) addTextSizeCard(c)
         if (include("window")) addWindowSizeCard(c)
 
@@ -866,6 +879,7 @@ class SettingsActivity : LookActivity() {
 
         viewsUi.attach(c, empty)
         viewsUi.update(searchQuery)
+        showLines(searchQuery)
         if (savedScroll > 0) {
             val y = savedScroll
             val sv = findViewById<android.view.View>(android.R.id.content)
@@ -881,7 +895,13 @@ class SettingsActivity : LookActivity() {
     fun revealSection(tag: String) { views?.reveal(tag) }
 
     private fun filterSettings(q: String, empty: android.widget.TextView) {
-        views?.let { it.update(q); return }
+        if (q.isNotBlank()) { lastFind = ""; backToResults?.visibility = android.view.View.GONE }
+        views?.let {
+            it.update(q)
+            linesLater?.let { r -> window.decorView.removeCallbacks(r) }
+            linesLater = Runnable { showLines(q) }.also { r -> window.decorView.postDelayed(r, 200) }
+            return
+        }
         val content = empty.parent as? android.widget.LinearLayout ?: return
         var any = false
         for (i in 0 until content.childCount) {
@@ -892,6 +912,55 @@ class SettingsActivity : LookActivity() {
             if (ok || q.isBlank()) any = true
         }
         empty.visibility = if (!any && q.isNotBlank()) android.view.View.VISIBLE else android.view.View.GONE
+    }
+
+    // ---- B17 (SIN-A24): every sentence that has the word, under the name of its section; a press goes to that very line ----
+    private var lastFind = ""
+    private var backToResults: android.widget.Button? = null
+    private var linesLater: Runnable? = null
+
+    private fun showResultsAgain() {
+        val q = lastFind
+        findViewById<android.view.View>(android.R.id.content)?.findViewWithTag<EditText>("sinno_search_input")?.setText(q)
+    }
+
+    private fun showLines(q: String) {
+        val box = findViewById<android.view.View>(android.R.id.content)?.findViewWithTag<android.widget.LinearLayout>(SettingsViews.LINES) ?: return
+        box.removeAllViews()
+        box.visibility = if (q.trim().length < 2) android.view.View.GONE else android.view.View.VISIBLE
+        if (q.trim().length < 2) return
+        val all = views?.titled() ?: return
+        val same = SettingsQuery.expand(q)
+        val said = all.map { (title, card) -> Triple(title, card, SearchLines.inView(card)) }
+        val direct = said.any { s -> s.third.any { SearchLines.has(it.first.text, SearchLines.parts(q)) } }
+        var total = 0
+        for ((title, card, lines) in said) {
+            val found = SearchLines.hits(lines.map { it.first }, q, if (direct) emptyList() else same)
+            if (found.isEmpty()) continue
+            total += found.size
+            val name = "Settings › $title"
+            box.addView(UiKit.label(this, "$name (${found.size})", 1f, true, UiKit.GREEN_DARK).apply {
+                setPadding(0, UiKit.dp(this@SettingsActivity, 12), 0, UiKit.dp(this@SettingsActivity, 4))
+                if (android.os.Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+            })
+            found.take(SearchLines.MAX_PER_PLACE).forEach { l ->
+                box.addView(SearchActivity.lineRow(this, SearchLines.mark(l.text, q, same), l.name) { goToLine(q, card, lines.first { it.first === l }.second) })
+            }
+            if (found.size > SearchLines.MAX_PER_PLACE) box.addView(UiKit.label(this, "${found.size - SearchLines.MAX_PER_PLACE} more here. Type one more word to see fewer.", 0.85f, false, UiKit.MUTED))
+        }
+        if (total == 0) { box.visibility = android.view.View.GONE; return }
+        box.addView(UiKit.label(this, "The sections themselves", 1f, true, UiKit.GREEN_DARK).apply { setPadding(0, UiKit.dp(this@SettingsActivity, 16), 0, 0) })
+    }
+
+    private fun goToLine(q: String, card: android.view.View, target: android.view.View) {
+        val input = findViewById<android.view.View>(android.R.id.content)?.findViewWithTag<EditText>("sinno_search_input")
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(input?.windowToken, 0)
+        input?.setText("")
+        lastFind = q
+        backToResults?.let { it.text = "‹ Back to results: “$q”"; it.visibility = android.view.View.VISIBLE }
+        views?.revealCard(card)
+        // the sections come back first, then the line is brought to the middle
+        card.postDelayed({ SearchLines.show(if (target.isShown) target else card) }, 450)
     }
 
     private fun extraKeywords(tag: Any?): String = when (tag?.toString()) {
@@ -1463,6 +1532,7 @@ class SettingsActivity : LookActivity() {
     @Deprecated("Uses the system document picker from the existing Activity")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (OwnerCheck.onResult(requestCode, resultCode)) return   // B17: the phone's lock before a key is shown (Android 8)
         if (requestCode != PICK_TEACHING_SCREENSHOT || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         io.execute {
@@ -1542,14 +1612,9 @@ class SettingsActivity : LookActivity() {
         val key = prefs.apiKey(p)
         val st = ProviderConnect.status[p]
         val connected = key.isNotBlank() && prefs.keyVerified(p)
-        val (text, col) = when {
-            st == "checking" -> "Checking the key…" to UiKit.MUTED
-            st != null && st.startsWith("error") -> ("✖ " + st.removePrefix("error: ")) to UiKit.RED
-            connected -> ("Connected ✓   key " + ProviderConnect.mask(key)) to UiKit.GREEN
-            key.isNotBlank() -> ("Key saved, not tested yet   key " + ProviderConnect.mask(key)) to UiKit.MUTED
-            else -> "Not connected" to UiKit.MUTED
-        }
-        card.addView(UiKit.label(this, text, 0.95f, true, col))
+        // B17 (SIN-A25): the state in plain words with the time of the last check, and three dots beside it
+        card.addView(AiKeyMenu.stateRow(this, prefs, p) { if (!isFinishing && !isDestroyed) build() })
+        if (st != null && st.startsWith("error")) card.addView(UiKit.label(this, "The key you just tried: " + st.removePrefix("error: "), 0.9f, true, UiKit.RED))
         if (key.isBlank()) {
             card.addView(UiKit.button(this, "Connect API", primary = true) {
                 if (ProviderConnect.begin(this, p)) {
@@ -1568,15 +1633,7 @@ class SettingsActivity : LookActivity() {
                 build()
             })
             card.addView(UiKit.button(this, "Disconnect", primary = false) {
-                AlertDialog.Builder(this)
-                    .setTitle("Disconnect $label?")
-                    .setMessage("The saved key is removed from this phone. You can connect again any time.")
-                    .setPositiveButton("Disconnect") { _, _ ->
-                        ProviderConnect.disconnect(this, p)
-                        build()
-                    }
-                    .setNegativeButton("Cancel", null)
-                    .show()
+                AiKeyMenu.disconnect(this, p) { build() }
             })
         }
         card.addView(UiKit.label(this,
@@ -1602,6 +1659,8 @@ class SettingsActivity : LookActivity() {
             prefs.setModel(p, m.text.toString())
             true
         })
+        // B17: flat buttons on this card: on the test phone the raised ones were sometimes not painted when the card was opened straight away
+        for (i in 0 until card.childCount) (card.getChildAt(i) as? android.widget.Button)?.let { it.stateListAnimator = null; it.elevation = 0f; it.translationZ = 0f }
         c.addView(card)
     }
 

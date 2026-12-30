@@ -121,9 +121,11 @@ object AiClient {
                 else -> gemini(key, model, system, msgs)
             }
             AiAlerts.ok(provider)
+            AiUsage.ok(provider, key)   // B17 (SIN-A25)
             return clean(raw)
         } catch (e: Exception) {
             AiAlerts.failed(provider, key, e)
+            AiUsage.failed(provider, key, e)
             throw e
         }
     }

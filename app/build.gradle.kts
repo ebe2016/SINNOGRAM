@@ -24,7 +24,8 @@
  * Changed: 2026-12-29 (B14): version name B14, versionCode 1013.
  * Changed: 2026-12-29 (B15): version name B15, versionCode 1014.
  * Changed: 2026-12-29 (B16): version name B16, versionCode 1015.
- * Changed: 2026-12-30 (B18): version name B18, versionCode 1017 (B17 is pull request 41).
+ * Changed: 2026-12-29 (B17): version name B17, versionCode 1016.
+ * Changed: 2026-12-30 (B18): version name B18, versionCode 1017.
  */
 plugins {
     id("com.android.application")

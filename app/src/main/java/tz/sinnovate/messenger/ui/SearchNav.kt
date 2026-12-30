@@ -42,11 +42,13 @@ object SearchNav {
     const val CHIP_MS = 180_000L
 
     // [P001] Open the place a result points to
-    fun go(ctx: Context, hit: SearchIndex.Hit) {
+    // B17 (SIN-A24): with a sentence, the screen that opens goes to the very control or line that says it
+    fun go(ctx: Context, hit: SearchIndex.Hit, line: SearchLines.Line? = null) {
+        line?.let { SearchLines.aim(it) }
         val c = ctx.applicationContext
         val prefs = Prefs(c)
         val kind = hit.target.substringBefore(':')
-        val arg = hit.target.substringAfter(':')
+        val arg = hit.target.substringAfter(':').substringBefore('#')
         when (kind) {
             "settings" -> {
                 val i = Intent(c, SettingsActivity::class.java)
@@ -72,6 +74,8 @@ object SearchNav {
                 "business_intake" -> BusinessIntakeActivity.open(c)
                 "group_info" -> GroupReadActivity.open(c)
                 "link_tools" -> LinkToolActivity.open(c)
+                "groups" -> GroupsActivity.open(c, GroupsActivity.KNOWLEDGE)
+                "message_log" -> MessageLogActivity.open(c)
                 "minutes_inbox" -> { prefs.panelTab = NavShell.PROJECTS; HomeLaunch.open(c) }
                 "bell" -> { prefs.panelTab = NavShell.BELL; HomeLaunch.open(c) }
                 "project_sheets" -> ProjectConnectActivity.open(c)

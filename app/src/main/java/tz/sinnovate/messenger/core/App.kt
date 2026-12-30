@@ -19,6 +19,7 @@ class App : Application() {
         super.onCreate()
         // A031: before anything writes settings: fresh install, restored by Auto Backup, or upgrade?
         FirstRun.detect(this)
+        AiUsage.init(this)    // B17: state and usage of each AI key
         AiAlerts.init(this)   // A034: AI failures for the 🔔 bell
         AiPolishIcon.install(this)   // ✨ AI polish icon on the text fields the user writes in
         ReplyReview.schedule(this)   // A060: hourly reply review + daily report (WorkManager; nothing if off)

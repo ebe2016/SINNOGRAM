@@ -102,6 +102,7 @@
  "namespace": "tz.sinnovate.messenger",
  "pref_files": [
   "sinno_ai_alerts",
+  "sinno_ai_usage",
   "sinno_auth",
   "sinno_auth_plain",
   "sinno_greetings",
