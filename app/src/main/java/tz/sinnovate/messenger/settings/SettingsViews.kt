@@ -43,6 +43,7 @@ class SettingsViews(
     private val rebuild: () -> Unit
 ) {
     companion object {
+        const val LINES = "sinno_search_lines"   // B17: the sentences found, above the sections
         const val LIST = "list"
         const val CARDS = "cards"
         const val STEPS = "steps"
@@ -507,7 +508,7 @@ class SettingsViews(
         pool = sections.filter { s -> match[s] == true && (searching || !only || prefs.sectionAttended(s.key) != DONE) }
 
         // Other rows (update banner, links at the end) follow the search as before
-        val special = setOf("sinno_search_empty", "sinno_all_done", "sinno_deck_nav", "sinno_deck_peek")
+        val special = setOf("sinno_search_empty", "sinno_all_done", "sinno_deck_nav", "sinno_deck_peek", LINES)
         for (i in 0 until c.childCount) {
             val v = c.getChildAt(i)
             if (sections.any { it.card === v }) continue
@@ -562,6 +563,22 @@ class SettingsViews(
     }
 
     // Search or "Open" buttons asked for a section: bring it to the front / open it
+    // B17 (SIN-A24): every section with its name, for the sentences of the search; also the cards that have no tag
+    fun titled(): List<Pair<String, View>> {
+        val c = content ?: return emptyList()
+        return (0 until c.childCount).map { c.getChildAt(it) }.filter { v -> (v.tag as? String)?.startsWith("sinno_") != true && v is LinearLayout }.map { v ->
+            val s = sections.firstOrNull { it.card === v }
+            val head = (v as LinearLayout).getChildAt(0) as? LinearLayout
+            (s?.titleText?.ifBlank { null } ?: (head?.let { h -> (0 until h.childCount).mapNotNull { h.getChildAt(it) as? TextView }.lastOrNull()?.text?.toString() }) ?: "More") to v
+        }
+    }
+
+    fun revealCard(card: View) {
+        val s = sections.firstOrNull { it.card === card } ?: return
+        when (mode) { CARDS -> deckKey = s.key; STEPS -> stepKey = s.key }
+        update(query)
+    }
+
     fun reveal(tag: String) {
         val s = sections.firstOrNull { it.key == tag } ?: sections.firstOrNull { it.card.tag == tag } ?: return
         when (mode) {

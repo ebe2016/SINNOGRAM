@@ -7,6 +7,7 @@
  *               saved. The clipboard is cleared afterwards when it still holds that key.
  *               OpenAI, Anthropic and Google do not offer OAuth/PKCE key issuance, so all three
  *               use this copy-and-return flow (OpenRouter has OAuth but is not an AiClient provider).
+ *               B17 (SIN-A25): the result of each check is kept with its time (AiUsage), and the card has three dots (AiKeyMenu).
  *               The key is never logged and never put in a message or toast.
  */
 package tz.sinnovate.messenger
@@ -119,6 +120,7 @@ object ProviderConnect {
             if (err == null) {
                 prefs.setApiKey(p, key.trim())
                 prefs.setKeyVerified(p, true)
+                AiUsage.saw(p, key, AiUsage.State.OK)   // B17: the time of the check stands on the card
                 status.remove(p)
             } else {
                 status[p] = "error: $err"
@@ -131,6 +133,7 @@ object ProviderConnect {
         val prefs = Prefs(ctx)
         prefs.setApiKey(p, "")
         prefs.setKeyVerified(p, false)
+        AiUsage.forget(ctx, p)
         status.remove(p)
     }
 
@@ -151,7 +154,7 @@ object ProviderConnect {
         }
     }
 
-    private fun clearClipboardIf(ctx: Context, key: String) {
+    fun clearClipboardIf(ctx: Context, key: String) {
         try {
             val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             val now = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()
