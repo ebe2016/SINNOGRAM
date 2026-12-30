@@ -5063,6 +5063,11 @@ class FloatingBubble(
     // IN-186 / IN-188: messaging module Tools – WhatsApp group info, also listed under Messages › Tools in the side menu
     private fun chatsTools(b: LinearLayout) {
         b.addView(section("Tools", INK).apply { typeface = Look.heading; setPadding(dp(2), dp(4), 0, dp(6)) })
+        // B19 (SIN-A30): only while a message that came by a link waits
+        val toSend = MessageBox.list(ctx).size
+        if (toSend > 0) b.addView(iconRow(MessageSendActivity.TITLE + " ($toSend)", "They came by a link. You press Send", R.drawable.ic_nl_audience, "drawer_messages_to_send") {
+            openApp { MessageSendActivity.open(host) }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
         b.addView(iconRow("WhatsApp group info", "Read a group's name and members, then share", R.drawable.ic_nl_audience, "drawer_group_info") {
             openApp { GroupReadActivity.open(host) }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
@@ -5787,6 +5792,8 @@ class FloatingBubble(
             sub = "Read a group's name and members, then share") {
             openApp { GroupReadActivity.open(host) }
         })
+        val toSend = MessageBox.list(ctx).size
+        if (toSend > 0) box.addView(menuItem("Messages to send", "drawer_messages_to_send", sub = "$toSend waiting. You press Send") { openApp { MessageSendActivity.open(host) } })
         // B13 (SIN-A20): Link tools
         box.addView(menuItem("Link tools", "drawer_link_tools",
             sub = "Give a long link a short name, or make a page of links") {

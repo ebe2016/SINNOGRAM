@@ -288,6 +288,25 @@
             </intent-filter>
         </activity>
 
+        <!-- B19 (SIN-A30): the link sinnogram://send-message, with which SVT hands over one message. The door only shows it;
+             the screen that sends is closed to other apps and sends only after Send is pressed there. -->
+        <activity
+            android:name=".MessageLinkActivity"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sinnogram" android:host="send-message" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".MessageSendActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
         <!-- A083: AI Activity Inspector (AUD-01) -->
         <activity
             android:name=".ActivityInspectorActivity"

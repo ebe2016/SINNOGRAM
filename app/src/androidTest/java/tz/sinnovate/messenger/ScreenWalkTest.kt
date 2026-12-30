@@ -229,6 +229,50 @@ class ScreenWalkTest {
         messageLog()
         notes()
         photoReminder()
+        messageFromSvt()
+    }
+
+    // B19 (SIN-A30): real links with made-up numbers go through the door; WhatsApp is not on the emulator, so nothing can be sent
+    private fun messageFromSvt() {
+        fun door(body: String) {
+            ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("sinnogram://send-message?m=" + SvtLink.pack(body))).setPackage(ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            Thread.sleep(1200)
+        }
+        MessageBox.list(ctx).forEach { MessageBox.delete(ctx, it.id) }
+        val words = "Habari Asha Mfano,\n\nBRELA imetoa namba ya malipo ya kampuni yako.\n\nNamba ya malipo: 99000000001\nKiasi: TSh 95,000\n\nUkilipa, tafadhali nijulishe. Asante."
+        door("To: 0700000001\n$words")
+        shot("message-from-svt", "Messages to send", "+255 700 000 001", "Namba ya malipo: 99000000001", "Any app or web page can open such a link", "SINNO accessibility is off", "The message waits here", "Do not send: delete it")
+        assertTrue("nothing goes by itself", MessageBox.list(ctx).single().text == words && !MessageSender.running)
+        door("To: 0700000001\n$words"); assertTrue("the same message stands once", MessageBox.list(ctx).size == 1)
+        door("To: +255700000002\nUjumbe wa pili wa mfano"); shot("message-second", "+255 700 000 002", "Also waiting (1)", "+255 700 000 001")
+        door("To: Asha\nUjumbe"); shot("message-refused", "This link was refused", "not a valid number", "Nothing was sent.")
+        assertTrue("a refused link leaves nothing", MessageBox.list(ctx).size == 2)
+        // the button Send, drawn as on a phone with WhatsApp; pressed while accessibility is off, the message must stay
+        val a = App.top as MessageSendActivity
+        val m = MessageBox.list(ctx).first()
+        fun state(st: String, note: String) { MessageBox.mark(ctx, m.id, st, note) }
+        ins.runOnMainSync {
+            val box = UiKit.card(a)
+            MessageSendActivity::class.java.getDeclaredMethod("sendWith", android.widget.LinearLayout::class.java, MessageBox.Item::class.java, String::class.java).apply { isAccessible = true }
+                .invoke(a, box, m, "WhatsApp Business")
+            a.setContentView(box)
+        }
+        shot("message-send-button", "It goes from WhatsApp Business", "Send to +255 700 000 001")
+        tapWords("Send to +255 700 000 001"); shot("message-not-sent", "Not sent. SINNO accessibility is off. The message waits.")
+        assertTrue("still waiting", MessageBox.list(ctx).size == 2)
+        state(MessageBox.TRYING, ""); MessageSendActivity.open(ctx, m.id); shot("message-unsure", "Not certain whether it went")
+        // the row in Tools stands there only while something waits
+        ins.runOnMainSync { a.finish() }
+        open(NavShell.TAB_WAITING); shot("message-row", "Messages to send (2)")
+        MessageSendActivity.open(ctx, m.id); Thread.sleep(900)
+        tapWords("Do not send: delete it"); shot("message-delete")
+        ins.runOnMainSync { App.top!!.finish() }
+        MessageBox.sent(ctx, m); assertTrue("sent: off the list, remembered", MessageBox.list(ctx).size == 1 && MessageBox.sentBefore(ctx, m.number, m.text) > 0)
+        door("To: 0700000001\n$words"); shot("message-again", "You already sent these same words")
+        MessageBox.list(ctx).forEach { MessageBox.delete(ctx, it.id) }
+        ins.runOnMainSync { App.top!!.finish() }
+        open(NavShell.TAB_WAITING); var all = ""; ins.runOnMainSync { all = words(App.top!!.window.decorView) }
+        assertTrue("no message, no row", !all.contains("Messages to send"))
     }
 
     // B18 (SIN-A28): the photo reminder with a made-up chat; WhatsApp is not on the emulator, so nothing is opened

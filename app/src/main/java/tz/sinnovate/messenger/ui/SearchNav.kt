@@ -73,6 +73,7 @@ object SearchNav {
                 "inspector" -> ActivityInspectorActivity.open(c)
                 "business_intake" -> BusinessIntakeActivity.open(c)
                 "group_info" -> GroupReadActivity.open(c)
+                "messages_to_send" -> MessageSendActivity.open(c)
                 "link_tools" -> LinkToolActivity.open(c)
                 "groups" -> GroupsActivity.open(c, GroupsActivity.KNOWLEDGE)
                 "message_log" -> MessageLogActivity.open(c)

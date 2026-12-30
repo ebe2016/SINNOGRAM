@@ -28,6 +28,7 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `account/` | sign-in, profile and PIN, full backup, Suggest a feature | 9 |
 | `update/` | in-app updates: check, download, install progress, pull-down update panel | 10 |
 | `photos/` | the photo reminder (SIN-A28): rings when a customer photo waits, reads it after the phone is unlocked | 5 |
+| `sendlink/` | a message that SVT hands over by a link (SIN-A30): it waits until Send is pressed; link format in `docs/message-from-svt.md` | 5 |
 
 ## Main flows
 - **Auto-reply**: WhatsApp notification → `WaListenerService` (filters: groups, sleep, quiet hours, pause, limits)
@@ -103,6 +104,11 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `groups/GroupReadActivity.kt` | — | IN-186 / IN-188 – WhatsApp group info: consent, read or type, review, share. |
 | `groups/SvtLink.kt` | — | B12 – the address of SVT's "Add a WhatsApp group" with the checked list after the # sign (Send to SVT). |
 | `groups/GroupInfoLinkActivity.kt` | — | B12 – answers sinnogram://group-info (SVT's button "Open SINNOGRAM"); only opens WhatsApp group info. |
+| `sendlink/MessageLinkRules.kt` | — | B19 (SIN-A30) – which link, number and text are taken from sinnogram://send-message, and when a message counts as sent. |
+| `sendlink/MessageBox.kt` | — | B19 – the messages that wait until Send is pressed, in a private file. |
+| `sendlink/MessageSender.kt` | — | B19 – sends the one message through CustomerSender after Send is pressed, and looks whether it went. |
+| `sendlink/MessageLinkActivity.kt` | — | B19 – the door for the link; it keeps and shows, it never sends. |
+| `sendlink/MessageSendActivity.kt` | — | B19 – the screen Messages to send: number, whole text, Send. |
 | `links/LinkRules.kt` | — | B13 (SIN-A20) – Link tools: rules for a link's name, the long link, the short link and its message. |
 | `links/LinkServer.kt` | — | B13 – talks to the owner's own link server (`server/links/`, guide `docs/LINK_SERVER_SETUP.md`): save, list, delete. |
 | `links/LinkToolActivity.kt` | — | B13 – the screens: Shorten a link, Make a page of links, the list, Share, Set up. |

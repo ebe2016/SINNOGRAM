@@ -87,3 +87,4 @@ Rules
 | `tools/test_activity_inspector_a083.py` | AUD-01 (A083) – checks the AI Activity Inspector without a phone. |
 | `tools/test_studio_voice_reply.py` | Voice language Swahili / English / Automatic, Studio < > tone steps, Reply stays on the open chat. |
 | `tools/test_in186_group_info.py` | IN-186 / IN-188 – WhatsApp group info: share text, consent, side-menu placement, in-memory list. |
+| `tools/test_message_link_b19.py` | SIN-A30 (B19) – a message handed over by SVT: refused links, never sent by itself, what counts as sent. |

@@ -1,3 +1,23 @@
+B19 – A message from SVT: SINNOGRAM shows it, and sends it when you press Send (SIN-A30).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: SIN-A30 (asked by Ismail on 29 Dec 2026, 23:11 EAT, by voice; his yes 23:12, step 5 of SINNOBOSS).
+
+What is new:
+- SVT can hand SINNOGRAM one message: a phone number and the words. The screen Messages to send shows the number, the name you saved for it and the whole text.
+- Nothing goes by itself. You press Send; then SINNOGRAM opens that chat in WhatsApp, writes the words and presses Send there. One person at a time.
+- Any app or web page can open such a link, so the screen says so. A link with a wrong number, no words or more than 1,500 characters is refused. Hidden signs are taken out: what you read is what goes.
+- Afterwards it says Sent, Not sent or Not certain. A message leaves the list only when WhatsApp took it, or when you delete it.
+- Phone locked, SINNO accessibility off, SINNOGRAM locked with your PIN, quiet hours, a call or other work in WhatsApp: it says so and the message waits.
+- If two people on your phone have the same name, SINNOGRAM does not send, because it could open the wrong chat.
+- It warns you when you already sent the same words to the same number.
+- While a message waits, a row Messages to send stands under Tools in Chats and in the side menu.
+- SVT needs its own button for this; until it has one, nothing changes for you.
+- New tests tools/test_message_link_b19.py and tools/kotlin-checks/MessageLinkCheck.kt. No setting is new or renamed.
+
+Package id and signing key are unchanged, so this installs over B18. The release file is SINNOGRAM_B19.apk (exactly one APK).
+
 B18 – Photo reminder: unlock the phone, and the AI reads the customer's photo (SIN-A28).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

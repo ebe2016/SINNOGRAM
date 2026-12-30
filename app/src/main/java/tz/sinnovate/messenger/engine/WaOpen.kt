@@ -35,6 +35,10 @@ object WaOpen {
     private fun installed(ctx: Context, pkg: String): Boolean =
         try { ctx.packageManager.getPackageInfo(pkg, 0); true } catch (e: Exception) { false }
 
+    // B19 (SIN-A30): the WhatsApp apps on this phone, package to name, Business first
+    fun apps(ctx: Context): List<Pair<String, String>> =
+        listOf(WaListenerService.WAB to "WhatsApp Business", WaListenerService.WA to "WhatsApp").filter { installed(ctx, it.first) }
+
     // WhatsApp Business first if the chat came from it (or for imports when it is installed)
     private fun pickPkg(ctx: Context, pkg: String?): String? = when {
         pkg != null && pkg.isNotEmpty() && installed(ctx, pkg) -> pkg
