@@ -1,3 +1,22 @@
+B18 – Photo reminder: unlock the phone, and the AI reads the customer's photo (SIN-A28).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: SIN-A28 (asked by Ismail on 30 Dec 2026, 07:51 to 08:05 EAT, by voice; his yes 08:07 to the drawing SINNOGRAM_PHOTO_REMINDER_ver004).
+
+What is new:
+- When WhatsApp has not saved a customer's photo, SINNOGRAM rings: when the photo arrives, and then every hour until it is read. No photo, no sound. Photos that come within two minutes make one sound.
+- Phone locked: two short beeps and a voice that asks you to unlock the phone (Kiswahili when the phone has that voice, otherwise English). Phone open: one deep sound.
+- After you unlock, a bar gives you five seconds: Start now or Not now. Then SINNOGRAM opens the chat, saves the photo, reads it for the AI and brings you back. A touch or Stop ends it. The customer may see blue ticks.
+- If the saved picture cannot be used, the opened photo is taken by screenshot. It is kept only in memory and is gone after the answer.
+- The answer goes the usual way, with every rule and the check before sending. If WhatsApp gives no way to send it by itself, it waits on the Officer list.
+- "View once" photos, videos and stickers are never opened. Nothing rings in Quiet hours, during Sleep or in a call.
+- Settings › Photos › Photo reminder: on or off, the schedule (30 min, 1, 2 or 3 hours, or your own times, From and Until), the sounds, the voice, phone on silent, Try the sounds.
+- It is on after the update. It needs SINNO accessibility.
+- New tests tools/test_photo_reminder_b18.py and tools/kotlin-checks/PhotoReminderCheck.kt; new settings begin with pr_, nothing is renamed.
+
+Package id and signing key are unchanged, so this installs over B16 and B17. The release file is SINNOGRAM_B18.apk (exactly one APK).
+
 B16 – A bar over WhatsApp while a group is read, and Saved links that opens and closes (SIN-A19.01, SIN-A22.01).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

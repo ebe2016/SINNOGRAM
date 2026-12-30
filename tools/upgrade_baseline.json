@@ -276,6 +276,22 @@
   "pin_salt",
   "play_protect_tip_hidden",
   "post_reply_group_check",
+  "pr_arrive",
+  "pr_every",
+  "pr_from",
+  "pr_last_arrival",
+  "pr_last_ring",
+  "pr_lock",
+  "pr_on",
+  "pr_open",
+  "pr_queue",
+  "pr_repeat",
+  "pr_repeats",
+  "pr_silent",
+  "pr_snooze",
+  "pr_times",
+  "pr_until",
+  "pr_voice",
   "prof_append_sig",
   "prof_name",
   "prof_office",
@@ -345,5 +361,5 @@
   "work_days_only"
  ],
  "signing_block_sha256": "5e2fab3b90cc978746eaca9b35c3c3f29bedc5cdc7dc6df24873c9c8dbbc6cdf",
- "version_code": 1014
+ "version_code": 1017
 }

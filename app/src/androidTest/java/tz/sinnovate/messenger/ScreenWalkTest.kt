@@ -208,6 +208,35 @@ class ScreenWalkTest {
         groupFeatures()
         messageLog()
         notes()
+        photoReminder()
+    }
+
+    // B18 (SIN-A28): the photo reminder with a made-up chat; WhatsApp is not on the emulator, so nothing is opened
+    private fun photoReminder() {
+        val p = Prefs(ctx)
+        ins.runOnMainSync { p.prEvery = 60; p.prTimes = ""; p.prQueue = "" }
+        PhotoReminder.note(ctx, "test|photo", "Asha Mfano", "com.whatsapp", false, 1_000L, 2)
+        PhotoReminder.note(ctx, "test|photo", "Asha Mfano", "com.whatsapp", false, 1_000L, 2)
+        Thread.sleep(1500)
+        assertTrue("one chat, two photos", PhotoReminder.list(ctx).single().count == 2)
+        assertTrue("the next reminder is ahead", PhotoReminder.nextAt(ctx) > System.currentTimeMillis())
+        PhotoReminder.failed(ctx, PhotoReminder.list(ctx).single(), "made up."); assertTrue("tried once", PhotoReminder.list(ctx).single().tries == 1)
+        PhotoReminder.drop(ctx, "test|photo"); assertTrue("read: gone from the list", PhotoReminder.list(ctx).isEmpty())
+        ins.runOnMainSync { p.dismissIssue(IssueLog.PHOTO) }
+        PhotoReminderActivity.open(ctx)
+        shot("photo-reminder", "Remind me to unlock", "When a photo arrives", "Every 1 hour", "Extra repeat", "Beep and voice", "Deep sound", "Kiswahili", "Stay silent", "Try the sounds")
+        tapWords("Try the sounds"); Thread.sleep(9500)
+        tapWords("Schedule"); shot("photo-reminder-schedule", "Change the schedule", "30 min", "2 hours", "3 hours", "Or at times I choose", "Add a time", "From", "Until", "Save")
+        tapWords("2 hours"); assertTrue("nothing changes before Save", p.prEvery == 60)
+        tapWords("Save"); shot("photo-reminder-saved", "Every 2 hours"); assertTrue("saved", p.prEvery == 120)
+        ins.runOnMainSync {
+            val a = App.top!!
+            val all = android.widget.LinearLayout(a).apply { orientation = android.widget.LinearLayout.VERTICAL }
+            listOf(PhotoReader.countView(a, 3, 5, {}, {}), PhotoReader.readView(a, 1, 3) {}).forEach { all.addView(it, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = 60 }) }
+            a.setContentView(all)
+        }
+        shot("photo-reminder-bars", "Reading 3 photos in 5 seconds", "Start now", "Not now", "Reading photo 1 of 3", "Stop")
+        ins.runOnMainSync { p.prEvery = 60; App.top!!.finish() }
     }
 
     // B11 (SIN-A18): SINNONOTE with made-up notes; one was sent and answered
