@@ -29,6 +29,7 @@ class App : Application() {
         // A087 (LRN-01): migrate the instructions into the register, sync with the Google Sheet every 30 min
         try { InstructionRegister.migrateIfNeeded(this); InstructionRegister.schedule(this); InstructionRegister.syncSoon(this) } catch (_: Exception) { }
         GroupGuardUpgrade.purgeIfNeeded(this)
+        PhotoReminder.start(this)   // B18 (SIN-A28): remind to unlock the phone when a photo waits
         GroupHealth.start(this)   // B06: reading groups and replying in groups are two features; tell what is off
         // A031: renew the sign-in session (refresh token) and run the automatic backup if due
         AuthStore.refreshOnLaunch(this)

@@ -37,6 +37,9 @@ import kotlin.random.Random
 class WaListenerService : NotificationListenerService() {
 
     companion object {
+        // B18 (SIN-A28): stands for the photo when the chat was already answered without it
+        private const val PHOTO_LATER = "📷 Photo\n[This is the photo the customer sent before your last reply. You could not see it then; you can see it now. " +
+            "Answer what it shows. Do not greet again and do not repeat your last reply.]"
         const val WA = "com.whatsapp"
         const val WAB = "com.whatsapp.w4b"
         const val RECOVER_WINDOW_MS = 6 * 3_600_000L     // A048
@@ -98,6 +101,8 @@ class WaListenerService : NotificationListenerService() {
     private val chatPkg = HashMap<String, String>()
     private val pausedByName = HashMap<String, Long>()   // ver005: pauses set from the open chat
     private val sentByName = HashMap<String, Long>()     // ver005: SINNO replied on the open chat
+    // B18 (SIN-A28): photos read after you unlocked the phone, kept in memory until the chat is answered
+    private val photosRead = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
     private val photoMsgs = mutableListOf<Pair<String, Long>>()   // (chat, time) of recent photo messages
     private var startedAt = System.currentTimeMillis()
     private var bubble: FloatingBubble? = null
@@ -527,7 +532,9 @@ class WaListenerService : NotificationListenerService() {
         // A027: when the chat is open, merge on-screen messages with the stored history
         val storedHist = store.history(p.chatKey)
         val visible = visibleHistory(p.chatName)
-        val full = if (visible.isEmpty()) storedHist else FollowUp.mergeVisible(visible, storedHist)
+        val seenHist = if (visible.isEmpty()) storedHist else FollowUp.mergeVisible(visible, storedHist)
+        // B18 (SIN-A28): the photo is here now, but the chat was already answered without it
+        val full = if (photosRead.containsKey(p.chatKey) && seenHist.lastOrNull()?.role != "user") seenHist + AiClient.Msg("user", PHOTO_LATER) else seenHist
         p.gathered = FollowUp.runLength(full)
         if (p.gathered > 1) store.log(p.chatName, "INFO", "Answering ${p.gathered} unanswered messages together")
         // A083 (AUD-01): the customer's messages start the record; a second pass is a revision
@@ -587,7 +594,8 @@ class WaListenerService : NotificationListenerService() {
                     tr(p, ActivityTrace.K_DRAFT, ActivityTrace.INFO, "Answer only (SIN-173): removed a menu / greeting opener from the answer", answerOnly)
                 }
                 // A086 (AI-09): pre-send quality gate – fixed checks + independent review BEFORE sending
-                val ctxLine = win.dropLast(1).takeLast(6).joinToString("\n") { (if (it.role == "user") "Customer: " else "Us: ") + it.text.take(300) }
+                val ctxLine = win.dropLast(1).takeLast(6).joinToString("\n") { (if (it.role == "user") "Customer: " else "Us: ") + it.text.take(300) } +
+                    (if (photosRead.containsKey(p.chatKey)) "\n[The customer sent a photo. The replying AI saw it; you cannot see it, so do not call what it says about the photo invented.]" else "")
                 val gate = if (p.officer) PreSendGate.Decision("send", text, "handed to the Officer – not reviewed")
                     else PreSendGate.check(prefs, system, askedNow, ctxLine, answerOnly, p.chatName, prov)
                 val fixed = PreSendGate.allFixed(answerOnly, askedNow,
@@ -627,6 +635,7 @@ class WaListenerService : NotificationListenerService() {
     private fun holdForApproval(p: Pending, provider: String, asked: String, draft: String, gate: PreSendGate.Decision) {
         if (working[p.chatKey] === p) working.remove(p.chatKey)
         val suggestion = gate.corrected.ifBlank { draft }
+        photosRead.remove(p.chatKey)
         try { store.noteOfficer(p.chatKey, p.chatName, p.pkg, CustomerButtons.maskDigits(asked).take(300).ifBlank { "(message)" }, suggestion) } catch (_: Exception) { }
         store.log(p.chatName, "SKIP", "Reply held by the pre-send check: " + gate.why.take(300))
         store.noteReason(p.chatKey, "held for your approval (pre-send check)")
@@ -643,6 +652,12 @@ class WaListenerService : NotificationListenerService() {
     // the open chat (Android 11+) is the fallback. Image bytes are never logged.
     private fun withLivePhotos(p: Pending, hist: List<AiClient.Msg>): List<AiClient.Msg> {
         if (hist.isEmpty() || hist.last().role != "user") return hist
+        photosRead[p.chatKey]?.let { got ->
+            photoStatus(p, "Photo read: ${got.size} photo(s) read after you unlocked the phone, for ${p.chatName}.", ImageUtil.FIX_NONE)
+            val last = hist.last()
+            return hist.dropLast(1) + AiClient.Msg(last.role,
+                last.text + "\n[Attached: the photo the customer sent. The phone's own buttons around it are not part of it.]", got)
+        }
         val photos = store.chat(p.chatKey)?.pending?.filter { ImageUtil.isPhotoText(it.text) } ?: return hist
         if (photos.isEmpty()) return hist
         if (!prefs.livePhotos) {
@@ -674,6 +689,7 @@ class WaListenerService : NotificationListenerService() {
         }
         if (imgs.isNotEmpty()) {
             photoStatus(p, "Photo read: ${imgs.size} photo(s) shown to the AI for ${p.chatName}.", ImageUtil.FIX_NONE)
+            PhotoReminder.drop(this, p.chatKey)
             val last = hist.last()
             return hist.dropLast(1) + AiClient.Msg(last.role, last.text, imgs)
         }
@@ -682,12 +698,42 @@ class WaListenerService : NotificationListenerService() {
         if (shot.first != null) {
             photoStatus(p, "Photo read from a screenshot of the open chat for ${p.chatName} (the photo file was not found).",
                 ImageUtil.FIX_NONE)
+            PhotoReminder.drop(this, p.chatKey)
             val last = hist.last()
             return hist.dropLast(1) + AiClient.Msg(last.role,
                 last.text + "\n[Attached: a screenshot of the WhatsApp chat; the customer's photo is in it.]", listOf(shot.first!!))
         }
         photoStatus(p, reason + " " + shot.second, fix)
+        PhotoReminder.note(this, p.chatKey, p.chatName, p.pkg, p.isGroup, photos.maxOf { it.time }, photos.size)   // B18 (SIN-A28)
         return hist
+    }
+
+    // ---- B18 (SIN-A28): the photo reminder ----
+
+    // Did another chat also send a photo since then? (null-safe caller: no service = not certain)
+    fun photoFromAnotherChat(chatKey: String, since: Long): Boolean =
+        synchronized(photoMsgs) { photoMsgs.any { it.first != chatKey && it.second >= since } }
+
+    // The photos of this chat were read: answer the usual way (all rules and the check before sending stay)
+    fun answerPhotos(chatKey: String, chatName: String, isGroup: Boolean, pkg: String, images: List<String>) {
+        if (images.isEmpty()) return
+        photosRead[chatKey] = images
+        waiting.remove(chatKey)?.let { it.cancelled = true; it.timer?.let { r -> main.removeCallbacks(r) } }
+        working.remove(chatKey)?.let { it.cancelled = true }
+        store.log(chatName, "INFO", "Photo reminder: ${images.size} photo(s) read, the AI writes the answer")
+        scheduleStoreChat(chatKey, chatName, isGroup || store.chat(chatKey)?.group == true, pkg, System.currentTimeMillis() + 1500L, "photo read")
+    }
+
+    // The answer to a photo is ready but WhatsApp gives no way to send it by itself: it waits on the Officer list
+    private fun parkPhotoAnswer(p: Pending, text: String): Boolean {
+        if (photosRead.remove(p.chatKey) == null) return false
+        store.noteOfficer(p.chatKey, p.chatName, p.pkg, "📷 Photo", text)
+        store.noteReason(p.chatKey, "photo read – the answer waits on the Officer list")
+        store.log(p.chatName, "INFO", "Photo read; the answer could not be sent by itself and waits on the Officer list")
+        ReplyQueue.remove(this, p.chatKey)
+        sending.remove(p.chatKey)
+        p.onDone?.invoke("The answer waits on the Officer list")
+        return true
     }
 
     // A049: the open chat must be this customer's, the screen on, Android 11+ and Accessibility able to screenshot
@@ -778,6 +824,10 @@ class WaListenerService : NotificationListenerService() {
                 return
             }
             sending.remove(p.chatKey)
+            if (parkPhotoAnswer(p, text)) {
+                trEnd(p, ActivityTrace.O_SKIPPED, "Photo read – the answer waits on the Officer list", text, provider)
+                return
+            }
             tr(p, ActivityTrace.K_SEND, ActivityTrace.FAIL, "The WhatsApp notification's Reply button was gone", "Will retry later.")
             trEnd(p, ActivityTrace.O_FAILED, "Notification gone – reply from WhatsApp", text, provider)
             store.log(p.chatName, "ERR", "Reply button no longer available")
@@ -796,6 +846,7 @@ class WaListenerService : NotificationListenerService() {
             val question = store.chat(p.chatKey)?.pending?.joinToString("\n") { it.text } ?: ""
             val reviewHist = ReplyReview.historyFor(store, p.chatKey)   // A060: before the reply is stored
             action.actionIntent.send(this, 0, intent)
+            photosRead.remove(p.chatKey)
             if (p.officer) {
                 store.noteOfficer(p.chatKey, p.chatName, p.pkg, question, text)
                 store.log(p.chatName, "INFO", "Added to Officer to respond")
@@ -821,6 +872,10 @@ class WaListenerService : NotificationListenerService() {
             if (canSendViaScreen(p)) {
                 p.viaScreen = true
                 sendViaScreen(p, provider, text)
+                return
+            }
+            if (parkPhotoAnswer(p, text)) {
+                trEnd(p, ActivityTrace.O_SKIPPED, "Photo read – the answer waits on the Officer list", text, provider)
                 return
             }
             tr(p, ActivityTrace.K_SEND, ActivityTrace.FAIL, "The Reply button expired (notification was cleared)")
@@ -852,6 +907,7 @@ class WaListenerService : NotificationListenerService() {
         waiting.remove(chatKey)?.let { it.cancelled = true; it.timer?.let { r -> main.removeCallbacks(r) }; hadPending = true }
         working.remove(chatKey)?.let { it.cancelled = true; hadPending = true }
         ReplyQueue.remove(this, chatKey)
+        photosRead.remove(chatKey); PhotoReminder.drop(this, chatKey)     // B18: you answered, so the photo need not be read
         val extra = if (hadPending) " (pending reply cancelled)" else ""
         if (prefs.pauseAfterManualReply && prefs.pauseMinutes > 0) {
             val mins = prefs.pauseMinutes
@@ -1264,7 +1320,7 @@ class WaListenerService : NotificationListenerService() {
     // A027: the open WhatsApp chat changed — if it is a waiting unanswered chat and the
     // notification Reply action is gone, engage through the accessibility path.
     fun onOpenChatMaybeChanged() {
-        if (ChatScan.busy) return
+        if (ChatScan.busy || PhotoReader.busy) return
         val now = System.currentTimeMillis()
         if (now - lastOpenCheck < 700L) return
         lastOpenCheck = now
@@ -1327,7 +1383,7 @@ class WaListenerService : NotificationListenerService() {
         working.containsKey(chatKey) || waiting.containsKey(chatKey) || sending.contains(chatKey)
 
     fun engageOpenWaiting() {
-        if (ChatScan.busy) return
+        if (ChatScan.busy || PhotoReader.busy) return
         val open = WaAccessibilityService.instance?.readOpenChat() ?: return
         val ch = store.waitingUnanswered().firstOrNull { it.name.equals(open.name, true) } ?: return
         if (replyInFlight(ch.key)) return
@@ -1438,6 +1494,7 @@ class WaListenerService : NotificationListenerService() {
                     if (oc == ActivityTrace.O_FAILED) msg else "")
                 trEnd(p, oc, msg, text, provider)
                 if (p.cancelled) return@post
+                if (msg == "Sent" || msg.startsWith("Reply written")) photosRead.remove(p.chatKey)
                 if (msg == "Sent") {
                     sentTimes.getOrPut(p.chatKey) { mutableListOf() }.add(System.currentTimeMillis())
                     store.add(p.chatKey, "assistant", text, prefs.historySize)

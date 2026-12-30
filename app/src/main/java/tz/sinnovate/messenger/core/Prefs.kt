@@ -995,6 +995,56 @@ class Prefs(ctx: Context) {
         get() = int("ma_reminders_sent", 0)
         set(v) = put("ma_reminders_sent", v)
 
+    // B18 (SIN-A28): the photo reminder, as in the approved drawing ver004
+    var prOn: Boolean
+        get() = bool("pr_on", true)
+        set(v) = put("pr_on", v)
+    var prArrive: Boolean                 // ring when a photo arrives
+        get() = bool("pr_arrive", true)
+        set(v) = put("pr_arrive", v)
+    var prEvery: Int                      // minutes
+        get() = int("pr_every", 60)
+        set(v) = put("pr_every", v)
+    var prTimes: String                   // "10:00,13:00"; empty = every prEvery minutes
+        get() = str("pr_times", "")
+        set(v) = put("pr_times", v)
+    var prFrom: String
+        get() = str("pr_from", "07:00")
+        set(v) = put("pr_from", v)
+    var prUntil: String
+        get() = str("pr_until", "22:00")
+        set(v) = put("pr_until", v)
+    var prRepeat: Boolean                 // extra repeat every 5 minutes, at most 3 times
+        get() = bool("pr_repeat", false)
+        set(v) = put("pr_repeat", v)
+    var prLock: String                    // both / beep / voice / none
+        get() = str("pr_lock", "both")
+        set(v) = put("pr_lock", v)
+    var prOpen: String                    // deep / beep / none
+        get() = str("pr_open", "deep")
+        set(v) = put("pr_open", v)
+    var prVoice: String                   // sw / en
+        get() = str("pr_voice", "sw")
+        set(v) = put("pr_voice", v)
+    var prSilent: String                  // silent / ring
+        get() = str("pr_silent", "silent")
+        set(v) = put("pr_silent", v)
+    var prQueue: String                   // chats with a photo that could not be read (JSON, no pictures)
+        get() = str("pr_queue", "")
+        set(v) = put("pr_queue", v)
+    var prLastRing: Long
+        get() = long("pr_last_ring", 0L)
+        set(v) = put("pr_last_ring", v)
+    var prLastArrival: Long
+        get() = long("pr_last_arrival", 0L)
+        set(v) = put("pr_last_arrival", v)
+    var prSnooze: Long
+        get() = long("pr_snooze", 0L)
+        set(v) = put("pr_snooze", v)
+    var prRepeats: Int
+        get() = int("pr_repeats", 0)
+        set(v) = put("pr_repeats", v)
+
     // A075 (2026-12-12): last 10 searches of 🔍 Search SINNOGRAM, newest first (one per line)
     var searchRecent: List<String>
         get() = str("search_recent", "").split("\n").map { it.trim() }.filter { it.isNotEmpty() }.take(SearchRecent.MAX)

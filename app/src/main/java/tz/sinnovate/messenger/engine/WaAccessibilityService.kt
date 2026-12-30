@@ -383,6 +383,62 @@ class WaAccessibilityService : AccessibilityService() {
         return Pair(image, why)
     }
 
+    // ---- B18 (SIN-A28): the customer's photos in the open chat ----
+
+    private fun messageRow(n: AccessibilityNodeInfo): AccessibilityNodeInfo {
+        var row = n
+        for (k in 0 until 14) {
+            val up = row.parent ?: break
+            val cls = up.className?.toString() ?: ""
+            if (cls.contains("RecyclerView") || cls.contains("ListView") || (up.viewIdResourceName ?: "").endsWith(":id/list")) break
+            row = up
+        }
+        return row
+    }
+
+    private fun eachVisible(n: AccessibilityNodeInfo, depth: Int = 0, f: (AccessibilityNodeInfo) -> Unit) {
+        if (depth > 40) return
+        if (n.isVisibleToUser) f(n)
+        for (i in 0 until n.childCount) (try { n.getChild(i) } catch (_: Exception) { null })?.let { eachVisible(it, depth + 1, f) }
+    }
+
+    // Pictures that came in (left side), top to bottom. Never a "view once" photo, a video, a sticker or a map.
+    fun chatPhotos(): List<AccessibilityNodeInfo> {
+        val root = waRoot() ?: return emptyList()
+        val dm = resources.displayMetrics
+        val found = mutableListOf<Pair<Rect, AccessibilityNodeInfo>>()
+        eachVisible(root) { n ->
+            val id = n.viewIdResourceName?.substringAfter(":id/") ?: ""
+            if (n.className?.toString()?.endsWith("ImageView") != true && id != "image" && id != "media_container") return@eachVisible
+            val r = Rect(); n.getBoundsInScreen(r)
+            if (r.width() < dm.widthPixels * 0.3f || r.height() < 80 * dm.density || r.left > dm.widthPixels * 0.25f || r.centerX() > dm.widthPixels * 0.6f) return@eachVisible
+            if (!inMessageList(n)) return@eachVisible
+            val ids = mutableListOf<String>(); val words = mutableListOf<String>()
+            eachVisible(messageRow(n)) { c ->
+                c.viewIdResourceName?.let { ids.add(it) }; c.contentDescription?.let { words.add(it.toString()) }
+                // what the customer wrote under the photo does not count, only WhatsApp's own short words
+                c.text?.toString()?.takeIf { it.length <= 12 }?.let { words.add(it) }
+            }
+            if (PhotoReminderRules.mayOpen(ids, words)) found.add(r to n)
+        }
+        // the same picture can be reported by a view and by its parent: keep one
+        val out = mutableListOf<Pair<Rect, AccessibilityNodeInfo>>()
+        for (f in found) if (out.none { Rect.intersects(it.first, f.first) }) out.add(f)
+        return out.sortedBy { it.first.top }.map { it.second }
+    }
+
+    private fun downloadButton(photo: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        var hit: AccessibilityNodeInfo? = null
+        eachVisible(messageRow(photo)) { c ->
+            if (hit == null && PhotoReminderRules.isDownload(c.viewIdResourceName?.substringAfter(":id/") ?: "", c.contentDescription?.toString() ?: "", c.text?.toString() ?: "")) hit = c
+        }
+        return hit
+    }
+
+    fun photoNeedsDownload(photo: AccessibilityNodeInfo): Boolean = downloadButton(photo) != null
+    fun tapPhotoDownload(photo: AccessibilityNodeInfo): Boolean = downloadButton(photo)?.let { clickWithParents(it) } ?: false
+    fun tapPhoto(photo: AccessibilityNodeInfo): Boolean = clickWithParents(photo)
+
     // [P002] Read the open chat; null when WhatsApp is not showing a chat
     fun readOpenChat(): OpenChat? {
         val root = waRoot() ?: return null

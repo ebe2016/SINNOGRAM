@@ -38,6 +38,8 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- ver015: lock-screen notification (status and buttons, no customer text) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- B18 (SIN-A28): the phone stays awake for the few seconds of the photo reminder's sound and voice -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission
@@ -294,6 +296,22 @@
         <!-- A082: Mistake alerts (NTF-01/02) -->
         <activity
             android:name=".MistakeAlertsActivity"
+            android:exported="false" />
+
+        <!-- B18 (SIN-A28): photo reminder: its settings, the alarm, and the moment after "Unlock" -->
+        <activity
+            android:name=".PhotoReminderActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+        <activity
+            android:name=".PhotoUnlockActivity"
+            android:exported="false"
+            android:theme="@style/PeekTheme"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true" />
+        <receiver
+            android:name=".PhotoReminderReceiver"
             android:exported="false" />
 
         <!-- A075: Search SINNOGRAM (from the floating button and the pull-down box) -->

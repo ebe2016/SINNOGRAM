@@ -27,6 +27,7 @@ the stored data. A new file goes in the folder of the feature it belongs to.
 | `settings/` | the Settings screens, setup check and notification prompt | 7 |
 | `account/` | sign-in, profile and PIN, full backup, Suggest a feature | 9 |
 | `update/` | in-app updates: check, download, install progress, pull-down update panel | 10 |
+| `photos/` | the photo reminder (SIN-A28): rings when a customer photo waits, reads it after the phone is unlocked | 5 |
 
 ## Main flows
 - **Auto-reply**: WhatsApp notification → `WaListenerService` (filters: groups, sleep, quiet hours, pause, limits)

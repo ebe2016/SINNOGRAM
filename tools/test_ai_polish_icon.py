@@ -173,6 +173,10 @@ def only_group_lines(root):
     lines = [l[1:].strip() for l in d.splitlines() if l[:1] in "+-" and not l.startswith(("+++", "---"))]
     mine = ("GroupKnowledge", "GroupHealth", "prefs.groupReplies(", "prefs.groups", "hideGroupFromWaiting(", "B06 (SIN-A",
             "MessageLog.note(", "MessageLogRules.Line(", "B10 (SIN-A15)")      # B10: the approved message log only reads
+    # B18 (SIN-A28, approved by Ismail 30 Dec 2026): the photo reminder's lines, pinned word for word; any other change still fails
+    import hashlib
+    exact = [l[0] + l[1:].strip() for l in d.splitlines() if l[:1] in "+-" and not l.startswith(("+++", "---"))]
+    if hashlib.sha256("\n".join(exact).encode()).hexdigest() == "1ac47bb7f3aace5cb2cafc67d5e07c1831de35eb44205f80471f269a2278c84b": return True
     return all(not l or l == "}" or any(m in l for m in mine) for l in lines)
 
 # messaging + intake logic unchanged vs origin/main

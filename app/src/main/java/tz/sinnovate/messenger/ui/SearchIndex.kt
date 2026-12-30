@@ -52,6 +52,8 @@ object SearchIndex {
             "trace steps where failed history audit gemini knowledge draft validation review sent failed reply log"),
         Place("Mistake alerts", "Settings › AI jobs › Mistake alerts", "🔔", "screen:mistake_alerts",
             "sound vibration pop up heads-up notification reminder quiet hours test alert material mistake"),
+        Place("Photo reminder", "Settings › Photos › Photo reminder", "🔔", "screen:photo_reminder",
+            "photo picture unlock phone beep voice deep sound schedule every hour screenshot remind picha mlio fungua simu"),
         Place("Business registration intake (preview)", "Settings › AI jobs › Business registration intake", "🏢", "screen:business_intake",
             "sin-a06 business registration intake zanzibar mainland interview mock handoff erp kiswahili english"),
         Place("Projects and minutes", "App › Projects", "📝", "screen:minutes_inbox",

@@ -510,6 +510,9 @@ class SettingsActivity : LookActivity() {
         photosCard.addView(UiKit.label(this,
             "If WhatsApp has not saved a photo, SINNO takes a screenshot of the chat instead, only when that chat " +
             "is open on screen (Android 11 or newer, Accessibility on).", 0.8f, false, UiKit.MUTED))
+        val remind = UiKit.button(this, "🔔  Photo reminder…", primary = false) { PhotoReminderActivity.open(this) }   // B18 (SIN-A28)
+        InfoMode.mark(remind, "pr_open_screen")
+        photosCard.addView(remind)
         c.addView(photosCard)
         }
 
