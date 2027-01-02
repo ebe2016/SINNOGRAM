@@ -42,6 +42,7 @@ object CourseData {
 
     // [P001] Refresh if the saved knowledge is missing or older than 30 minutes (call off the main thread)
     fun refreshIfStale(prefs: Prefs) {
+        ReferenceDocs.syncIfStale(prefs)   // SIN-A32: Google folder, in the background
         val age = System.currentTimeMillis() - prefs.knowAt
         // A059: also re-download soon when there is no saved live timetable yet (first run after an update, or it failed)
         val noLive = prefs.knowSessionsJson.isBlank() && age > 2 * 60 * 1000L

@@ -1,6 +1,6 @@
 /*
  * File: KnowledgeCenterUi.kt
- * Purpose: Shared modular UI for the Train AI (Knowledge Center) tab — used in both the bottom-bar
+ * Purpose: Shared modular UI for the Knowledge Center tab — used in both the bottom-bar
  *          Train AI tab and the Smart Reply Studio dialog's Train AI tab.
  * What it does:
  *   - Screenshot button (📷): captures the current screen via WaAccessibilityService.screenshotBase64()
@@ -16,6 +16,7 @@
  *     and Reject. Accepting saves via prefs.setSystemPromptNow + InstructionRegister.afterSave(source).
  *     Also lists active INS-NNNN rules with a Retire action.
  * Created: 2026-12-20
+ * Changed: 2027-01-02 (B19, SIN-A32): Reference documents card on top; the tab is now called Knowledge Center.
  */
 package tz.sinnovate.messenger
 
@@ -59,8 +60,11 @@ object KnowledgeCenterUi {
         body.removeAllViews()
         val dp = { v: Int -> UiKit.dp(ctx, v) }
 
-        // ---- Header & Screenshot / Teach bar ----
-        val header = UiKit.card(ctx, "Train AI · Knowledge Center", "🧠")
+        // ---- Reference documents (SIN-A32) ----
+        body.addView(ReferenceDocsUi.card(ctx, prefs, hideOverlay, restoreOverlay, onRefresh))
+
+        // ---- Screenshot / Teach bar ----
+        val header = UiKit.card(ctx, "Teach from a screenshot", "🧠")
         header.addView(
             UiKit.label(
                 ctx,

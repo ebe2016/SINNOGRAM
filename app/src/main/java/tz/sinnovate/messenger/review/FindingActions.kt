@@ -7,7 +7,7 @@
  *   - Copy · Edit (Better reply and Suggested instruction line; the edited text is kept with the finding and is what
  *     the other actions use) · Comment (your notes, dated, listed on the sheet) · Ask AI (ask a question about this
  *     mistake; the answer shows with Copy and Send to Instructions Centre) · Send to Instructions Centre (a proposal
- *     in Train AI → Your Proposals; it gets its permanent number INS-NNNN when you accept it there) · Send to
+ *     in Knowledge Center → Your Proposals; it gets its permanent number INS-NNNN when you accept it there) · Send to
  *     development (a row in the "11 Feature requests" sheet with the finding's details) · Send to chat (opens the
  *     customer's WhatsApp chat with the text typed in – you press Send yourself) · Share.
  *   - Archive: the finding leaves the open list and the 🔔 count but is kept; "Archived" lists them with Unarchive.
@@ -236,14 +236,14 @@ object FindingActions {
             }.start()
         }
 
-    // [P004] A proposal in Train AI → Your Proposals; numbered INS-NNNN when accepted there
+    // [P004] A proposal in Knowledge Center → Your Proposals; numbered INS-NNNN when accepted there
     private fun toInstructions(act: Activity, m: ReplyReviewLogic.Item, part: String, t: String, refresh: () -> Unit) {
         if (t.isBlank()) { Toast.makeText(act, "There is no text to send.", Toast.LENGTH_SHORT).show(); return }
         val p = KnowledgeCenterStore.addProposalFromFinding(act, t, m.id, "From reply review: " + ReplyReviewLogic.categoryLabel(m.category) +
             " (" + m.chat + ")" + (if (part != P_RULE) " – " + label(part) else ""))
         log(act, m.id, "Sent to Instructions Centre (proposal ${p.id})")
         AlertDialog.Builder(act).setTitle("Sent to Instructions Centre")
-            .setMessage("It is in Train AI → Your Proposals. Accept it there and it gets its permanent number (next: " +
+            .setMessage("It is in Knowledge Center → Your Proposals. Accept it there and it gets its permanent number (next: " +
                 KnowledgeCenterStore.nextRuleNumber(act) + ") and goes into the AI's instructions.")
             .setPositiveButton("OK", null).show()
         refresh()

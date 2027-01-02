@@ -443,6 +443,11 @@ class Prefs(ctx: Context) {
         get() = int("know_refresh_min", 30)
         set(v) = put("know_refresh_min", v.coerceIn(5, 24 * 60))
 
+    // B19 (SIN-A32): how often to look in the Knowledge Center Google folder (minutes)
+    var driveCheckMinutes: Int
+        get() = int("drive_check_min", 60)
+        set(v) = put("drive_check_min", v.coerceIn(15, 24 * 60))
+
     // ver009: Check WhatsApp group
     // ver012: "Default group". Earlier free text is kept: a preset name (any case/emoji) becomes
     // that preset, anything else stays as a custom name, blank means the default group 2.

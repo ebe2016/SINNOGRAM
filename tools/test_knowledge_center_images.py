@@ -18,7 +18,7 @@ NS = src("ui/NavShell.kt")
 ok('const val TRAIN_AI = "train_ai"' in NS and 'const val IMAGES = "images"' in NS, "NavShell defines TRAIN_AI and IMAGES")
 # A099 (SIN-A08): both moved from the bar into Tools and Home
 ok("val IN_TOOLS = listOf(POSTS, AUDIENCE, COLLECTION, TRAIN_AI, IMAGES)" in NS, "Train AI and Images are in Tools")
-ok('TRAIN_AI -> "Train AI"' in NS and 'IMAGES -> "Images"' in NS, "NavShell labels Train AI and Images")
+ok('TRAIN_AI -> "Knowledge Center"' in NS and 'IMAGES -> "Images"' in NS, "NavShell labels Train AI and Images")
 ok('TRAIN_AI -> R.drawable.ic_nl_train' in NS and 'IMAGES -> R.drawable.ic_nl_images' in NS, "NavShell icons for Train AI and Images")
 ok('const val TAB_HOME = "home"' in NS and 'const val TAB_QUICK = "quick"' in NS
    and 'const val TAB_OFFICER = "officer"' in NS and 'const val TAB_WAITING = "waiting"' in NS
@@ -33,7 +33,7 @@ ok("NavShell.IMAGES ->" in FB and "ImageLibraryUi.render(" in FB, "Images bottom
 ok("hideOverlayForShot" in FB and "restoreOverlayAfterShot" in FB, "overlay hide/restore wired for screenshots")
 
 st = FB.split("private fun smartReplyStudio(", 1)[1].split("private fun runScreenReply(", 1)[0]
-ok('"reply" to "Reply", "train" to "Train AI", "images" to "Images"' in st, "Smart Reply Studio has 3-tab strip (Reply, Train AI, Images)")
+ok('"reply" to "Reply", "train" to "Knowledge Center", "images" to "Images"' in st, "Smart Reply Studio has 3-tab strip (Reply, Train AI, Images)")
 ok("KnowledgeCenterUi.render(" in st and "ImageLibraryUi.render(" in st, "Smart Reply Studio shares modular Train AI & Images UIs")
 ok("hideStudioAndOverlay" in st and "restoreStudioAndOverlay" in st, "Smart Reply Studio hides dialog & overlay for screenshot")
 ok("prefs.apiKey" not in st, "Smart Reply Studio never exposes API keys")

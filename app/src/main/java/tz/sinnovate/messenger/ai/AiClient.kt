@@ -57,6 +57,7 @@ object AiClient {
             "registration problem, tax advice, a complaint, or the customer asks for a person), end your reply " +
             "with the exact tag $OFFICER_TAG. The tag is removed before sending; never mention it." +
             CourseData.forAi(prefs) +
+            ReferenceDocs.forPrompt(prefs.context, latest) +
             DateMatch.forPrompt(latest, prefs) +
             "\n\nDATE RULE: If the customer's message names a date (for example December 14th, 14 Dec, 14/12, or Desemba 14), " +
             "match it to the timetable or session entries. If a block titled PROGRAMS MATCHING THE DATE IN THE CUSTOMER'S MESSAGE " +
