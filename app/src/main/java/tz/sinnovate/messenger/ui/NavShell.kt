@@ -52,7 +52,7 @@ object NavShell {
         TOOLS -> "Tools"
         POSTS -> "Posts"
         AUDIENCE -> "Audience"
-        TRAIN_AI -> "Train AI"
+        TRAIN_AI -> "Knowledge Center"
         IMAGES -> "Images"
         else -> "Quick actions"
     }
@@ -117,7 +117,7 @@ object NavShell {
         POSTS -> "Posts"
         AUDIENCE -> "Audience"
         COLLECTION -> "Select & Sender"
-        TRAIN_AI -> "Train AI"
+        TRAIN_AI -> "Knowledge Center"
         IMAGES -> "Images"
         else -> "Quick actions"
     }

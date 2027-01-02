@@ -1,3 +1,17 @@
+B19 – Knowledge Center: reference documents and a Google folder (SIN-A32).
+
+If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.
+
+Requirement: SIN-A32 (asked by Ismail on 2 Jan 2027; his yes to the drawing SINNOGRAM_KnowledgeCenter_verA02).
+
+What is new:
+- The Train AI tab is now called Knowledge Center.
+- Reference documents: upload a file (PDF up to 20 pages, Word .docx, text, picture), add a web link or paste text. Nothing is used until you read the text and press Approve. Use until, Replace, Delete.
+- PDF pages and pictures are read by your chosen AI, so they go to that provider and count as its usage.
+- Google Drive folder, read only, checked every hour by default (change it in Settings › Knowledge for the AI: 15 minutes to 6 hours) and when you open the Knowledge Center (setup in integrations/drive-knowledge/DriveKnowledge.gs). A changed file waits for approval; the old text stays in use. A removed file stops being used.
+- The check before sending is unchanged: a TSh amount that is not in the live course records is still held, even if it is in a document.
+
+Package id and signing key are unchanged, so this installs over B18.
 B18 – Photo reminder: unlock the phone, and the AI reads the customer's photo (SIN-A28).
 
 If Google Play Protect says "App blocked" or "Unsafe app" when you install: tap More details, then Install anyway (or Install without scanning). SINNOGRAM is safe; it is just not from the Play Store.

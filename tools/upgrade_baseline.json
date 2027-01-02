@@ -22,6 +22,7 @@
   "note_photo.jpg",
   "officer.json",
   "profile.jpg",
+  "reference_docs.json",
   "reply_queue.json",
   "reply_review_findings.json",
   "reply_review_items.json",
@@ -167,6 +168,7 @@
   "courses_text",
   "cps_max",
   "cps_min",
+  "drive_check_min",
   "enabled",
   "fallback",
   "fb_buttons",
@@ -362,5 +364,5 @@
   "work_days_only"
  ],
  "signing_block_sha256": "5e2fab3b90cc978746eaca9b35c3c3f29bedc5cdc7dc6df24873c9c8dbbc6cdf",
- "version_code": 1017
+ "version_code": 1018
 }

@@ -361,6 +361,7 @@ class FloatingBubble(
         if (embedded) return
         if (running) return
         running = true
+        ReferenceDocs.startTimer(prefs)   // SIN-A32: Google folder check
         // A019: do not look back 10 minutes (that kept a stale packageinstaller "foreground")
         lastQuery = System.currentTimeMillis() - 2_000
         fgPkg = null
@@ -3138,7 +3139,7 @@ class FloatingBubble(
             if (tabKey == "train") refreshTrainPane()
             if (tabKey == "images") refreshImagesPane()
         }
-        listOf("reply" to "Reply", "train" to "Train AI", "images" to "Images").forEach { (k, label) ->
+        listOf("reply" to "Reply", "train" to "Knowledge Center", "images" to "Images").forEach { (k, label) ->
             val tv = TextView(ctx).apply {
                 text = label
                 gravity = Gravity.CENTER
@@ -5099,7 +5100,7 @@ class FloatingBubble(
     }
 
     private fun mainTools(): List<Tile> = listOf(
-        Tile("Train AI", "Teach replies", R.drawable.ic_nl_train, "nav_train_ai") { goTab(NavShell.TRAIN_AI) },
+        Tile("Knowledge Center", "Teach replies", R.drawable.ic_nl_train, "nav_train_ai") { goTab(NavShell.TRAIN_AI) },
         Tile("Posts", "Campaigns", R.drawable.ic_nl_posts, "nav_posts") { goTab(NavShell.POSTS) },
         Tile("Audience", "Groups, leads", R.drawable.ic_nl_audience, "nav_audience") { goTab(NavShell.AUDIENCE) },
         Tile("Images", "Your library", R.drawable.ic_nl_images, "nav_images") { goTab(NavShell.IMAGES) })

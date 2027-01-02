@@ -549,6 +549,13 @@ class SettingsActivity : LookActivity() {
                 build()
             })
         }
+        // SIN-A32: how often the Knowledge Center looks in the Google Drive folder
+        courses.addView(UiKit.label(this, "Google Drive folder: check for new documents", 0.85f, false, UiKit.MUTED).apply {
+            setPadding(0, UiKit.dp(this@SettingsActivity, 8), 0, 0)
+        })
+        courses.addView(UiKit.dropdown(this,
+            ReferenceDocsUi.CHECK_CHOICES.map { it.first.toString() to it.second.replaceFirstChar { c -> c.uppercase() } },
+            prefs.driveCheckMinutes.toString()) { id -> prefs.driveCheckMinutes = id.toInt() })
         val notes = UiKit.input(this, "Extra course information (optional)", prefs.courseNotes, lines = 4)
         courses.addView(notes)
         val knowSave = SectionSave(this).watch("notes", notes, "knowledge_notes")

@@ -147,6 +147,14 @@
             android:taskAffinity=""
             android:excludeFromRecents="true" />
 
+        <!-- SIN-A32: file picker for the Knowledge Center -->
+        <activity
+            android:name=".RefPickActivity"
+            android:exported="false"
+            android:theme="@style/PeekTheme"
+            android:taskAffinity=""
+            android:excludeFromRecents="true" />
+
         <activity
             android:name=".ClipPeekActivity"
             android:exported="false"
