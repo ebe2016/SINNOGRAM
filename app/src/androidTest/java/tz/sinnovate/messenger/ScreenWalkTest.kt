@@ -133,8 +133,8 @@ class ScreenWalkTest {
         open(NavShell.TAB_WAITING); shot("chats-customers", "Customers", "Projects", "General", "Nobody is waiting")
         tapWords("Projects (4)"); shot("chats-projects", "Open project", "Take the example key out of the code")
         tapWords("General (1)"); shot("chats-general", "Agree one colour for every app")
-        open(NavShell.TOOLS); shot("tools", "Train AI", "Posts", "Audience", "Images", "Apps", "SVT app", "Group knowledge", "Group replies", "Group check", "SINNONOTE", "Knowledge and courses", "Daily stats", "App settings", "Link tools", "WhatsApp group info")
-        tapWords("Train AI"); shot("train-ai")
+        open(NavShell.TOOLS); shot("tools", "Knowledge Center", "Posts", "Audience", "Images", "Apps", "SVT app", "Group knowledge", "Group replies", "Group check", "SINNONOTE", "Knowledge and courses", "Daily stats", "App settings", "Link tools", "WhatsApp group info")
+        tapWords("Knowledge Center"); shot("train-ai", "Reference documents", "Upload file (PDF, Word, text, picture)", "Connect Google folder", "Teach from a screenshot")
         ins.runOnMainSync { App.top!!.onBackPressed() }; shot("back-to-tools", "Group check")
         listOf(NavShell.POSTS, NavShell.AUDIENCE, NavShell.IMAGES, NavShell.COLLECTION, NavShell.TAB_QUICK, NavShell.TAB_OFFICER, NavShell.TAB_HANDLED, NavShell.TAB_LEADS)
             .forEach { open(it); shot(it) }
